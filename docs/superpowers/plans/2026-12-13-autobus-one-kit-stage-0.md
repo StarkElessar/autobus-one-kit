@@ -48,7 +48,7 @@
 | React в сборке один и без `resolve.dedupe` | `dedupe` не требуем |
 | `noPropertyAccessFromIndexSignature` запрещает `styles.rootButton` | Этот флаг в ките выключен |
 | Два проекта Vitest с Chromium падают без своего имени у `instances` | Имя задаётся явно |
-| Кнопка BackOffice при корневом шрифте 12px имеет высоту 29px | Значения темы `classic` ниже сняты с неё |
+| Кнопка BackOffice при корневом шрифте 12px имеет высоту 29px | Значения темы `classic` ниже сняты с неё. Высоту владелец округлил до 30px |
 
 ## Карта файлов
 
@@ -165,7 +165,7 @@ test('токены и вложенность разрешены', async () => {
 | Токен | `tokens.css` | `classic.css` | `probe.css` |
 |---|---|---|---|
 | `--autobus-color-surface` | `#fff` | `#fff` | `#fffaf0` |
-| `--autobus-color-text` | `#212529` | `#003f59` | `#3b0764` |
+| `--autobus-color-text` | `#212529` | `#000` | `#3b0764` |
 | `--autobus-color-border` | `#ced4da` | `#a3d0e4` | `#c084fc` |
 | `--autobus-color-base` | `#e9ecef` | `#d9ecf5` | `#f3e8ff` |
 | `--autobus-color-on-base` | `#212529` | `#003f59` | `#3b0764` |
@@ -178,7 +178,7 @@ test('токены и вложенность разрешены', async () => {
 | `--autobus-font-size` | `14px` | `12px` | `18px` |
 | `--autobus-line-height` | `1.5` | `1.5` | `1.4` |
 | `--autobus-radius` | `4px` | `4px` | `22px` |
-| `--autobus-control-height` | `32px` | `29px` | `48px` |
+| `--autobus-control-height` | `32px` | `30px` | `48px` |
 | `--autobus-space` | `4px` | `3px` | `6px` |
 
 Производные (в `tokens.css` формулы, `classic.css` уточняет, `probe.css` не задаёт ни одного):
@@ -190,7 +190,7 @@ test('токены и вложенность разрешены', async () => {
 | `--autobus-color-primary-hover` | `color-mix(in oklch, var(--autobus-color-primary), var(--autobus-color-on-primary) 10%)` | `#3f7ea3` |
 | `--autobus-color-primary-active` | то же, 20% | `#6fbddd` |
 | `--autobus-focus-ring-width` | `3px` | не задаёт |
-| `--autobus-focus-ring-base` | `color-mix(in srgb, var(--autobus-color-border) 50%, transparent)` | не задаёт |
+| `--autobus-focus-ring-base` | `color-mix(in srgb, var(--autobus-color-border) 50%, transparent)` | `transparent` |
 | `--autobus-focus-ring-primary` | `color-mix(in srgb, var(--autobus-color-primary) 50%, transparent)` | не задаёт |
 | `--autobus-disabled-opacity` | `0.65` | не задаёт |
 | `--autobus-disabled-filter` | `grayscale(0.1)` | не задаёт |
@@ -289,12 +289,12 @@ test('BT-4: текст не переносится', async () => {
 test.each(['12px', '16px'])('BT-5: корневой шрифт %s не меняет размер', async (fontSize) => {
 	document.documentElement.style.fontSize = fontSize;
 	await render(<Button>Ок</Button>);
-	expect([height(), style(page.getByRole('button')).fontSize]).toEqual([29, '12px']);
+	expect([height(), style(page.getByRole('button')).fontSize]).toEqual([30, '12px']);
 });
 test('тема меняет кнопку целиком', async () => {
 	await render(<Button>Ок</Button>);
 	const look = () => { const s = style(page.getByRole('button')); return [s.backgroundColor, height(), s.borderRadius, s.fontSize, s.fontFamily]; };
-	expect(look()).toEqual(['rgb(217, 236, 245)', 29, '4px', '12px', '"MS Sans Serif", arial, serif']);
+	expect(look()).toEqual(['rgb(217, 236, 245)', 30, '4px', '12px', '"MS Sans Serif", arial, serif']);
 	applyTheme('probe');
 	await expect.poll(look).toEqual(['rgb(243, 232, 255)', 48, '22px', '18px', 'georgia, serif']);
 });
@@ -308,7 +308,7 @@ test('className и style потребителя сохраняются вмес�
 
 - [ ] **Step 6: Убедиться, что тесты падают.** Run: `pnpm test`. Expected: FAIL, нет модуля `./button`.
 
-- [ ] **Step 7: Написать Button.** `type` по умолчанию `button`, остальные пропсы уходят на `<button>`, вариант задаётся атрибутом `data-variant`. Вид: `inline-flex` по центру, высота `--autobus-control-height`, `padding-inline: calc(var(--autobus-space) * 3)`, `gap: calc(var(--autobus-space) * 2)`, рамка `1px` цвета фона, `white-space: nowrap`, переход `--autobus-transition-duration`. Фон читается через `var(--autobus-button-bg, var(--autobus-color-base))`, это образец компонентного токена. Наведение и нажатие только у доступной кнопки. Кольцо фокуса на `:focus` через `box-shadow: 0 0 0 var(--autobus-focus-ring-width) …`: так сейчас ведёт себя Kendo.
+- [ ] **Step 7: Написать Button.** `type` по умолчанию `button`, остальные пропсы уходят на `<button>`, вариант задаётся атрибутом `data-variant`. Вид: `inline-flex` по центру, высота `--autobus-control-height`, `padding-inline: calc(var(--autobus-space) * 3)`, `gap: calc(var(--autobus-space) * 2)`, рамка `1px`: у обычной кнопки `--autobus-color-border`, при наведении и нажатии и у основной кнопки цвета фона, `white-space: nowrap`, переход `--autobus-transition-duration`. Фон читается через `var(--autobus-button-bg, var(--autobus-color-base))`, это образец компонентного токена. Наведение и нажатие только у доступной кнопки. Кольцо фокуса на `:focus` через `box-shadow: 0 0 0 var(--autobus-focus-ring-width) …`: так сейчас ведёт себя Kendo.
 
 - [ ] **Step 8: Написать истории.** `Base`, `Primary`, `Disabled`, `Submit` (в форме). У `Base` в `play` клик и проверка `onClick`.
 
@@ -366,7 +366,7 @@ test('иконка 16px, цвет текста, скрыта от скринри
 test('BT-6: кнопка только с иконкой квадратная', async () => {
 	await render(<Button icon={saveIcon} aria-label='Сохранить' />);
 	const box = page.getByRole('button').element().getBoundingClientRect();
-	expect([box.width, box.height]).toEqual([29, 29]);
+	expect([box.width, box.height]).toEqual([30, 30]);
 });
 ```
 
@@ -529,22 +529,24 @@ test('осознанное отличие пропускается', () => {
 
 Run: `pnpm test`. Expected: FAIL. Реализовать, повторить: PASS.
 
-- [ ] **Step 2: Сделать эталон.** `fetch-reference.ts` берёт `@progress/kendo-theme-bootstrap` 14.5.0, integrity `sha512-ieqjMCDKKsNz+jeydGdb8GjT6oC0QiYiXl1ri5NbFkfhM5jp9qJURAfVX/9o9/CcI2qcpSlZlfDaqjKB5zwYVQ==`, в `stand/.reference/`. `reference.html` подключает оттуда `dist/bootstrap-urban.css`, затем `reference-overrides.css`: `html { font-size: 12px }` и переменные `--kendo-*`, у которых проект задал своё значение (цвета `base`, `on-base`, `base-hover`, `border`, `primary`, `on-primary`, `primary-hover`, `primary-active`, радиус 4px, шрифт 12px). Скриптов Kendo на странице нет.
+- [ ] **Step 2: Сделать эталон.** `fetch-reference.ts` берёт `@progress/kendo-theme-bootstrap` 14.5.0, integrity `sha512-ieqjMCDKKsNz+jeydGdb8GjT6oC0QiYiXl1ri5NbFkfhM5jp9qJURAfVX/9o9/CcI2qcpSlZlfDaqjKB5zwYVQ==`, в `stand/.reference/`. `reference.html` подключает оттуда `dist/bootstrap-urban.css`, затем `reference-overrides.css`: `html { font-size: 12px }` и переменные `--kendo-*`, у которых проект задал своё значение (цвета `base`, `on-base`, `base-hover`, `border`, `primary`, `on-primary`, `primary-hover`, `primary-active`, радиус 4px, шрифт 12px). Там же два правила проекта: `.k-button` с рамкой `--kendo-color-border` и `.k-button:focus` без тени. Скриптов Kendo на странице нет.
 
-- [ ] **Step 3: Описать случаи кнопки в `cases.tsx`.** `base`, `primary`, `base disabled`, `base + иконка`, `только иконка`. Разметка эталона: `<button class="k-button k-button-md k-rounded-md k-button-solid k-button-solid-base"><span class="k-button-text">Сохранить</span></button>`; для `primary` последний класс `k-button-solid-primary` плюс `k-button-primary`; иконка `<span class="k-icon k-svg-icon k-button-icon"><svg …></span>`, у кнопки только с иконкой ещё `k-icon-button`; недоступная с `k-disabled` и `disabled`. Все состояния у `base` и `primary`, у остальных `normal`.
+- [ ] **Step 3: Описать случаи кнопки в `cases.tsx`.** `base`, `primary`, `base disabled`, `base + иконка`, `только иконка`. Разметка эталона: `<button class="k-button"><span class="k-button-text">Сохранить</span></button>`; для `primary` добавляется `k-button-primary`; иконка `<span class="k-icon k-svg-icon k-button-icon"><svg …></span>`, у кнопки только с иконкой ещё `k-icon-button`; недоступная с `k-disabled` и `disabled`. Все состояния у `base` и `primary`, у остальных `normal`.
 
 - [ ] **Step 4: Собрать страницу и сравнение.** `pnpm stand` скачивает эталон и открывает `index.html`: слева эталон, справа кит, в двух `iframe`. `pnpm stand:check` запускает `compare.ts`: список случаев он берёт со страницы (`window.standCases`: имя, состояния, `accepted`), потому что Node не исполняет TSX. Playwright приводит обе стороны в каждое состояние настоящей мышью и фокусом, снимает `width, height, paddingInline, gap, fontFamily, fontSize, lineHeight, fontWeight, borderRadius, color, backgroundColor, borderTopColor, boxShadow, opacity, filter`, цвета приводит к RGBA через canvas, сохраняет пары снимков в `stand/.reference/shots/`, печатает таблицу расхождений и завершается с кодом 1, если они есть.
 
 Ожидаемый эталон при шрифте 12px, чтобы отличить ошибку стенда от ошибки кнопки:
 
-| Состояние | Фон и рамка `base` | Фон и рамка `primary` | Кольцо |
-|---|---|---|---|
-| normal | 217,236,245 | 63,126,163 | нет |
-| hover | 85,197,243 | 63,126,163 | нет |
-| active | 191,208,217 | 111,189,221 | 3px |
-| focus | 217,236,245 | 63,126,163 | 3px |
+| Состояние | `base`: фон | `base`: рамка | `primary`: фон и рамка | Кольцо |
+|---|---|---|---|---|
+| normal | 217,236,245 | 163,208,228 | 63,126,163 | нет |
+| hover | 85,197,243 | 85,197,243 | 63,126,163 | нет |
+| active | 191,208,217 | 191,208,217 | 111,189,221 | только `primary`, 3px |
+| focus | 217,236,245 | 163,208,228 | 63,126,163 | только `primary`, 3px |
 
-- [ ] **Step 5: Свести расхождения к нулю.** Каждое либо исправить в теме или кнопке, либо записать в `accepted` и в раздел «Осознанные отличия вида» файла `button.md`. Run: `pnpm stand:check`. Expected: `Расхождений нет`, код 0.
+Числа сняты с работающих контролов, полный список в `docs/classic-measurements.md`.
+
+- [ ] **Step 5: Свести расхождения к нулю.** Высота 30px вместо 29px уже решена владельцем, она сразу идёт в `accepted`. Каждое либо исправить в теме или кнопке, либо записать в `accepted` и в раздел «Осознанные отличия вида» файла `button.md`. Run: `pnpm stand:check`. Expected: `Расхождений нет`, код 0.
 
 - [ ] **Step 6: Закоммитить.** Run: `pnpm check`. Expected: PASS. `git commit -m "test: стенд сверки с открытой темой"`.
 
@@ -575,7 +577,7 @@ Run: `pnpm test`. Expected: FAIL. Реализовать, повторить: PA
 2. В установленном ките нет `*.test.*`, `*.stories.*`, `__screenshots__`; есть `LICENSE` и `NOTICE`.
 3. `tsc` 6.0.3 с `tsconfig.backoffice.json` и `tsc` 5.9.3 с `tsconfig.cms.json` без ошибок.
 4. `vite build`: в `modules.json` ровно один путь на `/react/cjs/react.production.js`, есть `save-icon`, нет `kit-provider` и `calendar-icon`.
-5. `vite preview` и `vite` (dev), оба раза в Chromium: кнопка есть, фон `rgb(217, 236, 245)`, высота 29, оба своих класса применились, ошибок страницы нет.
+5. `vite preview` и `vite` (dev), оба раза в Chromium: кнопка есть, фон `rgb(217, 236, 245)`, высота 30, оба своих класса применились, ошибок страницы нет.
 
 Код выхода 1 при первой неудаче. Процессы и временная папка убираются и при ошибке.
 
@@ -618,7 +620,7 @@ Run: `pnpm test`. Expected: FAIL. Реализовать, повторить: PA
 
 - [ ] **Step 1: Прогнать всё локально.** Run: `pnpm check && pnpm test:visual && pnpm stand:check && pnpm test:consumer`. Expected: всё PASS.
 - [ ] **Step 2: Выпустить тег.** Версия `0.1.0` и тег `v0.1.0` одним коммитом: `git commit -m "release: v0.1.0"`, `git tag v0.1.0`, отправить.
-- [ ] **Step 3: Подключить в BackOffice в отдельной ветке.** Зависимость `github:StarkElessar/autobus-one-kit#v0.1.0`, `allow-git=root`, `localsConvention: 'camelCase'`, временная кнопка. Run: `npm ci && npm run ci`, затем dev-сервер. Expected: сборка проходит; кнопка на месте, фон `rgb(217, 236, 245)`, высота 29px; остальные экраны приложения выглядят как раньше.
+- [ ] **Step 3: Подключить в BackOffice в отдельной ветке.** Зависимость `github:StarkElessar/autobus-one-kit#v0.1.0`, `allow-git=root`, `localsConvention: 'camelCase'`, временная кнопка. Run: `npm ci && npm run ci`, затем dev-сервер. Expected: сборка проходит; кнопка на месте, фон `rgb(217, 236, 245)`, высота 30px; остальные экраны приложения выглядят как раньше.
 - [ ] **Step 4: Проверить на CI BackOffice.** Черновой PR, конвейер ставит зависимости через `npm ci` на чистой машине. Expected: зелёный. Если нет: исправить в ките, выпустить `v0.1.1`, повторить. Если не помогают разумные настройки, перейти на тег с готовым `dist` (раздел 10 спека).
 - [ ] **Step 5: Принять этап.** Пройти семь пунктов приёмки, результат с доказательством по каждому показать владельцу. Он решает, что делать с черновым PR.
 

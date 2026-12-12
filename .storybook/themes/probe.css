@@ -1,0 +1,23 @@
+/*
+    Проверочная тема, нарочно непохожая на classic: другие цвета, крупнее, с большими радиусами.
+    Всё, что в ней осталось прежним, забыли вынести в токен.
+    Производных токенов здесь нет: так видно, что их верно выводят формулы.
+*/
+:root {
+    --autobus-color-surface: #fffaf0;
+    --autobus-color-text: #3b0764;
+    --autobus-color-border: #c084fc;
+    --autobus-color-base: #f3e8ff;
+    --autobus-color-on-base: #3b0764;
+    --autobus-color-primary: #be123c;
+    --autobus-color-on-primary: #fff1f2;
+    --autobus-color-error: #b45309;
+    --autobus-color-success: #0f766e;
+    --autobus-color-warning: #a16207;
+    --autobus-font-family: georgia, serif;
+    --autobus-font-size: 18px;
+    --autobus-line-height: 1.4;
+    --autobus-radius: 22px;
+    --autobus-control-height: 48px;
+    --autobus-space: 6px;
+}

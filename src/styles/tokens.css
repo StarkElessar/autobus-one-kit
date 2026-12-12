@@ -1,0 +1,42 @@
+/*
+    Токены кита: нейтральные базовые значения и формулы производных.
+    Тема подключается после этого файла и задаёт базовые токены заново,
+    производные тогда пересчитываются сами.
+*/
+:root {
+    /* Базовые: цвет */
+    --autobus-color-surface: #fff;
+    --autobus-color-text: #212529;
+    --autobus-color-border: #ced4da;
+    --autobus-color-base: #e9ecef;
+    --autobus-color-on-base: #212529;
+    --autobus-color-primary: #2563eb;
+    --autobus-color-on-primary: #fff;
+    --autobus-color-error: #dc3545;
+    --autobus-color-success: #198754;
+    --autobus-color-warning: #ffc107;
+
+    /* Базовые: шрифт, форма, размер */
+    --autobus-font-family: system-ui, sans-serif;
+    --autobus-font-size: 14px;
+    --autobus-line-height: 1.5;
+    --autobus-radius: 4px;
+    --autobus-control-height: 32px;
+    --autobus-space: 4px;
+
+    /* Производные: наведение и нажатие */
+    --autobus-color-base-hover: color-mix(in oklch, var(--autobus-color-base), var(--autobus-color-on-base) 10%);
+    --autobus-color-base-active: color-mix(in oklch, var(--autobus-color-base), var(--autobus-color-on-base) 20%);
+    --autobus-color-primary-hover: color-mix(in oklch, var(--autobus-color-primary), var(--autobus-color-on-primary) 10%);
+    --autobus-color-primary-active: color-mix(in oklch, var(--autobus-color-primary), var(--autobus-color-on-primary) 20%);
+
+    /* Производные: кольцо фокуса */
+    --autobus-focus-ring-width: 3px;
+    --autobus-focus-ring-base: color-mix(in srgb, var(--autobus-color-border) 50%, transparent);
+    --autobus-focus-ring-primary: color-mix(in srgb, var(--autobus-color-primary) 50%, transparent);
+
+    /* Производные: недоступное состояние и переходы */
+    --autobus-disabled-opacity: 0.65;
+    --autobus-disabled-filter: grayscale(0.1);
+    --autobus-transition-duration: 0.15s;
+}

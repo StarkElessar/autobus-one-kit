@@ -1,0 +1,33 @@
+/*
+    Тема classic повторяет нынешний вид контролов.
+    Значения сняты с работающих контролов, осознанные отличия записаны
+    в docs/classic-measurements.md,
+    в их основе открытая тема Kendo (Apache 2.0, см. NOTICE).
+*/
+:root {
+    --autobus-color-surface: #fff;
+    --autobus-color-text: #000;
+    --autobus-color-border: #a3d0e4;
+    --autobus-color-base: #d9ecf5;
+    --autobus-color-on-base: #003f59;
+    --autobus-color-primary: #3f7ea3;
+    --autobus-color-on-primary: #fff;
+    --autobus-color-error: #dc3545;
+    --autobus-color-success: #5cb85c;
+    --autobus-color-warning: #ffbb5b;
+    --autobus-font-family: "MS Sans Serif", arial, serif;
+    --autobus-font-size: 12px;
+    --autobus-line-height: 1.5;
+    --autobus-radius: 4px;
+    --autobus-control-height: 30px;
+    --autobus-space: 3px;
+
+    /* Формулы кита дают другие оттенки, поэтому здесь значения заданы явно */
+    --autobus-color-base-hover: #55c5f3;
+    --autobus-color-base-active: #bfd0d9;
+    --autobus-color-primary-hover: #3f7ea3;
+    --autobus-color-primary-active: #6fbddd;
+
+    /* У обычной кнопки сейчас нет кольца фокуса, у основной есть */
+    --autobus-focus-ring-base: transparent;
+}
