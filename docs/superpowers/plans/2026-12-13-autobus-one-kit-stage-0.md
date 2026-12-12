@@ -81,7 +81,7 @@
 **Interfaces:**
 - Produces: скрипты `lint`, `typecheck`, `test`, `check`; проект Vitest `unit` (Node, файлы `{src,scripts,stand,tests}/**/*.test.ts`).
 
-- [ ] **Step 1: Подготовить репозиторий.** E-mail для коммитов выбрал владелец, он записан в `git config user.email` этого репозитория. Собственный git у папки уже есть, коммитов нет: `git branch -M main`. В `.gitignore`: `.idea`, `node_modules`, `dist`, `storybook-static`, `coverage`, `*.log`, `.DS_Store`, `.env`, `.env.*`, `.npmrc`, `*.pem`, `*.key`, `stand/.reference`, `.vitest-attachments`, `**/__screenshots__/**/*-darwin.png`, `**/__screenshots__/**/*-win32.png`.
+- [ ] **Step 1: Подготовить репозиторий.** E-mail для коммитов выбрал владелец, он записан в `git config user.email` этого репозитория. Собственный git у папки уже есть, коммитов нет: `git branch -M master`. В `.gitignore`: `.idea`, `node_modules`, `dist`, `storybook-static`, `coverage`, `*.log`, `.DS_Store`, `.env`, `.env.*`, `.npmrc`, `*.pem`, `*.key`, `stand/.reference`, `.vitest-attachments`, `**/__screenshots__/**/*-darwin.png`, `**/__screenshots__/**/*-win32.png`.
 
 - [ ] **Step 2: Создать `package.json`**
 
@@ -579,7 +579,7 @@ Run: `pnpm test`. Expected: FAIL. Реализовать, повторить: PA
 
 Код выхода 1 при первой неудаче. Процессы и временная папка убираются и при ошибке.
 
-- [ ] **Step 3: Убедиться, что проверка ловит поломку.** Во временной ветке обернуть содержимое `Button` в `KitProvider` и закоммитить. Run: `pnpm test:consumer`. Expected: FAIL на пункте 4. Вернуться на `main`, ветку удалить.
+- [ ] **Step 3: Убедиться, что проверка ловит поломку.** Во временной ветке обернуть содержимое `Button` в `KitProvider` и закоммитить. Run: `pnpm test:consumer`. Expected: FAIL на пункте 4. Вернуться на рабочую ветку, ветку удалить.
 - [ ] **Step 4: Прогнать на настоящем коде.** Run: `pnpm test:consumer`. Expected: пять `ok`, код 0.
 - [ ] **Step 5: Записать требования.** В `README.md` и в раздел 4 спека: `.npmrc` с `allow-git=root` (npm 12+), обновление версии командой `npm install --allow-git=all "github:StarkElessar/autobus-one-kit#<тег>"`, `css.modules.localsConvention: 'camelCase'`, `sass-embedded`, `vite/client` в типах. Формулировку спека «окончательно подтверждает этап 0» заменить итогом проверки.
 - [ ] **Step 6: Закоммитить.** Run: `pnpm check`. `git commit -m "test: установка кита в пробный проект через npm"`.
@@ -598,12 +598,12 @@ Run: `pnpm test`. Expected: FAIL. Реализовать, повторить: PA
 
 | Файл | Когда | Что делает |
 |---|---|---|
-| `ci.yml` | PR и push в `main` | `pnpm check`, `pnpm test:visual`, `pnpm test:consumer`, `pnpm storybook:build`; при ошибке выкладывает снимки (`actions/upload-artifact@v7`) |
+| `ci.yml` | PR и push в `master` | `pnpm check`, `pnpm test:visual`, `pnpm test:consumer`, `pnpm storybook:build`; при ошибке выкладывает снимки (`actions/upload-artifact@v7`) |
 | `update-screenshots.yml` | Вручную | `pnpm test:visual:update`, выкладывает папки `__screenshots__` архивом |
-| `pages.yml` | Push в `main` | `pnpm storybook:build`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`; права `pages: write`, `id-token: write` |
+| `pages.yml` | Push в `master` | `pnpm storybook:build`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`; права `pages: write`, `id-token: write` |
 
 - [ ] **Step 2: Проверить, что публиковать можно.** Просмотреть `git log -p` целиком по правилам раздела 11 спека и поискать внутренние имена и адреса: список слов держать вне репозитория. Проверить, что все коммиты подписаны e-mail из задачи 1. Expected: совпадений нет.
-- [ ] **Step 3: Создать репозиторий и отправить `main`.** Включить Pages с источником GitHub Actions.
+- [ ] **Step 3: Создать репозиторий и отправить `master`.** Включить Pages с источником GitHub Actions.
 - [ ] **Step 4: Получить эталоны Linux.** Запустить `update-screenshots.yml`, скачать архив, просмотреть снимки, закоммитить: `git commit -m "test: эталонные снимки для CI"`, отправить.
 - [ ] **Step 5: Проверить.** Expected: `ci.yml` зелёный на последнем коммите, Storybook открывается по адресу Pages, переключатель тем меняет кнопку.
 
