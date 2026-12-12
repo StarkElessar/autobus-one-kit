@@ -1,0 +1,4 @@
+# Пакет один, workspaces нет. pnpm 11 хранит здесь разрешения на скрипты установки.
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: true

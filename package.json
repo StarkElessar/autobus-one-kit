@@ -1,0 +1,61 @@
+{
+	"name": "@stark/autobus-one-kit",
+	"version": "0.0.0",
+	"description": "React UI-кит: исходники без сборки, темы на CSS-переменных",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/StarkElessar/autobus-one-kit.git"
+	},
+	"type": "module",
+	"files": [
+		"src",
+		"NOTICE",
+		"!src/**/*.stories.tsx",
+		"!src/**/*.test.ts",
+		"!src/**/*.test.tsx"
+	],
+	"sideEffects": [
+		"**/*.css",
+		"**/*.scss"
+	],
+	"exports": {
+		"./tokens.css": "./src/styles/tokens.css",
+		"./themes/*.css": "./src/styles/themes/*.css",
+		"./icons": "./src/icons/index.ts",
+		"./package.json": "./package.json",
+		"./*": "./src/components/*/index.ts"
+	},
+	"scripts": {
+		"lint": "eslint . --max-warnings 0 && stylelint \"{src,.storybook,stand}/**/*.{css,scss}\" --max-warnings 0 --allow-empty-input",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run --project unit",
+		"check": "pnpm lint && pnpm typecheck && pnpm test"
+	},
+	"peerDependencies": {
+		"react": "^19.0.0",
+		"react-dom": "^19.0.0"
+	},
+	"packageManager": "pnpm@11.12.0",
+	"dependencies": {
+		"classnames": "^2.5.1"
+	},
+	"devDependencies": {
+		"@stark/eslint-config": "github:StarkElessar/stark-eslint-config#v0.2.0",
+		"@stark/stylelint-config": "github:StarkElessar/stark-stylelint-config#v0.1.0",
+		"@types/node": "^24.19.5",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"@vitejs/plugin-react": "6.3.1",
+		"eslint": "^10.17.0",
+		"eslint-plugin-react-hooks": "7.1.1",
+		"globals": "^17.15.0",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"sass-embedded": "1.109.0",
+		"stylelint": "^17.16.0",
+		"typescript": "6.0.3",
+		"vite": "8.4.2",
+		"vitest": "5.1.2"
+	}
+}
