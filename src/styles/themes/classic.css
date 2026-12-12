@@ -1,8 +1,7 @@
 /*
-    Тема classic повторяет нынешний вид контролов.
-    Значения сняты с работающих контролов, осознанные отличия записаны
-    в docs/classic-measurements.md,
-    в их основе открытая тема Kendo (Apache 2.0, см. NOTICE).
+    Тема classic повторяет нынешний вид контролов. Значения сняты с работающей системы,
+    осознанные отличия записаны в docs/classic-measurements.md.
+    В основе открытая тема Kendo (Apache 2.0, см. NOTICE).
 */
 :root {
     --autobus-color-surface: #fff;

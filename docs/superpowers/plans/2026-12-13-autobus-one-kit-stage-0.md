@@ -19,8 +19,11 @@
 - Код компилируется TypeScript 5.9 и 6.0, использует только `lib: ES2021` и DOM, без `enum` и `namespace`.
 - Один класс в одном файле, имена файлов в kebab-case. Классы в JSX через `import cn from 'classnames'`.
 - В `src/` импорты своих файлов без расширения: у потребителей нет `allowImportingTsExtensions`. В `scripts/`, `stand/` и `tests/consumer/check.ts`, которые запускает Node, расширение `.ts` обязательно, TSX там не импортируется.
+- За пределы своей папки импорт через алиасы из `imports` в `package.json`: `#components/<имя>`, `#styles/…`, `#storybook/…`. Внутри папки компонента `./`.
 - Отступы: табы в TS и JSON, 4 пробела в CSS и SCSS (так настроены конфиги линтеров).
 - Классы в стилях в kebab-case, в компонентах в camelCase. Вложенность везде, `&` только там, где без него меняется смысл, `&-suffix` запрещён. Сначала свои декларации правила, потом вложенные правила.
+- Свойства в стилях не переопределяются: вариант задаёт локальные переменные, состояния описаны один раз, их условия не пересекаются. Образец: `button.module.scss`.
+- Компонент объявляется через `function`, пропсы в столбик. Наборы строковых значений лежат в константном объекте с типом того же имени, в своём файле.
 - В стилях компонентов только токены: никаких литералов цвета, радиуса, отступа, высоты, размера шрифта. Размеры в токенах в `px`.
 - Встроенный язык один, ru. Доступность сверх клавиатуры и фокуса не входит.
 - Репозиторий публичный: нет имён людей, внутренних адресов, названий страниц, DTO, снимков реальных экранов, файлов и ключей Kendo. Данные в историях вымышленные.
@@ -225,7 +228,7 @@ test('проверочная тема не трогает производные
 ### Task 3: Button, Storybook и тесты в браузере
 
 **Files:**
-- Create: `src/components/button/{index.ts,button.tsx,button-props.ts,button.module.scss,button.stories.tsx,button.browser.test.tsx}`, `.storybook/{main.ts,preview.tsx,themes.ts}`, `docs/behavior/{_template.md,button.md}`
+- Create: `src/components/button/{index.ts,button.tsx,button-props.ts,button-variant.ts,button.module.scss,button.stories.tsx,button.browser.test.tsx}`, `.storybook/{main.ts,preview.tsx,themes.ts}`, `docs/behavior/{_template.md,button.md}`
 - Create: `vite.config.ts`
 - Modify: `vitest.config.ts`, `package.json`
 - Test: `src/components/button/button.browser.test.tsx`, `tests/behavior-registry.test.ts`
@@ -233,9 +236,9 @@ test('проверочная тема не трогает производные
 **Interfaces:**
 - Consumes: токены задачи 2.
 - Produces:
-  - `type ButtonVariant = 'base' | 'primary'`
+  - `const ButtonVariant = { Base: 'base', Primary: 'primary' } as const` и тип с тем же именем
   - `interface ButtonProps extends ComponentProps<'button'> { variant?: ButtonVariant }`
-  - `const Button: (props: ButtonProps) => ReactNode`
+  - `function Button(props: ButtonProps)`
   - `.storybook/themes.ts`: `type ThemeName = 'classic' | 'probe'`, `const themeNames: readonly ThemeName[]`, `applyTheme(name: ThemeName): void`
   - Проекты Vitest `browser` (`src/**/*.browser.test.tsx`) и `storybook`.
 
@@ -308,7 +311,7 @@ test('className и style потребителя сохраняются вмес�
 
 - [ ] **Step 6: Убедиться, что тесты падают.** Run: `pnpm test`. Expected: FAIL, нет модуля `./button`.
 
-- [ ] **Step 7: Написать Button.** `type` по умолчанию `button`, остальные пропсы уходят на `<button>`, вариант задаётся атрибутом `data-variant`. Вид: `inline-flex` по центру, высота `--autobus-control-height`, `padding-inline: calc(var(--autobus-space) * 3)`, `gap: calc(var(--autobus-space) * 2)`, рамка `1px`: у обычной кнопки `--autobus-color-border`, при наведении и нажатии и у основной кнопки цвета фона, `white-space: nowrap`, переход `--autobus-transition-duration`. Фон читается через `var(--autobus-button-bg, var(--autobus-color-base))`, это образец компонентного токена. Наведение и нажатие только у доступной кнопки. Кольцо фокуса на `:focus` через `box-shadow: 0 0 0 var(--autobus-focus-ring-width) …`: так сейчас ведёт себя Kendo.
+- [ ] **Step 7: Написать Button.** `type` по умолчанию `button`, остальные пропсы уходят на `<button>`, вариант задаётся атрибутом `data-variant`. Вид: `inline-flex` по центру, высота `--autobus-control-height`, `padding-inline: calc(var(--autobus-space) * 3)`, `gap: calc(var(--autobus-space) * 2)`, рамка `1px`: у обычной кнопки `--autobus-color-border`, при наведении и нажатии и у основной кнопки цвета фона, `white-space: nowrap`, переход `--autobus-transition-duration`. Наведение и нажатие только у доступной кнопки. Кольцо фокуса на `:focus` через `box-shadow: 0 0 0 var(--autobus-focus-ring-width) …`: так сейчас ведёт себя Kendo.
 
 - [ ] **Step 8: Написать истории.** `Base`, `Primary`, `Disabled`, `Submit` (в форме). У `Base` в `play` клик и проверка `onClick`.
 
@@ -354,7 +357,7 @@ Run: `pnpm test`. Expected: FAIL, нет модуля.
 
 - [ ] **Step 3: Написать `scripts/import-icons.ts` и выполнить его.** Источник `@progress/kendo-svg-icons` 4.12.0, integrity `sha512-86HXEuYoa3RZvTcdwNsdK1aVX5LLtOywOkEuYgSJ7jC9blo3fuo5gvvDKlFLF4TpogFrezPpH2AXD/pQW468zw==`, файл `dist/index.es.js` читается как текст и не исполняется. Скрипт берёт имена аргументами, для каждой иконки достаёт `viewBox` и единственный `<path d>`, при другом содержимом завершается ошибкой, пишет `src/icons/<имя>-icon.ts` и обновляет `index.ts`. Скрипт `icons:import` → `node scripts/import-icons.ts`. Run: `pnpm icons:import save plus pencil trash x check caret-alt-down calendar clock search arrow-rotate-cw file-excel`. Expected: 12 файлов в `src/icons/`.
 
-- [ ] **Step 4: Написать падающие тесты Icon и кнопки с иконкой.** Добавить в `button.md` правило `BT-6 | Кнопка только с иконкой квадратная | Стандарт Kendo`.
+- [ ] **Step 4: Написать падающие тесты Icon и кнопки с иконкой.** Добавить в `button.md` правило `BT-7 | Кнопка только с иконкой квадратная | Стандарт Kendo`.
 
 ```tsx
 test('иконка 16px, цвет текста, скрыта от скринридера', async () => {
@@ -363,7 +366,7 @@ test('иконка 16px, цвет текста, скрыта от скринри
 	expect([svg.getBoundingClientRect().width, svg.getBoundingClientRect().height, getComputedStyle(svg).fill]).toEqual([16, 16, 'rgb(1, 2, 3)']);
 	expect(svg.getAttribute('aria-hidden')).toBe('true');
 });
-test('BT-6: кнопка только с иконкой квадратная', async () => {
+test('BT-7: кнопка только с иконкой квадратная', async () => {
 	await render(<Button icon={saveIcon} aria-label='Сохранить' />);
 	const box = page.getByRole('button').element().getBoundingClientRect();
 	expect([box.width, box.height]).toEqual([30, 30]);

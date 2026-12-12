@@ -17,5 +17,22 @@ export default defineConfig([
 			parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname }
 		}
 	},
-	{ files: ['**/*.{ts,tsx}'], ...reactHooks.configs.flat.recommended }
+	{ files: ['**/*.{ts,tsx}'], ...reactHooks.configs.flat.recommended },
+	{
+		// Общий конфиг не знает алиасов вида #styles/ и ставит их в самый конец
+		files: ['**/*.{ts,tsx}'],
+		rules: {
+			'simple-import-sort/imports': ['error', {
+				groups: [
+					['^.+\\.s?css(\\?.*)?$'],
+					['^\\u0000'],
+					['^node:'],
+					['^@?\\w'],
+					['^#'],
+					['^\\.\\.'],
+					['^\\.']
+				]
+			}]
+		}
+	}
 ]);

@@ -1,15 +1,47 @@
-import { defineConfig } from 'vitest/config';
+import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
+import { playwright } from '@vitest/browser-playwright';
+import { defineConfig, mergeConfig } from 'vitest/config';
 
-export default defineConfig({
+import viteConfig from './vite.config.ts';
+
+/** Chromium для одного проекта. Имя обязательно: у двух проектов с одинаковым браузером оно иначе совпадёт. */
+const chromium = (name: string) => ({
+	enabled: true,
+	headless: true,
+	provider: playwright(),
+	instances: [{ browser: 'chromium' as const, name }]
+});
+
+export default mergeConfig(viteConfig, defineConfig({
+	// иначе Vite находит пакет уже во время прогона и перезагружает тесты
+	optimizeDeps: { include: ['classnames'] },
 	test: {
+		restoreMocks: true,
 		projects: [
 			{
+				extends: true,
 				test: {
 					name: 'unit',
 					environment: 'node',
 					include: ['{src,scripts,stand,tests}/**/*.test.ts']
 				}
+			},
+			{
+				extends: true,
+				test: {
+					name: 'browser',
+					include: ['src/**/*.browser.test.tsx'],
+					browser: chromium('browser')
+				}
+			},
+			{
+				extends: true,
+				plugins: [storybookTest({ configDir: '.storybook' })],
+				test: {
+					name: 'storybook',
+					browser: chromium('storybook')
+				}
 			}
 		]
 	}
-});
+}));

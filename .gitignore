@@ -2,7 +2,7 @@ node_modules
 dist
 storybook-static
 coverage
-.vitest-attachments
+.vitest
 
 # эталон темы Kendo для стенда сверки скачивается скриптом
 stand/.reference
@@ -13,6 +13,7 @@ stand/.reference
 
 .idea
 .superpowers
+.claude
 .DS_Store
 *.log
 
