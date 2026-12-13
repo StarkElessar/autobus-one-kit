@@ -544,7 +544,7 @@ Run: `pnpm test`. Expected: FAIL. Реализовать, повторить: PA
 ### Task 8: Пробный потребитель
 
 **Files:**
-- Create: `tests/consumer/check.ts`, `tests/consumer/template/{package.json,.npmrc.template,index.html,vite.config.ts,tsconfig.backoffice.json,tsconfig.cms.json,src/main.tsx,src/own.module.scss}`
+- Create: `tests/consumer/check.ts`, `tests/consumer/template/{package.json,.npmrc.template,index.html,vite.config.ts,tsconfig.backoffice.json,tsconfig.cms.json,src/main.tsx,src/types.tsx,src/own.module.scss}`
 - Modify: `package.json`, `README.md`, спек (раздел 4, «Что нужно от потребителя»)
 
 **Interfaces:**
@@ -560,9 +560,9 @@ Run: `pnpm test`. Expected: FAIL. Реализовать, повторить: PA
 
 `skipLibCheck` исходники кита не пропускает: они `.ts`, а не `.d.ts`.
 
-- [ ] **Step 2: Написать `check.ts`.** Во временной папке: копия шаблона, кит подключён как `git+file://<корень>#<HEAD>`, `.npmrc` с `allow-git=root`, npm 12 через `npx -y npm@12`. Скрипт отказывается работать, если есть незакоммиченные файлы в `src` или `package.json`. Проверки по порядку, каждая печатает `ok` или причину:
+- [ ] **Step 2: Написать `check.ts`.** Во временной папке: копия шаблона и пробный git-репозиторий с рабочими файлами кита, вместе с незакоммиченными: так проверку можно запускать до вычитки. Кит подключён как `git+file://<пробный репозиторий>#<тег>`, `.npmrc` с `allow-git=root`, npm 12.2.3 через `npx`. Проверки по порядку, каждая печатает `ok` или причину:
 
-1. `npm install`, удалить `node_modules`, `npm ci`. Затем смена версии: в клоне репозитория во временной папке сделать ещё один коммит, поставить его через `npm install --allow-git=all …`, снова `npm ci` с `allow-git=root`.
+1. `npm install`, удалить `node_modules`, `npm ci`. Затем смена версии: выпустить в пробном репозитории второй тег, поставить его через `npm install --allow-git=all …`, снова `npm ci` с `allow-git=root`.
 2. В установленном ките нет `*.test.*`, `*.stories.*`, `__screenshots__`; есть `LICENSE` и `NOTICE`.
 3. `tsc` 6.0.3 с `tsconfig.backoffice.json` и `tsc` 5.9.3 с `tsconfig.cms.json` без ошибок.
 4. `vite build`: в `modules.json` ровно один путь на `/react/cjs/react.production.js`, есть `save-icon`, нет `kit-provider` и `calendar-icon`.
@@ -570,7 +570,7 @@ Run: `pnpm test`. Expected: FAIL. Реализовать, повторить: PA
 
 Код выхода 1 при первой неудаче. Процессы и временная папка убираются и при ошибке.
 
-- [ ] **Step 3: Убедиться, что проверка ловит поломку.** Во временной ветке обернуть содержимое `Button` в `KitProvider` и закоммитить. Run: `pnpm test:consumer`. Expected: FAIL на пункте 4. Вернуться на рабочую ветку, ветку удалить.
+- [ ] **Step 3: Убедиться, что проверка ловит поломку.** Обернуть содержимое `Button` в `KitProvider`. Run: `pnpm test:consumer`. Expected: FAIL на пункте 4. Вернуть как было.
 - [ ] **Step 4: Прогнать на настоящем коде.** Run: `pnpm test:consumer`. Expected: пять `ok`, код 0.
 - [ ] **Step 5: Записать требования.** В `README.md` и в раздел 4 спека: `.npmrc` с `allow-git=root` (npm 12+), обновление версии командой `npm install --allow-git=all "github:StarkElessar/autobus-one-kit#<тег>"`, `css.modules.localsConvention: 'camelCase'`, `sass-embedded`, `vite/client` в типах. Формулировку спека «окончательно подтверждает этап 0» заменить итогом проверки.
 - [ ] **Step 6: Закоммитить.** Run: `pnpm check`. `git commit -m "test: установка кита в пробный проект через npm"`.

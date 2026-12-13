@@ -41,6 +41,7 @@
 		"test": "vitest run --project unit --project browser --project storybook",
 		"test:visual": "vitest run --project visual",
 		"test:visual:update": "pnpm test:visual --update",
+		"test:consumer": "node tests/consumer/check.ts",
 		"check": "pnpm lint && pnpm typecheck && pnpm test",
 		"stand": "vite --config stand/vite.config.ts --open",
 		"stand:check": "node stand/compare.ts",
