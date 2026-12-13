@@ -4,9 +4,6 @@ storybook-static
 coverage
 .vitest
 
-# эталон темы Kendo для стенда сверки скачивается скриптом
-stand/.reference
-
 # эталонные снимки хранятся только для Linux, их создаёт CI
 **/__screenshots__/**/*-darwin.png
 **/__screenshots__/**/*-win32.png

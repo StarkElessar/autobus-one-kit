@@ -1,10 +1,11 @@
 import '#styles/tokens.css';
 
-import type { SubmitEvent } from 'react';
+import type { ComponentProps, SubmitEvent } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
+import { saveIcon } from '#icons';
 import { applyTheme } from '#storybook/themes';
 
 import { Button, ButtonVariant } from './index';
@@ -122,6 +123,76 @@ test('BT-6: кнопка, ставшая недоступной под курс�
 	button().toggleAttribute('disabled', true);
 	expect(button().matches(':hover')).toBe(true);
 	expect(colors()).toEqual(['rgb(217, 236, 245)', 'rgb(163, 208, 228)']);
+});
+
+test('BT-7: кнопка только с иконкой квадратная, даже в тесной строке', async () => {
+	await render(
+		<div style={{ display: 'flex', width: 10 }}>
+			<Button icon={saveIcon} aria-label='Сохранить'/>
+		</div>
+	);
+
+	const box = button().getBoundingClientRect();
+
+	expect([box.width, box.height]).toEqual([30, 30]);
+});
+
+test.each([
+	['false', false],
+	['пустая строка', ''],
+	['набор пустых значений', [null, '', false]]
+])('подпись «%s» не считается текстом', async (_, children) => {
+	await render(<Button icon={saveIcon} aria-label='Сохранить'>{children}</Button>);
+
+	expect(button().getBoundingClientRect().width).toBe(30);
+});
+
+test('подпись 0 считается текстом', async () => {
+	await render(<Button icon={saveIcon}>{0}</Button>);
+
+	expect(button().getBoundingClientRect().width).toBeGreaterThan(30);
+});
+
+test('иконка стоит перед текстом', async () => {
+	await render(<Button icon={saveIcon}>Сохранить</Button>);
+
+	expect([button().firstElementChild?.tagName, button().lastChild?.textContent]).toEqual(['svg', 'Сохранить']);
+});
+
+test('BT-8: as="a" даёт настоящую ссылку с видом кнопки', async () => {
+	// такие правила для ссылок есть почти на любой странице, кнопку они менять не должны
+	await render(
+		<>
+			<style>{'a:link, a:hover { color: red; text-decoration: underline; }'}</style>
+			<Button as='a' href='#order' target='_blank' style={{ transition: 'none' }}>Открыть</Button>
+		</>
+	);
+
+	const link = page.getByRole('link').element();
+	const look = () => {
+		const { backgroundColor, color, textDecorationLine } = getComputedStyle(link);
+
+		return [backgroundColor, color, textDecorationLine];
+	};
+
+	expect([link.tagName, link.getAttribute('href'), link.getAttribute('target'), link.hasAttribute('type')])
+		.toEqual(['A', '#order', '_blank', false]);
+	expect(link.getBoundingClientRect().height).toBe(30);
+	expect(look()).toEqual(['rgb(217, 236, 245)', 'rgb(0, 63, 89)', 'none']);
+
+	await page.getByRole('link').hover();
+	expect(look()).toEqual(['rgb(85, 197, 243)', 'rgb(0, 63, 89)', 'none']);
+});
+
+test('BT-8: as принимает компонент, его пропсы доходят до него', async () => {
+	const Link = ({ to, ...rest }: ComponentProps<'a'> & { to: string }) => <a {...rest} href={`#${to}`}/>;
+
+	await render(<Button as={Link} to='orders' icon={saveIcon} aria-label='Заказы' className='mine'/>);
+
+	const link = page.getByRole('link', { name: 'Заказы' }).element();
+	const { width, height } = link.getBoundingClientRect();
+
+	expect([link.getAttribute('href'), link.classList.contains('mine'), width, height]).toEqual(['#orders', true, 30, 30]);
 });
 
 test('className и style потребителя добавляются к своим', async () => {

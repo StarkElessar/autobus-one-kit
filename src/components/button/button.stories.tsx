@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
 
+import { pencilIcon, saveIcon } from '#icons';
+
 import { Button, ButtonVariant } from './index';
 
 const meta = {
@@ -25,6 +27,24 @@ export const Primary: Story = {
 
 export const Disabled: Story = {
 	args: { disabled: true }
+};
+
+export const WithIcon: Story = {
+	args: { icon: saveIcon }
+};
+
+export const IconOnly: Story = {
+	args: { 'icon': saveIcon, 'children': undefined, 'aria-label': 'Сохранить' }
+};
+
+/** Настоящая ссылка: открывается в новой вкладке средней кнопкой мыши, адрес виден при наведении. */
+export const AsLink: Story = {
+	render: () => (
+		<div style={{ display: 'flex', gap: 8 }}>
+			<Button as='a' href='#order'>Открыть заказ</Button>
+			<Button as='a' href='#order' icon={pencilIcon} aria-label='Изменить заказ'/>
+		</div>
+	)
 };
 
 /** Отправляет форму только кнопка с `type="submit"`. */

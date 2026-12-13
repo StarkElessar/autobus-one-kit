@@ -14,5 +14,7 @@ UI-кит на React 19: исходники без сборки, темы на C
 | `pnpm typecheck` | Проверка типов |
 | `pnpm test` | Тесты |
 | `pnpm check` | Всё сразу |
+| `pnpm storybook` | Каталог компонентов на порту 6006 |
+| `pnpm icons:import save trash` | Добавить иконки в `src/icons` |
 
 Значения темы `classic` и контуры иконок взяты из открытых пакетов под Apache 2.0, подробности в [NOTICE](NOTICE).

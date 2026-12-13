@@ -3,8 +3,8 @@ Copyright (c) 2026 StarkElessar
 
 This product is licensed under the MIT License (see LICENSE), except for the
 material listed below, which is derived from third-party packages licensed
-under the Apache License, Version 2.0
-(http://www.apache.org/licenses/LICENSE-2.0).
+under the Apache License, Version 2.0 (see LICENSE-APACHE or
+http://www.apache.org/licenses/LICENSE-2.0).
 
 1. Values of the "classic" theme (src/styles/themes/classic.css)
    Source: @progress/kendo-theme-bootstrap 14.5.0

@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default defineConfig([
-	globalIgnores(['storybook-static/**', 'stand/.reference/**', 'tests/consumer/template/**']),
+	globalIgnores(['storybook-static/**', 'tests/consumer/template/**']),
 	...stark,
 	{
 		files: ['**/*.{ts,tsx}'],
@@ -18,6 +18,11 @@ export default defineConfig([
 		}
 	},
 	{ files: ['**/*.{ts,tsx}'], ...reactHooks.configs.flat.recommended },
+	{
+		// контур иконки это одна длинная строка
+		files: ['src/icons/*-icon.ts'],
+		rules: { '@stylistic/max-len': 'off' }
+	},
 	{
 		// Общий конфиг не знает алиасов вида #styles/ и ставит их в самый конец
 		files: ['**/*.{ts,tsx}'],

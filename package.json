@@ -11,6 +11,7 @@
 	"files": [
 		"src",
 		"NOTICE",
+		"LICENSE-APACHE",
 		"!src/**/*.stories.tsx",
 		"!src/**/*.test.ts",
 		"!src/**/*.test.tsx"
@@ -21,6 +22,7 @@
 	],
 	"imports": {
 		"#components/*": "./src/components/*/index.ts",
+		"#icons": "./src/icons/index.ts",
 		"#styles/*": "./src/styles/*",
 		"#storybook/*": "./.storybook/*.ts"
 	},
@@ -37,7 +39,8 @@
 		"test": "vitest run --project unit --project browser --project storybook",
 		"check": "pnpm lint && pnpm typecheck && pnpm test",
 		"storybook": "storybook dev -p 6006",
-		"storybook:build": "storybook build -o storybook-static"
+		"storybook:build": "storybook build -o storybook-static",
+		"icons:import": "node scripts/import-icons.ts"
 	},
 	"peerDependencies": {
 		"react": "^19.0.0",
@@ -48,6 +51,7 @@
 		"classnames": "^2.5.1"
 	},
 	"devDependencies": {
+		"@progress/kendo-svg-icons": "4.12.0",
 		"@stark/eslint-config": "github:StarkElessar/stark-eslint-config#v0.2.0",
 		"@stark/stylelint-config": "github:StarkElessar/stark-stylelint-config#v0.1.0",
 		"@storybook/addon-docs": "11.0.5",

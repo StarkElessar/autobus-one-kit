@@ -1,0 +1,10 @@
+.icon {
+    flex-shrink: 0;
+
+    inline-size: var(--autobus-icon-size);
+    block-size: var(--autobus-icon-size);
+
+    vertical-align: middle;
+
+    fill: currentcolor;
+}

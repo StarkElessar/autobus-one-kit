@@ -14,12 +14,12 @@
 
 - Имя пакета `@stark/autobus-one-kit`, лицензия MIT, правообладатель в `LICENSE`: `StarkElessar`.
 - `peerDependencies`: только `react` и `react-dom` (`^19.0.0`). Рантайм-зависимость этапа одна: `classnames`.
-- В `package.json` нет пакетов Kendo и Telerik, нет скриптов `prepare` и `postinstall`.
+- Пакеты Kendo только в `devDependencies` и только открытые (Apache 2.0): иконки и тема. В `src/` они не импортируются. Нет скриптов `prepare` и `postinstall`.
 - Корневого импорта нет, экспорт по компонентам. `sideEffects: ["**/*.css", "**/*.scss"]`.
 - Код компилируется TypeScript 5.9 и 6.0, использует только `lib: ES2021` и DOM, без `enum` и `namespace`.
 - Один класс в одном файле, имена файлов в kebab-case. Классы в JSX через `import cn from 'classnames'`.
 - В `src/` импорты своих файлов без расширения: у потребителей нет `allowImportingTsExtensions`. В `scripts/`, `stand/` и `tests/consumer/check.ts`, которые запускает Node, расширение `.ts` обязательно, TSX там не импортируется.
-- За пределы своей папки импорт через алиасы из `imports` в `package.json`: `#components/<имя>`, `#styles/…`, `#storybook/…`. Внутри папки компонента `./`.
+- За пределы своей папки импорт через алиасы из `imports` в `package.json`: `#components/<имя>`, `#icons`, `#styles/…`, `#storybook/…`. Внутри папки компонента `./`.
 - Отступы: табы в TS и JSON, 4 пробела в CSS и SCSS (так настроены конфиги линтеров).
 - Классы в стилях в kebab-case, в компонентах в camelCase. Вложенность везде, `&` только там, где без него меняется смысл, `&-suffix` запрещён. Сначала свои декларации правила, потом вложенные правила.
 - Свойства в стилях не переопределяются: вариант задаёт локальные переменные, состояния описаны один раз, их условия не пересекаются. Образец: `button.module.scss`.
@@ -67,7 +67,7 @@
 | `docs/behavior/` | Реестр поведения |
 | `tests/` | Проверки репозитория, снимки, пробный потребитель |
 | `stand/` | Локальный стенд сверки с темой |
-| `scripts/` | Загрузка npm-пакета, импорт иконок |
+| `scripts/` | Импорт иконок |
 | `.github/workflows/` | CI, публикация Storybook, обновление снимков |
 
 Папка `stories/screens/` появится вместе с первым целым экраном.
@@ -84,7 +84,7 @@
 **Interfaces:**
 - Produces: скрипты `lint`, `typecheck`, `test`, `check`; проект Vitest `unit` (Node, файлы `{src,scripts,stand,tests}/**/*.test.ts`).
 
-- [ ] **Step 1: Подготовить репозиторий.** E-mail для коммитов выбрал владелец, он записан в `git config user.email` этого репозитория. Собственный git у папки уже есть, коммитов нет: `git branch -M master`. В `.gitignore`: `.idea`, `node_modules`, `dist`, `storybook-static`, `coverage`, `*.log`, `.DS_Store`, `.env`, `.env.*`, `.npmrc`, `*.pem`, `*.key`, `stand/.reference`, `.vitest-attachments`, `**/__screenshots__/**/*-darwin.png`, `**/__screenshots__/**/*-win32.png`.
+- [ ] **Step 1: Подготовить репозиторий.** E-mail для коммитов выбрал владелец, он записан в `git config user.email` этого репозитория. Собственный git у папки уже есть, коммитов нет: `git branch -M master`. В `.gitignore`: `.idea`, `node_modules`, `dist`, `storybook-static`, `coverage`, `*.log`, `.DS_Store`, `.env`, `.env.*`, `.npmrc`, `*.pem`, `*.key`, `.vitest`, `**/__screenshots__/**/*-darwin.png`, `**/__screenshots__/**/*-win32.png`.
 
 - [ ] **Step 2: Создать `package.json`**
 
@@ -119,7 +119,7 @@
 
 - [ ] **Step 3: Настроить `tsconfig.json`.** `target: ES2022`, `lib: ["ES2021", "DOM", "DOM.Iterable"]`, `module: ESNext`, `moduleResolution: bundler`, `jsx: react-jsx`, `types: ["vite/client", "node"]`, `noEmit`, `skipLibCheck`, `strict`, `allowImportingTsExtensions`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`, `isolatedModules`, `erasableSyntaxOnly`. `include`: `src`, `.storybook/**/*` (без маски TypeScript пропускает папку с точкой), `scripts`, `stand`, `tests`, `*.config.ts`; `exclude`: `tests/consumer/template`.
 
-- [ ] **Step 4: Настроить ESLint.** Порядок: `globalIgnores(['storybook-static/**', 'stand/.reference/**', 'tests/consumer/template/**'])`, `...stark`, браузерные глобалы для `**/*.{ts,tsx}`, `...typeChecked`, `parserOptions.projectService` с `tsconfigRootDir: import.meta.dirname`, `reactHooks.configs.flat.recommended` для `**/*.{ts,tsx}`.
+- [ ] **Step 4: Настроить ESLint.** Порядок: `globalIgnores(['storybook-static/**', 'tests/consumer/template/**'])`, `...stark`, браузерные глобалы для `**/*.{ts,tsx}`, `...typeChecked`, `parserOptions.projectService` с `tsconfigRootDir: import.meta.dirname`, `reactHooks.configs.flat.recommended` для `**/*.{ts,tsx}`.
 
 - [ ] **Step 5: Написать падающий тест `tests/stylelint-rules.test.ts`.** Каждый случай прогоняется через `stylelint.lint({ code, codeFilename: 'src/components/sample/sample.module.scss' })`, сравниваются имена сработавших правил.
 
@@ -322,40 +322,23 @@ test('className и style потребителя сохраняются вмес�
 ### Task 4: Иконки
 
 **Files:**
-- Create: `scripts/fetch-npm-package.ts`, `scripts/import-icons.ts`, `src/icons/{index.ts,icon-definition.ts,<имя>-icon.ts × 12}`, `src/components/icon/{index.ts,icon.tsx,icon-props.ts,icon.module.scss,icon.stories.tsx,icon.browser.test.tsx}`
+- Create: `LICENSE-APACHE`, `scripts/{convert-icon.ts,import-icons.ts}`, `src/icons/{index.ts,icon-definition.ts,<имя>-icon.ts × 12}`, `src/components/icon/{index.ts,icon.tsx,icon-props.ts,icon.module.scss,icon.stories.tsx,icon.browser.test.tsx}`
 - Modify: `src/components/button/{button.tsx,button-props.ts,button.stories.tsx,button.browser.test.tsx}`, `docs/behavior/button.md`, `package.json`
-- Test: `scripts/fetch-npm-package.test.ts`
+- Create: `src/components/button/{button-own-props.ts,button-props.types.test.tsx}`
+- Test: `scripts/convert-icon.test.ts`
 
 **Interfaces:**
 - Produces:
-  - `fetchNpmPackage(options: { name: string; version: string; integrity: string; targetDir: string }): Promise<string>`: путь к распакованной папке `package`
   - `interface IconDefinition { viewBox: string; path: string }`
-  - `const Icon: (props: IconProps) => ReactNode`, где `interface IconProps extends Omit<ComponentProps<'svg'>, 'children'> { icon: IconDefinition }`
-  - `ButtonProps` получает `icon?: IconDefinition`
+  - `function Icon(props: IconProps)`, где `interface IconProps extends Omit<ComponentProps<'svg'>, 'children' | 'viewBox' | 'dangerouslySetInnerHTML'> { icon: IconDefinition }`
+  - `ButtonProps<T extends ElementType = 'button'>` получает `icon?: IconDefinition` и `as?: T`, остальные пропсы берёт от `T` (BT-8)
   - Иконки: `saveIcon`, `plusIcon`, `pencilIcon`, `trashIcon`, `xIcon`, `checkIcon`, `caretAltDownIcon`, `calendarIcon`, `clockIcon`, `searchIcon`, `arrowRotateCwIcon`, `fileExcelIcon`.
 
-- [ ] **Step 1: Написать падающий тест загрузчика.** Подменить `fetch` архивом, собранным в тесте через `tar`:
+- [ ] **Step 1: Написать падающий тест `convert-icon.test.ts`.** Контур и `viewBox` достаются; два контура, лишний атрибут и посторонние символы отклоняются с именем иконки в ошибке.
 
-```ts
-test('распаковывает пакет с верной контрольной суммой', async () => {
-	const dir = await fetchNpmPackage({ name: 'sample', version: '1.0.0', integrity, targetDir });
-	expect(readFileSync(join(dir, 'index.js'), 'utf8')).toBe('export {};\n');
-});
-test('отклоняет пакет с чужой контрольной суммой и ничего не оставляет', async () => {
-	await expect(fetchNpmPackage({ name: 'sample', version: '1.0.0', integrity: 'sha512-AAAA', targetDir })).rejects.toThrow('sample@1.0.0');
-	expect(existsSync(targetDir)).toBe(false);
-});
-test('второй вызов не ходит в сеть', async () => {
-	await load(); await load();
-	expect(fetchMock).toHaveBeenCalledOnce();
-});
-```
+- [ ] **Step 2: Написать `convertIcon(icon: SVGIcon): IconDefinition`.** Источник `@progress/kendo-svg-icons` 4.12.0 в `devDependencies`, версия точная.
 
-Run: `pnpm test`. Expected: FAIL, нет модуля.
-
-- [ ] **Step 2: Написать `fetchNpmPackage`.** Архив с `https://registry.npmjs.org/<name>/-/<имя без scope>-<version>.tgz`, проверка `sha512` до распаковки, распаковка командой `tar`. Run: `pnpm test`. Expected: PASS.
-
-- [ ] **Step 3: Написать `scripts/import-icons.ts` и выполнить его.** Источник `@progress/kendo-svg-icons` 4.12.0, integrity `sha512-86HXEuYoa3RZvTcdwNsdK1aVX5LLtOywOkEuYgSJ7jC9blo3fuo5gvvDKlFLF4TpogFrezPpH2AXD/pQW468zw==`, файл `dist/index.es.js` читается как текст и не исполняется. Скрипт берёт имена аргументами, для каждой иконки достаёт `viewBox` и единственный `<path d>`, при другом содержимом завершается ошибкой, пишет `src/icons/<имя>-icon.ts` и обновляет `index.ts`. Скрипт `icons:import` → `node scripts/import-icons.ts`. Run: `pnpm icons:import save plus pencil trash x check caret-alt-down calendar clock search arrow-rotate-cw file-excel`. Expected: 12 файлов в `src/icons/`.
+- [ ] **Step 3: Написать `scripts/import-icons.ts` и выполнить его.** Скрипт берёт имена аргументами, сначала готовит все иконки, потом пишет `src/icons/<имя>-icon.ts` и `index.ts`, порядок в нём проходит ESLint. Скрипт `icons:import` → `node scripts/import-icons.ts`. Run: `pnpm icons:import save plus pencil trash x check caret-alt-down calendar clock search arrow-rotate-cw file-excel`. Expected: 12 файлов в `src/icons/`.
 
 - [ ] **Step 4: Написать падающие тесты Icon и кнопки с иконкой.** Добавить в `button.md` правило `BT-7 | Кнопка только с иконкой квадратная | Стандарт Kendo`.
 
@@ -493,12 +476,12 @@ test('смена locale обновляет текст, недостающий я
 ### Task 7: Стенд сверки с темой Kendo
 
 **Files:**
-- Create: `stand/{index.html,reference.html,reference.ts,reference-overrides.css,kit.html,kit.tsx,vite.config.ts,fetch-reference.ts,compare.ts,stand-case.ts,cases.tsx,style-difference.ts,diff-styles.ts}`
+- Create: `stand/{index.html,reference.html,reference.ts,reference-overrides.css,kit.html,kit.tsx,vite.config.ts,compare.ts,stand-case.ts,cases.tsx,style-difference.ts,diff-styles.ts}`
 - Modify: `package.json`, `docs/behavior/button.md`, `README.md`
 - Test: `stand/diff-styles.test.ts`
 
 **Interfaces:**
-- Consumes: `fetchNpmPackage`, `Button`, `saveIcon`.
+- Consumes: `Button`, `saveIcon`.
 - Produces:
 
 ```ts
@@ -532,11 +515,11 @@ test('осознанное отличие пропускается', () => {
 
 Run: `pnpm test`. Expected: FAIL. Реализовать, повторить: PASS.
 
-- [ ] **Step 2: Сделать эталон.** `fetch-reference.ts` берёт `@progress/kendo-theme-bootstrap` 14.5.0, integrity `sha512-ieqjMCDKKsNz+jeydGdb8GjT6oC0QiYiXl1ri5NbFkfhM5jp9qJURAfVX/9o9/CcI2qcpSlZlfDaqjKB5zwYVQ==`, в `stand/.reference/`. `reference.html` подключает оттуда `dist/bootstrap-urban.css`, затем `reference-overrides.css`: `html { font-size: 12px }` и переменные `--kendo-*`, у которых проект задал своё значение (цвета `base`, `on-base`, `base-hover`, `border`, `primary`, `on-primary`, `primary-hover`, `primary-active`, радиус 4px, шрифт 12px). Там же два правила проекта: `.k-button` с рамкой `--kendo-color-border` и `.k-button:focus` без тени. Скриптов Kendo на странице нет.
+- [ ] **Step 2: Сделать эталон.** `@progress/kendo-theme-bootstrap` 14.5.0 ставится в `devDependencies`, версия точная. `reference.html` подключает из него `dist/bootstrap-urban.css`, затем `reference-overrides.css`: `html { font-size: 12px }` и переменные `--kendo-*`, у которых проект задал своё значение (цвета `base`, `on-base`, `base-hover`, `border`, `primary`, `on-primary`, `primary-hover`, `primary-active`, радиус 4px, шрифт 12px). Там же два правила проекта: `.k-button` с рамкой `--kendo-color-border` и `.k-button:focus` без тени. Скриптов Kendo на странице нет.
 
 - [ ] **Step 3: Описать случаи кнопки в `cases.tsx`.** `base`, `primary`, `base disabled`, `base + иконка`, `только иконка`. Разметка эталона: `<button class="k-button"><span class="k-button-text">Сохранить</span></button>`; для `primary` добавляется `k-button-primary`; иконка `<span class="k-icon k-svg-icon k-button-icon"><svg …></span>`, у кнопки только с иконкой ещё `k-icon-button`; недоступная с `k-disabled` и `disabled`. Все состояния у `base` и `primary`, у остальных `normal`.
 
-- [ ] **Step 4: Собрать страницу и сравнение.** `pnpm stand` скачивает эталон и открывает `index.html`: слева эталон, справа кит, в двух `iframe`. `pnpm stand:check` запускает `compare.ts`: список случаев он берёт со страницы (`window.standCases`: имя, состояния, `accepted`), потому что Node не исполняет TSX. Playwright приводит обе стороны в каждое состояние настоящей мышью и фокусом, снимает `width, height, paddingInline, gap, fontFamily, fontSize, lineHeight, fontWeight, borderRadius, color, backgroundColor, borderTopColor, boxShadow, opacity, filter`, цвета приводит к RGBA через canvas, сохраняет пары снимков в `stand/.reference/shots/`, печатает таблицу расхождений и завершается с кодом 1, если они есть.
+- [ ] **Step 4: Собрать страницу и сравнение.** `pnpm stand` открывает `index.html`: слева эталон, справа кит, в двух `iframe`. `pnpm stand:check` запускает `compare.ts`: список случаев он берёт со страницы (`window.standCases`: имя, состояния, `accepted`), потому что Node не исполняет TSX. Playwright приводит обе стороны в каждое состояние настоящей мышью и фокусом, снимает `width, height, paddingInline, gap, fontFamily, fontSize, lineHeight, fontWeight, borderRadius, color, backgroundColor, borderTopColor, boxShadow, opacity, filter`, цвета приводит к RGBA через canvas, сохраняет пары снимков в `stand/.reference/shots/`, печатает таблицу расхождений и завершается с кодом 1, если они есть.
 
 Ожидаемый эталон при шрифте 12px, чтобы отличить ошибку стенда от ошибки кнопки:
 
