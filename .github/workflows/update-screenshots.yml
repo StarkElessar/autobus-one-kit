@@ -1,0 +1,22 @@
+# Переснимает эталоны на той же системе, где их сверяет CI. Архив скачать, просмотреть и закоммитить.
+name: Эталонные снимки
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm test:visual:update
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reference-screenshots
+          path: tests/visual/__screenshots__
+          if-no-files-found: error

@@ -580,16 +580,16 @@ Run: `pnpm test`. Expected: FAIL. Реализовать, повторить: PA
 ### Task 9: CI, GitHub и Storybook на Pages
 
 **Files:**
-- Create: `.github/workflows/{ci.yml,pages.yml,update-screenshots.yml}`
+- Create: `.github/actions/setup/action.yml`, `.github/workflows/{ci.yml,pages.yml,update-screenshots.yml}`
 - Modify: `README.md`
 
 > Создание публичного репозитория `StarkElessar/autobus-one-kit` владелец разрешил. Перед отправкой весь код должен быть им вычитан.
 
-- [ ] **Step 1: Написать workflow.** Везде `ubuntu-latest`, Node 24, `actions/checkout@v7` с `fetch-depth: 0`, `pnpm/action-setup@v6`, `actions/setup-node@v7` с кэшем pnpm, `pnpm install --frozen-lockfile`, `pnpm exec playwright install --with-deps chromium`, `permissions: contents: read`.
+- [ ] **Step 1: Написать workflow.** Везде `ubuntu-latest`, Node 24, `actions/checkout@v7`, общая подготовка в `.github/actions/setup`: `pnpm/action-setup@v6`, `actions/setup-node@v7` с кэшем pnpm, `pnpm install --frozen-lockfile`, `pnpm exec playwright install --with-deps chromium`, `permissions: contents: read`.
 
 | Файл | Когда | Что делает |
 |---|---|---|
-| `ci.yml` | PR и push в `master` | `pnpm check`, `pnpm test:visual`, `pnpm test:consumer`, `pnpm storybook:build`; при ошибке выкладывает снимки (`actions/upload-artifact@v7`) |
+| `ci.yml` | PR и push в `master` | `pnpm check`, `pnpm test:visual`, `pnpm stand:check`, `pnpm test:consumer`, `pnpm storybook:build`; при ошибке выкладывает снимки (`actions/upload-artifact@v7`) |
 | `update-screenshots.yml` | Вручную | `pnpm test:visual:update`, выкладывает папки `__screenshots__` архивом |
 | `pages.yml` | Push в `master` | `pnpm storybook:build`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`; права `pages: write`, `id-token: write` |
 
