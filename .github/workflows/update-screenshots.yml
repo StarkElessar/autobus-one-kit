@@ -20,3 +20,4 @@ jobs:
           name: reference-screenshots
           path: tests/visual/__screenshots__
           if-no-files-found: error
+          retention-days: 7
