@@ -18,13 +18,13 @@
 - Корневого импорта нет, экспорт по компонентам. `sideEffects: ["**/*.css", "**/*.scss"]`.
 - Код компилируется TypeScript 5.9 и 6.0, использует только `lib: ES2021` и DOM, без `enum` и `namespace`.
 - Один класс в одном файле, имена файлов в kebab-case. Классы в JSX через `import cn from 'classnames'`.
-- Мелочь не разносим по файлам раньше времени: пропсы живут рядом с компонентом, контекст рядом со своим хуком, короткие связанные типы вместе. Выносим, когда файл разросся.
+- Мелочь не разносим по файлам раньше времени: пропсы и наборы значений живут рядом с компонентом, контекст рядом со своим хуком, короткие связанные типы вместе. Выносим, когда файл разросся.
 - В `src/` импорты своих файлов без расширения: у потребителей нет `allowImportingTsExtensions`. В `scripts/`, `stand/` и `tests/consumer/check.ts`, которые запускает Node, расширение `.ts` обязательно, TSX там не импортируется.
 - За пределы своей папки импорт через алиасы из `imports` в `package.json`: `#components/<имя>`, `#icons`, `#internal/…`, `#messages/…`, `#styles/…`, `#storybook/…`. Внутри папки компонента `./`.
 - Отступы: табы в TS и JSON, 4 пробела в CSS и SCSS (так настроены конфиги линтеров).
 - Классы в стилях в kebab-case, в компонентах в camelCase. Вложенность везде, `&` только там, где без него меняется смысл, `&-suffix` запрещён. Сначала свои декларации правила, потом вложенные правила.
 - Свойства в стилях не переопределяются: вариант задаёт локальные переменные, состояния описаны один раз, их условия не пересекаются. Образец: `button.module.scss`.
-- Компонент объявляется через `function`, пропсы в столбик. Наборы строковых значений лежат в константном объекте с типом того же имени, в своём файле.
+- Компонент объявляется через `function`, пропсы в столбик. Наборы строковых значений лежат в константном объекте с типом того же имени.
 - В стилях компонентов только токены: никаких литералов цвета, радиуса, отступа, высоты, размера шрифта. Размеры в токенах в `px`.
 - Встроенный язык один, ru. Доступность сверх клавиатуры и фокуса не входит.
 - Репозиторий публичный: нет имён людей, внутренних адресов, названий страниц, DTO, снимков реальных экранов, файлов и ключей Kendo. Данные в историях вымышленные.
@@ -229,7 +229,7 @@ test('проверочная тема не трогает производные
 ### Task 3: Button, Storybook и тесты в браузере
 
 **Files:**
-- Create: `src/components/button/{index.ts,button.tsx,button-props.ts,button-variant.ts,button.module.scss,button.stories.tsx,button.browser.test.tsx}`, `.storybook/{main.ts,preview.tsx,themes.ts}`, `docs/behavior/{_template.md,button.md}`
+- Create: `src/components/button/{index.ts,button.tsx,button.module.scss,button.stories.tsx,button.browser.test.tsx}`, `.storybook/{main.ts,preview.tsx,themes.ts}`, `docs/behavior/{_template.md,button.md}`
 - Create: `vite.config.ts`
 - Modify: `vitest.config.ts`, `package.json`
 - Test: `src/components/button/button.browser.test.tsx`, `tests/behavior-registry.test.ts`
@@ -323,9 +323,9 @@ test('className и style потребителя сохраняются вмес�
 ### Task 4: Иконки
 
 **Files:**
-- Create: `LICENSE-APACHE`, `scripts/{convert-icon.ts,import-icons.ts}`, `src/icons/{index.ts,icon-definition.ts,<имя>-icon.ts × 12}`, `src/components/icon/{index.ts,icon.tsx,icon-props.ts,icon.module.scss,icon.stories.tsx,icon.browser.test.tsx}`
-- Modify: `src/components/button/{button.tsx,button-props.ts,button.stories.tsx,button.browser.test.tsx}`, `docs/behavior/button.md`, `package.json`
-- Create: `src/components/button/{button-own-props.ts,button-props.types.test.tsx}`
+- Create: `LICENSE-APACHE`, `scripts/{convert-icon.ts,import-icons.ts}`, `src/icons/{index.ts,icon-definition.ts,<имя>-icon.ts × 12}`, `src/components/icon/{index.ts,icon.tsx,icon.module.scss,icon.stories.tsx,icon.browser.test.tsx}`
+- Modify: `src/components/button/{button.tsx,button.stories.tsx,button.browser.test.tsx}`, `docs/behavior/button.md`, `package.json`
+- Create: `src/components/button/button.types.test.tsx`
 - Test: `scripts/convert-icon.test.ts`
 
 **Interfaces:**
