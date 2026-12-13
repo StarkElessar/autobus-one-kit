@@ -1,0 +1,28 @@
+/* Значения, которыми проект перекрыл тему Kendo. Подключается после неё. */
+:root {
+    --kendo-color-border: #a3d0e4;
+    --kendo-color-base: #d9ecf5;
+    --kendo-color-on-base: #003f59;
+    --kendo-color-base-hover: #55c5f3;
+    --kendo-color-primary: #3f7ea3;
+    --kendo-color-on-primary: #fff;
+    --kendo-color-primary-hover: #3f7ea3;
+    --kendo-color-primary-active: #6fbddd;
+    --kendo-border-radius-md: 4px;
+    --kendo-font-family: "MS Sans Serif", arial, serif;
+    --kendo-font-size: 12px;
+    --kendo-icon-size: 16px;
+}
+
+/* От корневого шрифта тема считает отступы */
+html {
+    font-size: 12px;
+}
+
+.k-button {
+    border-color: var(--kendo-color-border);
+
+    &:focus {
+        box-shadow: none;
+    }
+}

@@ -8,6 +8,9 @@ coverage
 **/__screenshots__/**/*-darwin.png
 **/__screenshots__/**/*-win32.png
 
+# пары снимков стенда сверки
+stand/shots
+
 .idea
 .superpowers
 .claude

@@ -29,6 +29,7 @@
 - Встроенный язык один, ru. Доступность сверх клавиатуры и фокуса не входит.
 - Репозиторий публичный: нет имён людей, внутренних адресов, названий страниц, DTO, снимков реальных экранов, файлов и ключей Kendo. Данные в историях вымышленные.
 - **Порядок работы (решил владелец):** маленькими шагами, по одному компоненту. Сначала код, владелец его читает, затем тесты, владелец читает их. После каждого шага остановка. Падающий тест при этом всё равно пишется и запускается раньше кода, на вычитку код и тесты отдаются по отдельности.
+- Перед вычиткой каждую задачу смотрит вторая модель, её замечания разобраны.
 - Коммит только после вычитки, в ветку `stage-0`.
 - Создание публичного репозитория в аккаунте владельца, тег и черновой PR в BackOffice владелец разрешил 2026-12-13. Отправляется только вычитанный код.
 
@@ -477,7 +478,7 @@ test('смена locale обновляет текст, недостающий я
 ### Task 7: Стенд сверки с темой Kendo
 
 **Files:**
-- Create: `stand/{index.html,reference.html,reference.ts,reference-overrides.css,kit.html,kit.tsx,vite.config.ts,compare.ts,stand-case.ts,cases.tsx,style-difference.ts,diff-styles.ts}`
+- Create: `stand/{index.html,reference.html,reference.ts,reference-overrides.css,kit.html,kit.tsx,stand.css,vite.config.ts,compare.ts,stand-case.ts,cases.tsx,diff-styles.ts}`
 - Modify: `package.json`, `docs/behavior/button.md`, `README.md`
 - Test: `stand/diff-styles.test.ts`
 
@@ -492,10 +493,11 @@ export interface StandCase {
 	referenceHtml: string;
 	render: () => ReactNode;
 	states: readonly StandState[];
-	accepted?: Readonly<Record<string, string>>; // свойство → причина осознанного отличия
+	accepted: AcceptedDifferences; // осознанные отличия
 }
 export interface StyleDifference { property: string; reference: string; kit: string }
-export function diffStyles(reference: Record<string, string>, kit: Record<string, string>, accepted?: Readonly<Record<string, string>>): StyleDifference[];
+export type AcceptedDifferences = Readonly<Record<string, { kit: string; reason: string }>>; // другое значение кита уже ошибка
+export function diffStyles(reference: Record<string, string>, kit: Record<string, string>, accepted?: AcceptedDifferences): StyleDifference[];
 ```
 
 - [ ] **Step 1: Написать падающие тесты `diffStyles`**
@@ -510,7 +512,7 @@ test('цвет отличается не больше чем на 1 в кана�
 	expect(diffStyles({ color: '191,208,217,255' }, { color: '193,208,217,255' })).toHaveLength(1);
 });
 test('осознанное отличие пропускается', () => {
-	expect(diffStyles({ fontFamily: 'serif' }, { fontFamily: 'sans-serif' }, { fontFamily: 'причина' })).toEqual([]);
+	expect(diffStyles({ fontFamily: 'serif' }, { fontFamily: 'sans-serif' }, { fontFamily: { kit: 'sans-serif', reason: 'причина' } })).toEqual([]);
 });
 ```
 
@@ -520,7 +522,7 @@ Run: `pnpm test`. Expected: FAIL. Реализовать, повторить: PA
 
 - [ ] **Step 3: Описать случаи кнопки в `cases.tsx`.** `base`, `primary`, `base disabled`, `base + иконка`, `только иконка`. Разметка эталона: `<button class="k-button"><span class="k-button-text">Сохранить</span></button>`; для `primary` добавляется `k-button-primary`; иконка `<span class="k-icon k-svg-icon k-button-icon"><svg …></span>`, у кнопки только с иконкой ещё `k-icon-button`; недоступная с `k-disabled` и `disabled`. Все состояния у `base` и `primary`, у остальных `normal`.
 
-- [ ] **Step 4: Собрать страницу и сравнение.** `pnpm stand` открывает `index.html`: слева эталон, справа кит, в двух `iframe`. `pnpm stand:check` запускает `compare.ts`: список случаев он берёт со страницы (`window.standCases`: имя, состояния, `accepted`), потому что Node не исполняет TSX. Playwright приводит обе стороны в каждое состояние настоящей мышью и фокусом, снимает `width, height, paddingInline, gap, fontFamily, fontSize, lineHeight, fontWeight, borderRadius, color, backgroundColor, borderTopColor, boxShadow, opacity, filter`, цвета приводит к RGBA через canvas, сохраняет пары снимков в `stand/.reference/shots/`, печатает таблицу расхождений и завершается с кодом 1, если они есть.
+- [ ] **Step 4: Собрать страницу и сравнение.** `pnpm stand` открывает `index.html`: слева эталон, справа кит, в двух `iframe`. `pnpm stand:check` запускает `compare.ts`: список случаев он берёт со страницы (`window.standCases`: имя, состояния, `accepted`), потому что Node не исполняет TSX. Playwright приводит обе стороны в каждое состояние настоящей мышью и фокусом, снимает `width, height, paddingInline, gap, fontFamily, fontSize, lineHeight, fontWeight, borderStyle, borderWidth, borderColor, borderRadius, color, backgroundColor, backgroundImage, boxShadow, outline, textDecoration, opacity, filter`, размер и цвет иконки, цвета приводит к RGBA через canvas, сохраняет пары снимков в `stand/shots/`, печатает таблицу расхождений и завершается с кодом 1, если они есть.
 
 Ожидаемый эталон при шрифте 12px, чтобы отличить ошибку стенда от ошибки кнопки:
 

@@ -15,6 +15,9 @@ importers:
       '@progress/kendo-svg-icons':
         specifier: 4.12.0
         version: 4.12.0
+      '@progress/kendo-theme-bootstrap':
+        specifier: 14.5.0
+        version: 14.5.0
       '@stark/eslint-config':
         specifier: github:StarkElessar/stark-eslint-config#v0.2.0
         version: https://codeload.github.com/StarkElessar/stark-eslint-config/tar.gz/4727160a3ae2784a3ba2979403d067bdd3c51526(eslint@10.17.0)(typescript@6.0.3)
@@ -805,6 +808,15 @@ packages:
 
   '@progress/kendo-svg-icons@4.12.0':
     resolution: {integrity: sha512-86HXEuYoa3RZvTcdwNsdK1aVX5LLtOywOkEuYgSJ7jC9blo3fuo5gvvDKlFLF4TpogFrezPpH2AXD/pQW468zw==}
+
+  '@progress/kendo-theme-bootstrap@14.5.0':
+    resolution: {integrity: sha512-ieqjMCDKKsNz+jeydGdb8GjT6oC0QiYiXl1ri5NbFkfhM5jp9qJURAfVX/9o9/CcI2qcpSlZlfDaqjKB5zwYVQ==}
+
+  '@progress/kendo-theme-core@14.5.0':
+    resolution: {integrity: sha512-G+7WUeZBfuIL0vwPMrubYyshg2hqddVrYUMgRI+adDOMlehGeX4JNHQ1Mv12oHhXMYtFM49BBl0+JGMcYFUbpg==}
+
+  '@progress/kendo-theme-utils@14.5.0':
+    resolution: {integrity: sha512-htBbq3jIM40AtUu1hrhx2Dvh5F6YZT4cFgAeC3GK+ePXGul5m472r5BQQHbDCkSgN9zVdE9wQCNQAsGmhiYm1g==}
 
   '@rolldown/binding-android-arm-eabi@1.4.0':
     resolution: {integrity: sha512-XvouOmCwiV6erLhn4u3gtzT3RE/tXmtG+0HS4r7t1sbUmSLzK4ZUsi8/dexfb/jGEgmjdh+9vWjsOz6pjpHw0Q==}
@@ -2950,6 +2962,18 @@ snapshots:
   '@polka/url@1.0.0-next.29': {}
 
   '@progress/kendo-svg-icons@4.12.0': {}
+
+  '@progress/kendo-theme-bootstrap@14.5.0':
+    dependencies:
+      '@progress/kendo-svg-icons': 4.12.0
+      '@progress/kendo-theme-core': 14.5.0
+      '@progress/kendo-theme-utils': 14.5.0
+
+  '@progress/kendo-theme-core@14.5.0': {}
+
+  '@progress/kendo-theme-utils@14.5.0':
+    dependencies:
+      '@progress/kendo-theme-core': 14.5.0
 
   '@rolldown/binding-android-arm-eabi@1.4.0':
     optional: true

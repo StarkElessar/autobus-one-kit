@@ -42,6 +42,8 @@
 		"test:visual": "vitest run --project visual",
 		"test:visual:update": "pnpm test:visual --update",
 		"check": "pnpm lint && pnpm typecheck && pnpm test",
+		"stand": "vite --config stand/vite.config.ts --open",
+		"stand:check": "node stand/compare.ts",
 		"storybook": "storybook dev -p 6006",
 		"storybook:build": "storybook build -o storybook-static",
 		"icons:import": "node scripts/import-icons.ts"
@@ -56,6 +58,7 @@
 	},
 	"devDependencies": {
 		"@progress/kendo-svg-icons": "4.12.0",
+		"@progress/kendo-theme-bootstrap": "14.5.0",
 		"@stark/eslint-config": "github:StarkElessar/stark-eslint-config#v0.2.0",
 		"@stark/stylelint-config": "github:StarkElessar/stark-stylelint-config#v0.1.0",
 		"@storybook/addon-docs": "11.0.5",

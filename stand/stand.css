@@ -1,0 +1,15 @@
+/* Общее для обеих сторон: страница белая, случаи стоят на одних и тех же местах */
+body {
+    margin: 0;
+    background: #fff;
+}
+
+.case {
+    display: flex;
+    align-items: center;
+
+    box-sizing: border-box;
+    inline-size: fit-content;
+    block-size: 48px;
+    padding: 0 8px;
+}
