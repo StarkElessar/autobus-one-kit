@@ -39,6 +39,8 @@
 		"lint": "eslint . --max-warnings 0 && stylelint \"{src,.storybook,stand}/**/*.{css,scss}\" --max-warnings 0 --allow-empty-input",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run --project unit --project browser --project storybook",
+		"test:visual": "vitest run --project visual",
+		"test:visual:update": "pnpm test:visual --update",
 		"check": "pnpm lint && pnpm typecheck && pnpm test",
 		"storybook": "storybook dev -p 6006",
 		"storybook:build": "storybook build -o storybook-static",

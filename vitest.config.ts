@@ -9,7 +9,9 @@ const chromium = (name: string) => ({
 	enabled: true,
 	headless: true,
 	provider: playwright(),
-	instances: [{ browser: 'chromium' as const, name }]
+	instances: [{ browser: 'chromium' as const, name }],
+	// с обычным допуском 0.1 снимок не замечает, что цвет стал чуть светлее
+	expect: { toMatchScreenshot: { comparatorOptions: { threshold: 0.01 } } }
 });
 
 export default mergeConfig(viteConfig, defineConfig({
@@ -40,6 +42,14 @@ export default mergeConfig(viteConfig, defineConfig({
 				test: {
 					name: 'storybook',
 					browser: chromium('storybook')
+				}
+			},
+			{
+				extends: true,
+				test: {
+					name: 'visual',
+					include: ['tests/visual/*.visual.test.tsx'],
+					browser: chromium('visual')
 				}
 			}
 		]

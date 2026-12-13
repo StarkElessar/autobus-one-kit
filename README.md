@@ -13,7 +13,9 @@ UI-кит на React 19: исходники без сборки, темы на C
 | `pnpm lint` | ESLint и Stylelint |
 | `pnpm typecheck` | Проверка типов |
 | `pnpm test` | Тесты |
-| `pnpm check` | Всё сразу |
+| `pnpm check` | Всё перечисленное сразу |
+| `pnpm test:visual` | Сравнить вид всех историй с эталонными снимками |
+| `pnpm test:visual:update` | Переснять эталоны. Снимки macOS и Windows в git не попадают, там только Linux |
 | `pnpm storybook` | Каталог компонентов на порту 6006 |
 | `pnpm icons:import save trash` | Добавить иконки в `src/icons` |
 
