@@ -10,21 +10,32 @@ const probeFile = '.storybook/themes/probe.css';
 /** Базовые токены: их обязана задать любая тема, остальное кит выводит сам. */
 const baseTokens = [
 	'--autobus-color-surface',
+	'--autobus-color-on-surface',
 	'--autobus-color-text',
+	'--autobus-color-placeholder',
 	'--autobus-color-border',
+	'--autobus-color-field-focus',
 	'--autobus-color-base',
 	'--autobus-color-on-base',
 	'--autobus-color-primary',
 	'--autobus-color-on-primary',
+	'--autobus-color-selected',
+	'--autobus-color-on-selected',
 	'--autobus-color-error',
 	'--autobus-color-success',
 	'--autobus-color-warning',
+	'--autobus-color-panel',
+	'--autobus-color-panel-hover',
 	'--autobus-font-family',
 	'--autobus-font-size',
 	'--autobus-line-height',
 	'--autobus-radius',
 	'--autobus-control-height',
-	'--autobus-space'
+	'--autobus-space',
+	'--autobus-check-size',
+	'--autobus-check-radius',
+	'--autobus-field-label-width',
+	'--autobus-shadow-panel'
 ];
 
 /** Имена токенов, которые файл объявляет. Использования внутри var() сюда не попадают. */

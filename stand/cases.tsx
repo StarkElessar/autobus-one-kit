@@ -1,4 +1,5 @@
 import { Button, ButtonVariant } from '#components/button';
+import { Input } from '#components/input';
 import { saveIcon } from '#icons';
 
 import { type StandCase, StandState } from './stand-case';
@@ -13,6 +14,19 @@ const textHtml = '<span class="k-button-text">Сохранить</span>';
 
 const height = { kit: '30px', reason: 'Вместо 29px, решение владельца для всех контролов' };
 
+const button = { reference: 'button', kit: 'button' };
+/** Рамка поля. */
+const field = { reference: '.k-input', kit: 'span' };
+/** Текст внутри рамки. */
+const fieldText = { reference: 'input', kit: 'input' };
+const fieldStates = [StandState.Normal, StandState.Focus];
+
+const inputHtml = (className = '', attributes = '') => [
+	`<span class="k-input k-textbox ${className}" style="width: 200px">`,
+	`<input class="k-input-inner" value="Иван" ${attributes}>`,
+	'</span>'
+].join('');
+
 const squareButton = {
 	height,
 	width: { kit: '30px', reason: 'Ширина равна высоте' },
@@ -25,6 +39,7 @@ export const cases: readonly StandCase[] = [
 		name: 'base',
 		referenceHtml: `<button class="k-button">${textHtml}</button>`,
 		render: () => <Button>Сохранить</Button>,
+		target: button,
 		states: Object.values(StandState),
 		accepted: { height }
 	},
@@ -32,6 +47,7 @@ export const cases: readonly StandCase[] = [
 		name: 'primary',
 		referenceHtml: `<button class="k-button k-button-primary">${textHtml}</button>`,
 		render: () => <Button variant={ButtonVariant.Primary}>Сохранить</Button>,
+		target: button,
 		states: Object.values(StandState),
 		accepted: { height }
 	},
@@ -39,6 +55,7 @@ export const cases: readonly StandCase[] = [
 		name: 'disabled',
 		referenceHtml: `<button class="k-button k-disabled" disabled>${textHtml}</button>`,
 		render: () => <Button disabled>Сохранить</Button>,
+		target: button,
 		states: [StandState.Normal],
 		accepted: { height }
 	},
@@ -46,6 +63,7 @@ export const cases: readonly StandCase[] = [
 		name: 'with-icon',
 		referenceHtml: `<button class="k-button">${iconHtml}${textHtml}</button>`,
 		render: () => <Button icon={saveIcon}>Сохранить</Button>,
+		target: button,
 		states: [StandState.Normal],
 		accepted: { height }
 	},
@@ -53,7 +71,40 @@ export const cases: readonly StandCase[] = [
 		name: 'icon-only',
 		referenceHtml: `<button class="k-button k-icon-button" aria-label="Сохранить">${iconHtml}</button>`,
 		render: () => <Button icon={saveIcon} aria-label='Сохранить'/>,
+		target: button,
 		states: [StandState.Normal],
 		accepted: squareButton
+	},
+	{
+		name: 'input',
+		referenceHtml: inputHtml(),
+		render: () => <Input className='input' defaultValue='Иван'/>,
+		target: field,
+		states: fieldStates,
+		accepted: { height }
+	},
+	{
+		name: 'input-text',
+		referenceHtml: inputHtml(),
+		render: () => <Input className='input' defaultValue='Иван'/>,
+		target: fieldText,
+		states: fieldStates,
+		accepted: { height: { kit: '28px', reason: 'Поле выше на 1px, рамка та же' } }
+	},
+	{
+		name: 'input-invalid',
+		referenceHtml: inputHtml('k-invalid'),
+		render: () => <Input className='input' defaultValue='Иван' invalid/>,
+		target: field,
+		states: fieldStates,
+		accepted: { height }
+	},
+	{
+		name: 'input-disabled',
+		referenceHtml: inputHtml('k-disabled', 'disabled'),
+		render: () => <Input className='input' defaultValue='Иван' disabled/>,
+		target: field,
+		states: [StandState.Normal],
+		accepted: { height }
 	}
 ];

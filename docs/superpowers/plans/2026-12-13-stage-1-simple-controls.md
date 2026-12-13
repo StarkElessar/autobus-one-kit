@@ -95,7 +95,7 @@ export interface InputProps extends Omit<ComponentPropsWithRef<'input'>, 'value'
 	value?: string | null | undefined;
 	defaultValue?: string | null | undefined;
 	onValueChange?: ((value: string) => void) | undefined;
-	type?: 'text' | 'password' | 'search' | 'tel' | 'url' | undefined;
+	type?: 'text' | 'password' | 'search' | 'tel' | undefined;
 	invalid?: boolean | undefined;
 }
 ```

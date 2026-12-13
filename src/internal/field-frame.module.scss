@@ -1,0 +1,77 @@
+/*
+    Вид всех полей: рамка и элемент ввода внутри неё.
+    Условия состояний не пересекаются, поэтому ни одно свойство не переопределяется.
+*/
+.frame {
+    display: flex;
+    align-items: stretch;
+
+    box-sizing: border-box;
+    min-inline-size: 0;
+    block-size: var(--autobus-control-height);
+    border-style: solid;
+    border-width: 1px;
+    border-radius: var(--autobus-radius);
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    font-weight: 400;
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-on-surface);
+
+    background-color: var(--autobus-color-surface);
+
+    transition-duration: var(--autobus-transition-duration);
+    transition-property: color, background-color, border-color;
+
+    /* Нулевая специфичность: класс страницы задаёт свою ширину, в каком бы порядке ни подключились стили */
+    :where(&) {
+        inline-size: 100%;
+    }
+
+    &:not([data-invalid], :focus-within) {
+        border-color: var(--autobus-color-border);
+    }
+
+    &:focus-within:not([data-invalid]) {
+        border-color: var(--autobus-color-field-focus);
+    }
+
+    &[data-invalid] {
+        border-color: var(--autobus-color-error);
+    }
+
+    /* Смотрим на сам элемент: так поле узнаёт и про <fieldset disabled> */
+    &:has(> .control:disabled) {
+        pointer-events: none;
+        opacity: var(--autobus-disabled-opacity);
+        filter: var(--autobus-disabled-filter);
+    }
+
+    .control {
+        flex: 1;
+
+        box-sizing: border-box;
+        min-inline-size: 0;
+        margin: 0;
+        padding: 0 calc(var(--autobus-space) * 3);
+        border: 0;
+
+        font: inherit;
+        color: inherit;
+        text-overflow: ellipsis;
+
+        appearance: none;
+        background: none;
+        outline: none;
+
+        &::placeholder {
+            color: var(--autobus-color-placeholder);
+            opacity: 1;
+        }
+
+        &::-webkit-search-cancel-button {
+            display: none;
+        }
+    }
+}

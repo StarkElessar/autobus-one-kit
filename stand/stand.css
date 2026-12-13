@@ -13,3 +13,8 @@ body {
     block-size: 48px;
     padding: 0 8px;
 }
+
+/* Ширина полей, та же стоит в разметке эталона */
+.input {
+    inline-size: 200px;
+}

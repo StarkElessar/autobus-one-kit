@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default defineConfig([
-	globalIgnores(['storybook-static/**', 'tests/consumer/template/**']),
+	globalIgnores(['.superpowers/**', 'storybook-static/**', 'tests/consumer/template/**']),
 	...stark,
 	{
 		files: ['**/*.{ts,tsx}'],

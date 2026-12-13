@@ -5,21 +5,32 @@
 */
 :root {
     --autobus-color-surface: #fff;
+    --autobus-color-on-surface: #003f59;
     --autobus-color-text: #000;
+    --autobus-color-placeholder: #00405a80;
     --autobus-color-border: #a3d0e4;
+    --autobus-color-field-focus: #5890ff;
     --autobus-color-base: #d9ecf5;
     --autobus-color-on-base: #003f59;
     --autobus-color-primary: #3f7ea3;
     --autobus-color-on-primary: #fff;
+    --autobus-color-selected: #6fbddd;
+    --autobus-color-on-selected: #fff;
     --autobus-color-error: #dc3545;
     --autobus-color-success: #5cb85c;
     --autobus-color-warning: #ffbb5b;
+    --autobus-color-panel: #eceef3;
+    --autobus-color-panel-hover: #55c5f3;
     --autobus-font-family: "MS Sans Serif", arial, serif;
     --autobus-font-size: 12px;
     --autobus-line-height: 1.5;
     --autobus-radius: 4px;
     --autobus-control-height: 30px;
     --autobus-space: 3px;
+    --autobus-check-size: 16px;
+    --autobus-check-radius: 3px;
+    --autobus-field-label-width: calc(100% * 3 / 12);
+    --autobus-shadow-panel: 0 8px 16px rgb(0 0 0 / 15%);
 
     /* Формулы кита дают другие оттенки, поэтому здесь значения заданы явно */
     --autobus-color-base-hover: #55c5f3;

@@ -8,4 +8,4 @@ document.body.innerHTML = cases
 	.map(({ name, referenceHtml }) => `<div class="case" data-case="${name}">${referenceHtml}</div>`)
 	.join('');
 
-window.standCases = cases.map(({ name, states, accepted }) => ({ name, states, accepted }));
+window.standCases = cases.map(({ name, target, states, accepted }) => ({ name, target, states, accepted }));
