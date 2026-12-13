@@ -18,8 +18,9 @@
 - Корневого импорта нет, экспорт по компонентам. `sideEffects: ["**/*.css", "**/*.scss"]`.
 - Код компилируется TypeScript 5.9 и 6.0, использует только `lib: ES2021` и DOM, без `enum` и `namespace`.
 - Один класс в одном файле, имена файлов в kebab-case. Классы в JSX через `import cn from 'classnames'`.
+- Мелочь не разносим по файлам раньше времени: пропсы живут рядом с компонентом, контекст рядом со своим хуком, короткие связанные типы вместе. Выносим, когда файл разросся.
 - В `src/` импорты своих файлов без расширения: у потребителей нет `allowImportingTsExtensions`. В `scripts/`, `stand/` и `tests/consumer/check.ts`, которые запускает Node, расширение `.ts` обязательно, TSX там не импортируется.
-- За пределы своей папки импорт через алиасы из `imports` в `package.json`: `#components/<имя>`, `#icons`, `#styles/…`, `#storybook/…`. Внутри папки компонента `./`.
+- За пределы своей папки импорт через алиасы из `imports` в `package.json`: `#components/<имя>`, `#icons`, `#internal/…`, `#messages/…`, `#styles/…`, `#storybook/…`. Внутри папки компонента `./`.
 - Отступы: табы в TS и JSON, 4 пробела в CSS и SCSS (так настроены конфиги линтеров).
 - Классы в стилях в kebab-case, в компонентах в camelCase. Вложенность везде, `&` только там, где без него меняется смысл, `&-suffix` запрещён. Сначала свои декларации правила, потом вложенные правила.
 - Свойства в стилях не переопределяются: вариант задаёт локальные переменные, состояния описаны один раз, их условия не пересекаются. Образец: `button.module.scss`.
@@ -367,7 +368,7 @@ Run: `pnpm test`. Expected: FAIL.
 ### Task 5: Тексты и KitProvider
 
 **Files:**
-- Create: `src/messages/{ru.ts,kit-message-key.ts,kit-messages.ts,translate.ts,create-translate.ts}`, `src/internal/{kit-context.ts,use-translate.ts}`, `src/components/kit-provider/{index.ts,kit-provider.tsx,kit-provider-props.ts,kit-provider.stories.tsx,kit-provider.browser.test.tsx}`
+- Create: `src/messages/{ru.ts,kit-messages.ts,create-translate.ts}`, `src/internal/use-translate.ts`, `src/components/kit-provider/{index.ts,kit-provider.tsx,kit-provider.stories.tsx,kit-provider.browser.test.tsx}`
 - Test: `src/messages/create-translate.test.ts`
 
 **Interfaces:**
@@ -387,7 +388,7 @@ export type Translate = <K extends KitMessageKey>(
 	...args: [Placeholder<(typeof ru)[K]>] extends [never] ? [] : [values: Record<Placeholder<(typeof ru)[K]>, string | number>]
 ) => string;
 
-export function createTranslate(locale: string, messages: KitMessages): Translate;
+export function createTranslate(locale = 'ru', messages: KitMessages = {}): Translate;
 export function useTranslate(): Translate; // src/internal, без KitProvider работает по-русски
 export interface KitProviderProps { locale?: string; messages?: KitMessages; children: ReactNode }
 ```
