@@ -113,7 +113,7 @@
 		"test": "vitest run --project unit",
 		"check": "pnpm lint && pnpm typecheck && pnpm test"
 	},
-	"packageManager": "pnpm@11.12.0"
+	"packageManager": "pnpm@11.29.1"
 }
 ```
 
