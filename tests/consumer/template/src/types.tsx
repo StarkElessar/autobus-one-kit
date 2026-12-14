@@ -2,6 +2,7 @@
 import { Button, ButtonVariant } from '@stark/autobus-one-kit/button';
 import { Icon } from '@stark/autobus-one-kit/icon';
 import { trashIcon } from '@stark/autobus-one-kit/icons';
+import { Input } from '@stark/autobus-one-kit/input';
 import { type KitMessages, KitProvider } from '@stark/autobus-one-kit/kit-provider';
 import { type ComponentProps, createRef } from 'react';
 
@@ -16,6 +17,7 @@ export const valid = (
 		<Button as='a' ref={anchorRef} href='/orders' icon={trashIcon}/>
 		<Button as={Link} to='/orders'>Заказы</Button>
 		<Icon icon={trashIcon}/>
+		<Input allow={/\d/} maxLength={6}/>
 	</KitProvider>
 );
 

@@ -1,8 +1,8 @@
 import '#styles/tokens.css';
 
-import { type ChangeEvent, createRef } from 'react';
+import { type ChangeEvent, createRef, StrictMode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import { applyTheme } from '#storybook/themes';
@@ -15,6 +15,26 @@ const input = () => page.getByTestId('input').element() as HTMLInputElement;
 /** Рамка поля: ближайший предок, она же получает className. */
 const frame = () => input().parentElement as HTMLElement;
 const frameStyle = () => getComputedStyle(frame());
+
+/** Текст в поле, курсор отмечен чертой. */
+const withCaret = () => {
+	const { value, selectionStart } = input();
+
+	return `${value.slice(0, selectionStart ?? 0)}|${value.slice(selectionStart ?? 0)}`;
+};
+
+const paste = async (text: string) => {
+	const source = document.createElement('textarea');
+	const { activeElement } = document;
+
+	source.value = text;
+	document.body.append(source);
+	source.select();
+	await userEvent.copy();
+	source.remove();
+	(activeElement as HTMLElement).focus();
+	await userEvent.paste();
+};
 
 beforeEach(() => {
 	applyTheme('classic');
@@ -161,6 +181,208 @@ test.each(['text', 'search', 'tel'] as const)('IN-3: пробелы по кра�
 
 	expect(input().value).toBe(' а ');
 	expect(onValueChange).toHaveBeenLastCalledWith(' а ');
+});
+
+test('IN-4: неподходящие символы не вводятся', async () => {
+	const onValueChange = vi.fn();
+
+	await render(<Input data-testid='input' allow={/\d/} onValueChange={onValueChange}/>);
+	await userEvent.keyboard('{Tab}1a2');
+
+	expect(input().value).toBe('12');
+	expect(onValueChange.mock.calls).toEqual([['1'], ['12']]);
+});
+
+test('IN-4: из вставки лишнее выброшено, длина считается после', async () => {
+	await render(<Input data-testid='input' allow={/\d/} maxLength={6}/>);
+	input().focus();
+	await paste('12-34-56');
+	expect(withCaret()).toBe('123456|');
+
+	// место освобождает выделенный текст, лишнее в него не помещается
+	input().setSelectionRange(1, 3);
+	await paste('а7-8-9');
+	expect(withCaret()).toBe('178|456');
+});
+
+test('IN-4: вставка без подходящих символов не стирает выделенное', async () => {
+	const onValueChange = vi.fn();
+
+	await render(<Input data-testid='input' allow={/\d/} defaultValue='1234' onValueChange={onValueChange}/>);
+	input().focus();
+	input().setSelectionRange(1, 3);
+	await paste('абв');
+
+	expect(input().value).toBe('1234');
+	expect(onValueChange).not.toHaveBeenCalled();
+});
+
+test('IN-4: курсор не прыгает при правке в середине', async () => {
+	await render(<Input data-testid='input' allow={/\d/} defaultValue='1234'/>);
+	input().focus();
+	input().setSelectionRange(2, 2);
+	await userEvent.keyboard('x9');
+
+	expect(withCaret()).toBe('129|34');
+});
+
+test.each([/\d/g, /\d/y])('IN-4: флаги g и y не влияют, %s', async (allow) => {
+	await render(<Input data-testid='input' allow={allow}/>);
+	await userEvent.keyboard('{Tab}1234');
+
+	expect(input().value).toBe('1234');
+});
+
+test('IN-4: текст, который уже стоит, не чистится и не обрезается', async () => {
+	await render(<Input data-testid='input' allow={/\d/} maxLength={6} defaultValue='АБ-12'/>);
+	await userEvent.keyboard('{Tab}{End}34');
+	expect(input().value).toBe('АБ-123');
+
+	await userEvent.keyboard('{Backspace}{Backspace}{Backspace}');
+	expect(input().value).toBe('АБ-');
+});
+
+test('IN-4: текст, который страница поставила позже, тоже не чистится', async () => {
+	const onValueChange = vi.fn();
+	const screen = await render(<Input data-testid='input' allow={/\d/} value={null} onValueChange={onValueChange}/>);
+
+	await screen.rerender(<Input data-testid='input' allow={/\d/} value='АБ-12' onValueChange={onValueChange}/>);
+	expect(input().value).toBe('АБ-12');
+
+	await userEvent.keyboard('{Tab}{End}3');
+	expect(onValueChange.mock.calls).toEqual([['АБ-123']]);
+});
+
+/** Слово в наборе: так текст приходит от экранной клавиатуры и IME, браузер меняет его сам. */
+const compose = (text: string) =>
+	cdp().send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length });
+const finishComposition = (text: string) => cdp().send('Input.insertText', { text });
+
+test('IN-4: набор с экранной клавиатуры отбирается, когда слово закончено', async () => {
+	const onValueChange = vi.fn();
+
+	await render(<Input data-testid='input' allow={/\d/} maxLength={7} defaultValue='АБ12' onValueChange={onValueChange}/>);
+	input().focus();
+	input().setSelectionRange(3, 3);
+	await compose('x');
+	await compose('x7');
+	expect(withCaret()).toBe('АБ1x7|2');
+
+	await finishComposition('x7я8');
+	expect(withCaret()).toBe('АБ178|2');
+	expect(onValueChange).toHaveBeenLastCalledWith('АБ1782');
+});
+
+test('IN-4: промежуточные буквы IME не мешают составить подходящий символ', async () => {
+	await render(<Input data-testid='input' allow={/\p{Script=Han}/u}/>);
+	input().focus();
+	await compose('n');
+	await compose('ni');
+	expect(input().value).toBe('ni');
+
+	await finishComposition('你');
+	expect(input().value).toBe('你');
+});
+
+test('IN-4: лишний символ, такой же как соседний, курсор не сдвигает', async () => {
+	await render(<Input data-testid='input' allow={/\d/} defaultValue='А'/>);
+	input().focus();
+	input().setSelectionRange(0, 0);
+	await compose('А');
+	await finishComposition('А');
+
+	expect(withCaret()).toBe('|А');
+});
+
+test('IN-4: из слова, похожего на соседний текст, выброшено лишнее, а не прежнее', async () => {
+	await render(<Input data-testid='input' allow={/\d/} defaultValue='А1'/>);
+	input().focus();
+	input().setSelectionRange(1, 1);
+	await compose('1А');
+	await finishComposition('1А');
+
+	expect(withCaret()).toBe('А1|1');
+});
+
+test('IN-4: замена эмодзи не оставляет половину символа', async () => {
+	await render(<Input data-testid='input' allow={/\p{Emoji}/u} defaultValue='😀'/>);
+	input().focus();
+	input().select();
+	await paste('😁');
+
+	expect(input().value).toBe('😁');
+});
+
+test('IN-4: автозаполнение браузера проверяется целиком', async () => {
+	const onValueChange = vi.fn();
+
+	await render(<Input data-testid='input' allow={/\d/} defaultValue='А' onValueChange={onValueChange}/>);
+	await userEvent.keyboard('{Tab}{End}{Backspace}');
+	// браузер меняет текст сам и присылает только событие input
+	Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input(), 'А1-2');
+	input().dispatchEvent(new Event('input', { bubbles: true }));
+
+	expect(input().value).toBe('12');
+	expect(onValueChange).toHaveBeenLastCalledWith('12');
+});
+
+test('IN-4: условие и длину можно сменить на ходу', async () => {
+	const screen = await render(<Input data-testid='input' allow={/\d/} maxLength={2}/>);
+
+	await userEvent.keyboard('{Tab}1а23');
+	expect(input().value).toBe('12');
+
+	await screen.rerender(<Input data-testid='input' allow={/[а-я]/} maxLength={3}/>);
+	await userEvent.keyboard('3вг');
+	expect(input().value).toBe('12в');
+
+	await screen.rerender(<Input data-testid='input' allow={/[а-я]/} maxLength={4}/>);
+	await userEvent.keyboard('гд');
+	expect(input().value).toBe('12вг');
+
+	await screen.rerender(<Input data-testid='input' maxLength={6}/>);
+	await userEvent.keyboard('-xy');
+	expect(input().value).toBe('12вг-x');
+});
+
+test('с allow отмена возвращает прошлый текст, даже неподходящий', async () => {
+	await render(<Input data-testid='input' allow={/\d/} defaultValue='АБ-1'/>);
+	await userEvent.keyboard('{Tab}{End}2');
+	input().select();
+	await userEvent.keyboard('{Backspace}5');
+	expect(input().value).toBe('5');
+
+	for (const text of ['', 'АБ-12', 'АБ-1']) {
+		await userEvent.keyboard('{Control>}z{/Control}');
+		expect(input().value).toBe(text);
+	}
+});
+
+test('SC-3: с allow отмена не меняет поле, которое стало только для чтения', async () => {
+	const screen = await render(<Input data-testid='input' allow={/\d/}/>);
+
+	await userEvent.keyboard('{Tab}12');
+	await screen.rerender(<Input data-testid='input' allow={/\d/} readOnly/>);
+	await userEvent.keyboard('{Control>}z{/Control}');
+
+	expect(input().value).toBe('12');
+});
+
+test('с allow в StrictMode символ вводится один раз', async () => {
+	const onValueChange = vi.fn();
+
+	await render(<StrictMode><Input data-testid='input' allow={/\d/} onValueChange={onValueChange}/></StrictMode>);
+	await userEvent.keyboard('{Tab}1');
+
+	expect(input().value).toBe('1');
+	expect(onValueChange).toHaveBeenCalledOnce();
+});
+
+test('с allow ref страницы получает input', async () => {
+	const ref = createRef<HTMLInputElement>();
+
+	await render(<Input data-testid='input' ref={ref} allow={/\d/}/>);
+	expect(ref.current).toBe(input());
 });
 
 test('IN-5: кнопки очистки нет', async () => {
