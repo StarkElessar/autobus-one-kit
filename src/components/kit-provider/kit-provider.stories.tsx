@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { useTranslate } from '#internal/use-translate';
+import { useTranslate } from '#internal/kit-context';
 
 import { KitProvider } from './index';
 

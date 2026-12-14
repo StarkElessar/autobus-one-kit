@@ -17,6 +17,8 @@ export interface StandCase {
 	/** Разметка, которую строит Kendo. */
 	referenceHtml: string;
 	render: () => ReactNode;
+	/** Селектор элемента, стили которого сравниваются, у каждой стороны свой. */
+	target: { reference: string; kit: string };
 	states: readonly StandState[];
 	/** Видимые отличия записать и в docs/behavior. */
 	accepted: AcceptedDifferences;
@@ -25,6 +27,6 @@ export interface StandCase {
 declare global {
 	interface Window {
 		/** Список для compare.ts: сам он TSX прочитать не может. */
-		standCases?: readonly Pick<StandCase, 'name' | 'states' | 'accepted'>[];
+		standCases?: readonly Pick<StandCase, 'name' | 'target' | 'states' | 'accepted'>[];
 	}
 }

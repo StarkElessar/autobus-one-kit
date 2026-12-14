@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
-import { useTranslate } from '#internal/use-translate';
+import { useTranslate } from '#internal/kit-context';
 
 import { KitProvider } from './kit-provider';
 
@@ -47,7 +47,7 @@ test('новый словарь обновляет текст', async () => {
 
 test.for([
 	{ name: 'без настроек', settings: {} },
-	{ name: 'с тем же языком и словарём', settings: { locale: 'en', messages } }
+	{ name: 'с тем же языком и словарём', settings: { locale: 'en', messages, labelTag: 'div' as const } }
 ])('перерисовка провайдера $name не трогает компоненты внутри', async ({ settings }) => {
 	const onRender = vi.fn();
 	const probe = <Probe onRender={onRender}/>;

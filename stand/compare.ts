@@ -1,5 +1,5 @@
 /**
- * Сверяет кнопки кита с темой Kendo: `pnpm stand:check`.
+ * Сверяет контролы кита с темой Kendo: `pnpm stand:check`.
  * Приводит обе стороны в каждое состояние настоящей мышью и фокусом, сравнивает вычисленные стили.
  * Пары снимков складывает в stand/shots, чтобы сравнить глазами.
  */
@@ -25,14 +25,15 @@ const openSide = async (browser: Browser, url: string): Promise<Page> => {
 	return page;
 };
 
-const enterState = async (page: Page, button: Locator, state: StandState): Promise<void> => {
+/** `control` получает мышь и фокус. У поля это сам `<input>`, а сравниваются стили его рамки. */
+const enterState = async (page: Page, control: Locator, state: StandState): Promise<void> => {
 	// сбросить прошлое состояние: увести мышь до отпускания, чтобы не вышел клик
 	await page.mouse.move(0, 0);
 	await page.mouse.up();
-	await button.blur();
+	await control.blur();
 
 	if (state === StandState.Hover || state === StandState.Active) {
-		await button.hover();
+		await control.hover();
 	}
 
 	if (state === StandState.Active) {
@@ -40,12 +41,12 @@ const enterState = async (page: Page, button: Locator, state: StandState): Promi
 	}
 
 	if (state === StandState.Focus) {
-		await button.focus();
+		await control.focus();
 	}
 };
 
 /** Выполняется в браузере. Цвета приводит к `r,g,b,a`: браузер отдаёт их то как rgb(), то как color(). */
-const readStyles = (button: Element): Record<string, string> => {
+const readStyles = (target: Element): Record<string, string> => {
 	const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 
 	if (!context) {
@@ -62,9 +63,9 @@ const readStyles = (button: Element): Record<string, string> => {
 
 	const colorsToRgba = (value: string): string => value.replace(/[a-z]+\([^)]*\)/g, toRgba);
 
-	const { width, height } = button.getBoundingClientRect();
-	const style = getComputedStyle(button);
-	const icon = button.querySelector('svg');
+	const { width, height } = target.getBoundingClientRect();
+	const style = getComputedStyle(target);
+	const icon = target.querySelector('svg');
 
 	return {
 		width: `${String(width)}px`,
@@ -112,16 +113,15 @@ try {
 
 	rmSync(shotsDir, { recursive: true, force: true });
 
-	for (const { name, states, accepted } of cases) {
+	for (const { name, target, states, accepted } of cases) {
 		for (const state of states) {
-			const measure = async (page: Page, side: string): Promise<Record<string, string>> => {
+			const measure = async (page: Page, side: keyof typeof target): Promise<Record<string, string>> => {
 				const frame = page.locator(`[data-case="${name}"]`);
-				const button = frame.locator('button');
 
-				await enterState(page, button, state);
+				await enterState(page, frame.locator('button, input'), state);
 				await frame.screenshot({ path: resolve(shotsDir, `${name}-${state}-${side}.png`) });
 
-				return button.evaluate(readStyles);
+				return frame.locator(target[side]).evaluate(readStyles);
 			};
 
 			const differences = diffStyles(await measure(reference, 'reference'), await measure(kit, 'kit'), accepted);

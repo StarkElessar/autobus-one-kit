@@ -5,19 +5,30 @@
 */
 :root {
     --autobus-color-surface: #fffaf0;
+    --autobus-color-on-surface: #14532d;
     --autobus-color-text: #3b0764;
+    --autobus-color-placeholder: #a8a29e;
     --autobus-color-border: #c084fc;
+    --autobus-color-field-focus: #ea580c;
     --autobus-color-base: #f3e8ff;
     --autobus-color-on-base: #3b0764;
     --autobus-color-primary: #be123c;
     --autobus-color-on-primary: #fff1f2;
+    --autobus-color-selected: #7e22ce;
+    --autobus-color-on-selected: #fef9c3;
     --autobus-color-error: #b45309;
     --autobus-color-success: #0f766e;
     --autobus-color-warning: #a16207;
+    --autobus-color-panel: #ecfccb;
+    --autobus-color-panel-hover: #bef264;
     --autobus-font-family: georgia, serif;
     --autobus-font-size: 18px;
     --autobus-line-height: 1.4;
     --autobus-radius: 22px;
     --autobus-control-height: 48px;
     --autobus-space: 6px;
+    --autobus-check-size: 26px;
+    --autobus-check-radius: 9px;
+    --autobus-field-label-width: 40%;
+    --autobus-shadow-panel: 0 0 0 4px #7e22ce;
 }

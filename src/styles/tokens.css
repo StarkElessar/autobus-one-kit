@@ -6,15 +6,22 @@
 :root {
     /* Базовые: цвет */
     --autobus-color-surface: #fff;
+    --autobus-color-on-surface: #212529;
     --autobus-color-text: #212529;
+    --autobus-color-placeholder: #6c757d;
     --autobus-color-border: #ced4da;
+    --autobus-color-field-focus: #2563eb;
     --autobus-color-base: #e9ecef;
     --autobus-color-on-base: #212529;
     --autobus-color-primary: #2563eb;
     --autobus-color-on-primary: #fff;
+    --autobus-color-selected: #2563eb;
+    --autobus-color-on-selected: #fff;
     --autobus-color-error: #dc3545;
     --autobus-color-success: #198754;
     --autobus-color-warning: #ffc107;
+    --autobus-color-panel: #fff;
+    --autobus-color-panel-hover: #e9ecef;
 
     /* Базовые: шрифт, форма, размер */
     --autobus-font-family: system-ui, sans-serif;
@@ -23,6 +30,10 @@
     --autobus-radius: 4px;
     --autobus-control-height: 32px;
     --autobus-space: 4px;
+    --autobus-check-size: 16px;
+    --autobus-check-radius: 3px;
+    --autobus-field-label-width: calc(100% * 3 / 12);
+    --autobus-shadow-panel: 0 8px 16px rgb(0 0 0 / 15%);
 
     /* Производные: наведение и нажатие */
     --autobus-color-base-hover: color-mix(in oklch, var(--autobus-color-base), var(--autobus-color-on-base) 10%);

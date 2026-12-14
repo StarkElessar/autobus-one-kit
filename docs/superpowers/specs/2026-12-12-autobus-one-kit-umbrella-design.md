@@ -127,7 +127,7 @@ import { ComboBox } from '@stark/autobus-one-kit/combo-box';
 
 ## 5. Зависимости
 
-**Разрешены в рантайме [П]:** `@tanstack/react-virtual`, `@floating-ui/dom`, `classnames`. Любая новая рантайм-зависимость требует отдельного решения владельца. Для записи xlsx понадобится ещё одна, её выбирает спек этапа 6 (раздел 7, «Выгрузка в Excel»).
+**Разрешены в рантайме [П]:** `@tanstack/react-virtual`, `@floating-ui/dom`, `classnames`. Любая новая рантайм-зависимость требует отдельного решения владельца. Для ввода с форматом Maskito (`@maskito/core`, `@maskito/kit`, `@maskito/react`), для телефонных номеров `libphonenumber-js`, отдельным файлом по требованию **[П]** (спек этапа 1). Для записи xlsx понадобится ещё одна, её выбирает спек этапа 6 (раздел 7, «Выгрузка в Excel»).
 
 **Редактор пишем сами**, без готового ядра. **[В]** Разбор и запись Markdown тоже свои или на готовой библиотеке, решает спек этапа 8. **[П]**
 
@@ -450,7 +450,7 @@ Storybook публикуется на GitHub Pages **[В]**, чтобы его �
 | Этап | Состав |
 |---|---|
 | 0. Основа | Репозиторий, пакет, токены, тема `classic` и проверочная тема, иконки, Storybook, тесты, CI, стенд сверки, шаблон реестра. Проверка установки в BackOffice |
-| 1. Простые контролы | Button, IconButton, ButtonGroup, Input, TextArea, NumericInput, MaskedInput, Checkbox, RadioGroup, Field (подпись, обязательность, ошибка) |
+| 1. Простые контролы | Button (он же кнопка с одной иконкой), ButtonGroup, Input, PasswordInput, TextArea, NumericInput, MaskedInput, PhoneInput, Checkbox, RadioGroup, Field (подпись, обязательность, ошибка, режим просмотра) |
 | 2. Оверлеи | Панель, Tooltip, Window, Dialog, ContextMenu, DropDownButton |
 | 3. Навигация | Tabs, Accordion, глобальное Menu |
 | 4. Списки | ListBox (внутренний), DropDownList, ComboBox, MultiSelect, AutoComplete |

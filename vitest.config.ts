@@ -49,7 +49,8 @@ export default mergeConfig(viteConfig, defineConfig({
 				test: {
 					name: 'visual',
 					include: ['tests/visual/*.visual.test.tsx'],
-					browser: chromium('visual')
+					// обычное окно в 414px обрезает широкие истории
+					browser: { ...chromium('visual'), viewport: { width: 1280, height: 900 } }
 				}
 			}
 		]

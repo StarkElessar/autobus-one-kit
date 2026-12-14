@@ -8,6 +8,10 @@
     --kendo-color-on-primary: #fff;
     --kendo-color-primary-hover: #3f7ea3;
     --kendo-color-primary-active: #6fbddd;
+    --kendo-color-primary-emphasis: #5890ff;
+    --kendo-color-on-app-surface: #003f59;
+    --kendo-color-surface-alt: #fff;
+    --kendo-color-border-alt: #a3d0e4;
     --kendo-border-radius-md: 4px;
     --kendo-font-family: "MS Sans Serif", arial, serif;
     --kendo-font-size: 12px;
@@ -24,5 +28,16 @@ html {
 
     &:focus {
         box-shadow: none;
+    }
+}
+
+.k-input {
+    &:focus-within,
+    &.k-invalid:focus-within {
+        box-shadow: none;
+    }
+
+    &.k-invalid {
+        border-color: #dc3545;
     }
 }
