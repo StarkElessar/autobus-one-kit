@@ -5,12 +5,15 @@ import type { ComponentPropsWithRef, ReactNode } from 'react';
 
 import { useFieldControl } from './field-context';
 import { useTranslate } from './kit-context';
+import { type Mask, useMask } from './use-mask';
 
 export interface InputBaseProps extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'defaultValue'> {
 	/** Текст в поле как есть. Что он значит, решает компонент поверх основы. */
 	text: string;
 	onTextChange: (text: string) => void;
 	invalid?: boolean | undefined;
+	/** Правит текст во время набора. Объект держать стабильным. */
+	mask?: Mask | null | undefined;
 	/** Содержимое рамки слева от текста. */
 	before?: ReactNode;
 	/** Содержимое рамки справа от текста. */
@@ -22,6 +25,7 @@ export function InputBase({
 	text,
 	onTextChange,
 	invalid: ownInvalid,
+	mask = null,
 	before,
 	after,
 	className,
@@ -30,10 +34,12 @@ export function InputBase({
 	...rest
 }: InputBaseProps) {
 	const translate = useTranslate();
+	// иначе Ctrl+Z менял бы поле, которое стало только для чтения: отмену ведёт Maskito
+	const maskRef = useMask(rest.readOnly ? null : mask);
 	const { invalid, labelledBy } = useFieldControl({ ...rest, invalid: ownInvalid });
 
 	return (
-		<span className={cn(styles.frame, className)} data-invalid={invalid || undefined}>
+		<span ref={maskRef} className={cn(styles.frame, className)} data-invalid={invalid || undefined}>
 			{before}
 			<input
 				{...rest}

@@ -117,6 +117,7 @@ const checkBuild = async (): Promise<void> => {
 	expect(count('/icons/save-icon') === 1, 'В сборке нет нужной иконки');
 	expect(count('/icons/calendar-icon') === 0, 'В сборку попала лишняя иконка');
 	expect(count('/kit-provider/') === 0, 'Кнопка тянет за собой KitProvider');
+	expect(count('/@maskito/') === 0, 'Кнопка тянет за собой Maskito');
 };
 
 const checkPage = async (url: string | undefined): Promise<void> => {

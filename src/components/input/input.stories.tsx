@@ -38,3 +38,12 @@ export const Disabled: Story = {
 export const ReadOnly: Story = {
 	args: { defaultValue: 'Иван Петров', readOnly: true }
 };
+
+/** Только цифры, не больше десяти. Из вставки лишнее выбрасывается. */
+export const OnlyDigits: Story = {
+	args: { allow: /\d/, maxLength: 10 },
+	play: async ({ args, canvas, userEvent }) => {
+		await userEvent.type(canvas.getByRole('textbox'), '12а34');
+		await expect(args.onValueChange).toHaveBeenLastCalledWith('1234');
+	}
+};
