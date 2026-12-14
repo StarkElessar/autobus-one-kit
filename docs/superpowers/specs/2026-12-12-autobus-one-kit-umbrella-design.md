@@ -450,7 +450,7 @@ Storybook публикуется на GitHub Pages **[В]**, чтобы его �
 | Этап | Состав |
 |---|---|
 | 0. Основа | Репозиторий, пакет, токены, тема `classic` и проверочная тема, иконки, Storybook, тесты, CI, стенд сверки, шаблон реестра. Проверка установки в BackOffice |
-| 1. Простые контролы | Button (он же кнопка с одной иконкой), ButtonGroup, Input, TextArea, NumericInput, MaskedInput, PhoneInput, Checkbox, RadioGroup, Field (подпись, обязательность, ошибка) |
+| 1. Простые контролы | Button (он же кнопка с одной иконкой), ButtonGroup, Input, PasswordInput, TextArea, NumericInput, MaskedInput, PhoneInput, Checkbox, RadioGroup, Field (подпись, обязательность, ошибка, режим просмотра) |
 | 2. Оверлеи | Панель, Tooltip, Window, Dialog, ContextMenu, DropDownButton |
 | 3. Навигация | Tabs, Accordion, глобальное Menu |
 | 4. Списки | ListBox (внутренний), DropDownList, ComboBox, MultiSelect, AutoComplete |

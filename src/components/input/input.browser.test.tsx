@@ -153,7 +153,7 @@ test('IN-2: null показан пустым, очищенное поле отд
 	expect(input().value).toBe('');
 });
 
-test.each(['text', 'password', 'search', 'tel'] as const)('IN-3: пробелы по краям сохраняются, type=%s', async (type) => {
+test.each(['text', 'search', 'tel'] as const)('IN-3: пробелы по краям сохраняются, type=%s', async (type) => {
 	const onValueChange = vi.fn();
 
 	await render(<Input data-testid='input' type={type} onValueChange={onValueChange}/>);

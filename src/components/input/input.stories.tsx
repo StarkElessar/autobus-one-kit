@@ -38,7 +38,3 @@ export const Disabled: Story = {
 export const ReadOnly: Story = {
 	args: { defaultValue: 'Иван Петров', readOnly: true }
 };
-
-export const Password: Story = {
-	args: { defaultValue: 'не настоящий', type: 'password' }
-};

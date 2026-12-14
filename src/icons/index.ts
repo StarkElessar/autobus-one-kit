@@ -3,6 +3,8 @@ export { calendarIcon } from './calendar-icon';
 export { caretAltDownIcon } from './caret-alt-down-icon';
 export { checkIcon } from './check-icon';
 export { clockIcon } from './clock-icon';
+export { eyeIcon } from './eye-icon';
+export { eyeSlashIcon } from './eye-slash-icon';
 export { fileExcelIcon } from './file-excel-icon';
 export type { IconDefinition } from './icon-definition';
 export { pencilIcon } from './pencil-icon';

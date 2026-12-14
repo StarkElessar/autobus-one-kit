@@ -34,3 +34,23 @@ export function useControllableValue<T>({
 
 	return [current, setValue];
 }
+
+interface TextValueOptions {
+	value: string | null | undefined;
+	defaultValue: string | null | undefined;
+	onValueChange: ((value: string) => void) | undefined;
+}
+
+/** То же для текста: `null` это пустое поле, наружу оно отдаёт `''`. */
+export function useTextValue({
+	value,
+	defaultValue,
+	onValueChange
+}: TextValueOptions) {
+	return useControllableValue({
+		// undefined не заменяем: он значит, что текст хранит само поле
+		value: value === null ? '' : value,
+		defaultValue: defaultValue ?? '',
+		onValueChange
+	});
+}

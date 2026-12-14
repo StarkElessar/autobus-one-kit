@@ -24,7 +24,7 @@
 
 ## Review Focus
 
-1. Сохранение раньше, чем загрузились правила номеров: на сервер уходит `+79123456789`, а не `89123456789` (задача 11, проверяется формой в задаче 14).
+1. Сохранение раньше, чем загрузились правила номеров: на сервер уходит `+79123456789`, а не `89123456789` (задача 11, проверяется формой в задаче 15).
 2. Сервер второй раз вернул тот же текст ошибки: подсветка появляется снова (задача 2).
 3. Enter в числовом поле внутри формы: обработчик `submit` видит новое число (задача 7).
 4. Значение с сервера не подходит маске или `allow`: первая правка не съедает остальные символы (задачи 4 и 5).
@@ -95,7 +95,7 @@ export interface InputProps extends Omit<ComponentPropsWithRef<'input'>, 'value'
 	value?: string | null | undefined;
 	defaultValue?: string | null | undefined;
 	onValueChange?: ((value: string) => void) | undefined;
-	type?: 'text' | 'password' | 'search' | 'tel' | undefined;
+	type?: 'text' | 'search' | 'tel' | undefined;
 	invalid?: boolean | undefined;
 }
 ```
@@ -215,6 +215,25 @@ Run: `pnpm vitest run --project browser src/components/field`. Expected: FAIL, �
 - [ ] **Step 4: Истории** `Base`, `Required`, `WithError`, `Widths`, `WithoutLabel`.
 
 - [ ] **Step 5: Проверить.** `pnpm check`. Expected: exit 0. Коммит: `feat: Field`.
+
+---
+
+### Task 2а: `PasswordInput`
+
+Добавлена владельцем 2026-12-14, стоит перед `TextArea`.
+
+**Files:**
+- Create: `src/components/password-input/{password-input.tsx,password-input.module.scss,index.ts,password-input.stories.tsx}`, `src/icons/{eye-icon.ts,eye-slash-icon.ts}`, `docs/behavior/password-input.md`
+- Modify: `src/internal/use-controllable-value.ts`, `src/components/input/{input.tsx,input.stories.tsx,input.browser.test.tsx}`, `src/messages/ru.ts`
+- Test: `src/components/password-input/password-input.browser.test.tsx`
+
+**Interfaces:**
+- Produces: `PasswordInput` с пропсами `Omit<InputProps, 'type' | 'allow'>`; внутренний `useTextValue({ value, defaultValue, onValueChange })`, в котором `null` это пустой текст. Его же берёт `Input`, а дальше `TextArea` и `MaskedInput`. Из `Input` уходит `type='password'`.
+
+- [ ] **Step 1: Реестр** с PW-1…PW-4, иконки `pnpm icons:import eye eye-slash`, ключи словаря `showPassword: 'Показать пароль'`, `hidePassword: 'Скрыть пароль'`.
+- [ ] **Step 2: Падающие тесты** по одному на правило, плюс: общие правила значений (SC-5, IN-2) действуют и здесь; тема меняет кнопку вместе с полем.
+- [ ] **Step 3: Реализовать.** Кнопка стоит в месте `after` у `InputBase`, ширина равна высоте контрола.
+- [ ] **Step 4: Истории** `Base`, `Empty`, `Invalid`, `Disabled`, `ReadOnly`. `pnpm check`. Коммит: `feat: PasswordInput`.
 
 ---
 
@@ -662,17 +681,34 @@ Run: `pnpm vitest run --project browser src/components/phone-input`. Expected: F
 
 ---
 
-### Task 14: Приёмка этапа
+### Task 14: Режим просмотра
+
+Добавлена 2026-12-14. Стоит после контролов: ей нужны формат числа из задачи 6 и формат номера из задачи 11.
+
+**Files:**
+- Modify: `src/components/field/{field.tsx,field.module.scss,index.ts,field.stories.tsx,field.browser.test.tsx}`, `src/internal/field-context.ts`, `docs/behavior/field.md`, `src/components/numeric-input/index.ts`, `src/phone/index.ts`
+
+**Interfaces:**
+- Produces: `Field.Mode` с пропсом `editing: boolean`, `Field.Value`, проп `editing?: boolean` у `Field.Root`. Наружу: `formatNumber` из `/numeric-input`, `formatPhone` из `/phone`.
+
+- [ ] **Step 1: Реестр** с FD-7…FD-10.
+- [ ] **Step 2: Падающие тесты** по одному на правило. FD-7 проверяет, что второй части в DOM нет. FD-9 сравнивает высоту строки с `Input` в двух режимах: 30 и 30 в `classic`, 48 и 48 в `probe`.
+- [ ] **Step 3: Реализовать.** Отдельный контекст `FieldModeContext` со значением по умолчанию `true`, `Root` кладёт итоговый режим в контекст поля.
+- [ ] **Step 4: История** `ViewMode`: три строки, значение-ссылка, кнопка «Править». `pnpm check`. Коммит: `feat: режим просмотра у Field`.
+
+---
+
+### Task 15: Приёмка этапа
 
 **Files:**
 - Create: `src/stories/form.stories.tsx`, `src/stories/form.browser.test.tsx`, `src/stories/field-family.browser.test.tsx`
 - Create: `tests/consumer/template/src/form.tsx`
 - Modify: `tests/consumer/template/{vite.config.ts,src/main.tsx,src/types.tsx}`, `tests/consumer/check.ts`, `README.md`, `package.json`
 
-- [ ] **Step 1: Форма из всех контролов.** Данные вымышленные, сервер поддельный. Тест: сохранить пустую форму → пришли ошибки → подсветились все → исправить одно поле, снялась одна → сохранить → та же ошибка подсветилась снова. Отдельно: набрать телефон и сразу сохранить, отправлен `+79123456789`.
-- [ ] **Step 2: Семья полей.** Тест рисует `Input`, `NumericInput`, `MaskedInput`, `PhoneInput`, `TextArea` и сравнивает у рамок фон, цвет и ширину рамки, радиус, шрифт, цвет текста между собой: в `classic`, в `probe`, под фокусом, с ошибкой, недоступными. Высоту сравнивает у первых четырёх.
+- [ ] **Step 1: Форма из всех контролов**, с режимом просмотра. Данные вымышленные, сервер поддельный. Тест: сохранить пустую форму → пришли ошибки → подсветились все → исправить одно поле, снялась одна → сохранить → та же ошибка подсветилась снова. Отдельно: набрать телефон и сразу сохранить, отправлен `+79123456789`.
+- [ ] **Step 2: Семья полей.** Тест рисует `Input`, `PasswordInput`, `NumericInput`, `MaskedInput`, `PhoneInput`, `TextArea` и сравнивает у рамок фон, цвет и ширину рамки, радиус, шрифт, цвет текста между собой: в `classic`, в `probe`, под фокусом, с ошибкой, недоступными. Высоту сравнивает у всех, кроме `TextArea`.
 - [ ] **Step 3: Пробный потребитель.** Истории в пакет не входят, поэтому у него своя короткая форма `form.tsx` из публичных импортов, со всеми контролами этапа. `check.ts` дополнительно проверяет: код `libphonenumber-js` лежит в отдельном файле сборки, а не в главном (`vite.config.ts` пишет в `modules.json` ещё и имя файла); телефон на странице принимает `89123456789` в сборке и в dev; React в сборке один; типы проходят на TypeScript 6.0 и 5.9. Run: `pnpm test:consumer`. Expected: exit 0.
-- [ ] **Step 4: README.** Таблица компонентов, пример формы, `numberFormat`, `labelTag`, `parsePhone` при сохранении, ширина подписи.
+- [ ] **Step 4: README.** Таблица компонентов, пример формы, `numberFormat`, `labelTag`, `parsePhone` при сохранении, ширина подписи, режим просмотра.
 - [ ] **Step 5: Полный прогон.** `pnpm check && pnpm stand:check && pnpm test:consumer && pnpm storybook:build`. Expected: exit 0.
 - [ ] **Step 6: Публикация, только после «ок» владельца.** По порядку:
   1. Отправить `stage-1`, запустить на ней `update-screenshots.yml`, скачать архив, просмотреть снимки, закоммитить и отправить.
