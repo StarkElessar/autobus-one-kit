@@ -1,0 +1,53 @@
+.root {
+    display: grid;
+    align-items: center;
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    font-weight: 400;
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-text);
+
+    &:not(:has(> .label)) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    &:has(> .label) {
+        grid-template-columns: var(--autobus-field-label-width) minmax(0, 1fr);
+
+        /* Ошибка стоит под контролом, а не под подписью */
+        .error {
+            grid-column: 2;
+        }
+    }
+
+    /* Вложенность делает правила сильнее общих стилей страницы на label */
+    .label {
+        display: block;
+
+        box-sizing: border-box;
+        margin: 0;
+        padding-inline-end: var(--autobus-space);
+
+        font: inherit;
+        color: inherit;
+        overflow-wrap: break-word;
+        white-space: normal;
+    }
+
+    .asterisk {
+        color: var(--autobus-color-error);
+    }
+
+    .control {
+        display: flex;
+        gap: calc(var(--autobus-space) * 2);
+        align-items: center;
+        min-inline-size: 0;
+    }
+
+    .error {
+        color: var(--autobus-color-error);
+        overflow-wrap: break-word;
+    }
+}

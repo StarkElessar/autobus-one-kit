@@ -153,7 +153,7 @@ Run: `pnpm vitest run --project browser src/components/input`. Expected: FAIL, Ð
 
 **Files:**
 - Create: `src/internal/field-context.ts`, `src/components/field/{field.tsx,field.module.scss,index.ts,field.stories.tsx}`, `docs/behavior/field.md`
-- Modify: `src/internal/{input-base.tsx,use-controllable-value.ts,use-translate.ts}`, `src/components/kit-provider/{kit-provider.tsx,index.ts,kit-provider.browser.test.tsx}`, `docs/behavior/fields.md`
+- Modify: `src/internal/{input-base.tsx,use-controllable-value.ts,kit-context.ts}`, `src/components/kit-provider/{kit-provider.tsx,index.ts,kit-provider.browser.test.tsx}`, `docs/behavior/fields.md`
 - Test: `src/components/field/field.browser.test.tsx`
 
 **Interfaces:**
@@ -380,7 +380,7 @@ Run: `pnpm vitest run --project unit src/internal/number`. Expected: FAIL, Ð¼Ð¾Ð
 
 **Files:**
 - Create: `src/internal/number/number-mask.ts`, `src/components/numeric-input/{numeric-input.tsx,index.ts,numeric-input.stories.tsx}`, `docs/behavior/numeric-input.md`
-- Modify: `src/internal/use-translate.ts`, `src/components/kit-provider/{kit-provider.tsx,kit-provider.browser.test.tsx}`, `stand/cases.tsx`
+- Modify: `src/internal/kit-context.ts`, `src/components/kit-provider/{kit-provider.tsx,kit-provider.browser.test.tsx}`, `stand/cases.tsx`
 - Test: `src/components/numeric-input/numeric-input.browser.test.tsx`
 
 **Interfaces:**

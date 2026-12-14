@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+
+import { FieldContext } from './field-context';
 
 interface ControllableValueOptions<T> {
 	/** `undefined`: страница значением не управляет, его хранит сам компонент. */
@@ -7,13 +9,17 @@ interface ControllableValueOptions<T> {
 	onValueChange: ((value: T) => void) | undefined;
 }
 
-/** Значение, которым управляет страница или сам компонент. То же самое значение второй раз наружу не уходит. */
+/**
+ * Значение, которым управляет страница или сам компонент. То же самое значение второй раз наружу не уходит.
+ * Отсюда же `Field` узнаёт, что значение исправили, самим контролам помнить об этом не нужно.
+ */
 export function useControllableValue<T>({
 	value,
 	defaultValue,
 	onValueChange
 }: ControllableValueOptions<T>): [value: T, setValue: (next: T) => void] {
 	const [ownValue, setOwnValue] = useState(defaultValue);
+	const field = useContext(FieldContext);
 	const current = value === undefined ? ownValue : value;
 
 	const setValue = (next: T) => {
@@ -23,6 +29,7 @@ export function useControllableValue<T>({
 
 		setOwnValue(next);
 		onValueChange?.(next);
+		field?.onEdit();
 	};
 
 	return [current, setValue];
