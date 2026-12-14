@@ -89,31 +89,34 @@ export function allowMask(allow: RegExp, maxLength = Infinity): Mask {
 			({ elementState, data }, actionType) => {
 				const { value, selection } = elementState;
 
-				if (actionType === 'insert') {
-					return { elementState, data: pick(data, maxLength - value.length + selection[1] - selection[0]) };
-				}
+				switch (actionType) {
+					case 'insert':
+						return { elementState, data: pick(data, maxLength - value.length + selection[1] - selection[0]) };
 
-				if (actionType !== 'validation') {
-					return { elementState, data };
-				}
+					// экранная клавиатура и автозаполнение меняют текст сами, о добавленном узнаём уже после
+					case 'validation': {
+						const { head, inserted, tail } = splitInserted(previous, value, selection[1]);
+						const room = maxLength - head.length - tail.length;
+						const move = (caret: number) => {
+							const offset = caret - head.length;
 
-				// экранная клавиатура и автозаполнение меняют текст сами, о добавленном узнаём уже после
-				const { head, inserted, tail } = splitInserted(previous, value, selection[1]);
-				const room = maxLength - head.length - tail.length;
-				const move = (caret: number) => {
-					const offset = caret - head.length;
+							return offset <= 0
+								? caret
+								: head.length + pick(inserted.slice(0, offset), room).length + Math.max(offset - inserted.length, 0);
+						};
 
-					return offset <= 0
-						? caret
-						: head.length + pick(inserted.slice(0, offset), room).length + Math.max(offset - inserted.length, 0);
-				};
-
-				return {
-					elementState: {
-						value: head + pick(inserted, room) + tail,
-						selection: [move(selection[0]), move(selection[1])]
+						return {
+							elementState: {
+								value: head + pick(inserted, room) + tail,
+								selection: [move(selection[0]), move(selection[1])]
+							}
+						};
 					}
-				};
+
+					// удаление
+					default:
+						return { elementState, data };
+				}
 			}
 		]
 	};
