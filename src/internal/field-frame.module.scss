@@ -8,7 +8,6 @@
 
     box-sizing: border-box;
     min-inline-size: 0;
-    block-size: var(--autobus-control-height);
     border-style: solid;
     border-width: 1px;
     border-radius: var(--autobus-radius);
@@ -27,6 +26,15 @@
     /* Нулевая специфичность: класс страницы задаёт свою ширину, в каком бы порядке ни подключились стили */
     :where(&) {
         inline-size: 100%;
+    }
+
+    /* Многострочное поле выше по числу строк, но не ниже однострочного */
+    &:has(> input) {
+        block-size: var(--autobus-control-height);
+    }
+
+    &:has(> textarea) {
+        min-block-size: var(--autobus-control-height);
     }
 
     &:not([data-invalid], :focus-within) {
@@ -54,7 +62,7 @@
         box-sizing: border-box;
         min-inline-size: 0;
         margin: 0;
-        padding: 0 calc(var(--autobus-space) * 3);
+        padding-inline: calc(var(--autobus-space) * 3);
         border: 0;
 
         font: inherit;
@@ -72,6 +80,10 @@
 
         &::-webkit-search-cancel-button {
             display: none;
+        }
+
+        &:is(input) {
+            padding-block: 0;
         }
     }
 }

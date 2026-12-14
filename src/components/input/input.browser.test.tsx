@@ -183,9 +183,9 @@ test('тема меняет поле целиком', async () => {
 		return [backgroundColor, borderColor, height, borderRadius, color, fontFamily, fontSize];
 	};
 	const inputLook = () => {
-		const { color, fontFamily, fontSize, paddingInline } = getComputedStyle(input());
+		const { color, fontFamily, fontSize, padding } = getComputedStyle(input());
 
-		return [color, fontFamily, fontSize, paddingInline];
+		return [color, fontFamily, fontSize, padding];
 	};
 
 	const classicFont = '"MS Sans Serif", arial, serif';
@@ -193,13 +193,13 @@ test('тема меняет поле целиком', async () => {
 	expect(look()).toEqual([
 		'rgb(255, 255, 255)', 'rgb(163, 208, 228)', '30px', '4px', 'rgb(0, 63, 89)', classicFont, '12px'
 	]);
-	expect(inputLook()).toEqual(['rgb(0, 63, 89)', classicFont, '12px', '9px']);
+	expect(inputLook()).toEqual(['rgb(0, 63, 89)', classicFont, '12px', '0px 9px']);
 
 	applyTheme('probe');
 	await expect.poll(look).toEqual([
 		'rgb(255, 250, 240)', 'rgb(192, 132, 252)', '48px', '22px', 'rgb(20, 83, 45)', 'georgia, serif', '18px'
 	]);
-	expect(inputLook()).toEqual(['rgb(20, 83, 45)', 'georgia, serif', '18px', '18px']);
+	expect(inputLook()).toEqual(['rgb(20, 83, 45)', 'georgia, serif', '18px', '0px 18px']);
 });
 
 test('defaultValue работает без value', async () => {
