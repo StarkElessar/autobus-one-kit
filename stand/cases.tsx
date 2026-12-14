@@ -1,5 +1,6 @@
 import { Button, ButtonVariant } from '#components/button';
 import { Input } from '#components/input';
+import { TextArea } from '#components/text-area';
 import { saveIcon } from '#icons';
 
 import { type StandCase, StandState } from './stand-case';
@@ -26,6 +27,15 @@ const inputHtml = (className = '', attributes = '') => [
 	`<input class="k-input-inner" value="Иван" ${attributes}>`,
 	'</span>'
 ].join('');
+
+const textAreaHtml = (className = '', attributes = '') => [
+	`<span class="k-input k-textarea ${className}" style="width: 200px">`,
+	`<textarea class="k-input-inner k-resize-y" rows="3" ${attributes}>Иван</textarea>`,
+	'</span>'
+].join('');
+
+/** Текст внутри многострочного поля. */
+const areaText = { reference: 'textarea', kit: 'textarea' };
 
 const squareButton = {
 	height,
@@ -106,5 +116,37 @@ export const cases: readonly StandCase[] = [
 		target: field,
 		states: [StandState.Normal],
 		accepted: { height }
+	},
+	{
+		name: 'text-area',
+		referenceHtml: textAreaHtml(),
+		render: () => <TextArea className='input' defaultValue='Иван'/>,
+		target: field,
+		states: fieldStates,
+		accepted: {}
+	},
+	{
+		name: 'text-area-text',
+		referenceHtml: textAreaHtml(),
+		render: () => <TextArea className='input' defaultValue='Иван'/>,
+		target: areaText,
+		states: fieldStates,
+		accepted: {}
+	},
+	{
+		name: 'text-area-invalid',
+		referenceHtml: textAreaHtml('k-invalid'),
+		render: () => <TextArea className='input' defaultValue='Иван' invalid/>,
+		target: field,
+		states: fieldStates,
+		accepted: {}
+	},
+	{
+		name: 'text-area-disabled',
+		referenceHtml: textAreaHtml('k-disabled', 'disabled'),
+		render: () => <TextArea className='input' defaultValue='Иван' disabled/>,
+		target: field,
+		states: [StandState.Normal],
+		accepted: {}
 	}
 ];

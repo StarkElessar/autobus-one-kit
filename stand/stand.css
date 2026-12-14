@@ -10,7 +10,7 @@ body {
 
     box-sizing: border-box;
     inline-size: fit-content;
-    block-size: 48px;
+    min-block-size: 48px;
     padding: 0 8px;
 }
 

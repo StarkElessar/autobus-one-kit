@@ -1,0 +1,14 @@
+/* Рамка и цвета общие для всех полей, здесь только то, чего нет у однострочных */
+.control {
+    /* Меньше одной строки с отступами мышью не сжать */
+    min-block-size: calc(1lh + var(--autobus-space) * 3);
+    padding-block: calc(var(--autobus-space) * 1.5);
+
+    &[data-resize="vertical"] {
+        resize: vertical;
+    }
+
+    &[data-resize="none"] {
+        resize: none;
+    }
+}

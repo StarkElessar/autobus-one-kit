@@ -118,7 +118,7 @@ try {
 			const measure = async (page: Page, side: keyof typeof target): Promise<Record<string, string>> => {
 				const frame = page.locator(`[data-case="${name}"]`);
 
-				await enterState(page, frame.locator('button, input'), state);
+				await enterState(page, frame.locator('button, input, textarea'), state);
 				await frame.screenshot({ path: resolve(shotsDir, `${name}-${state}-${side}.png`) });
 
 				return frame.locator(target[side]).evaluate(readStyles);
