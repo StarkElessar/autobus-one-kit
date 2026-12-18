@@ -121,3 +121,16 @@ export function allowMask(allow: RegExp, maxLength = Infinity): Mask {
 		]
 	};
 }
+
+/** Знаки маски и что на их месте можно ввести. */
+const slots: Record<string, RegExp> = {
+	0: /\d/,
+	L: /[a-z]/i,
+	A: /[a-z\d]/i,
+	'&': /\S/
+};
+
+/** Маска из строки вроде `000000000`: на каждом месте свой знак. */
+export function patternMask(pattern: string): Mask {
+	return { mask: Array.from(pattern, (sign) => slots[sign] ?? sign) };
+}

@@ -1,0 +1,38 @@
+import { useMemo } from 'react';
+
+import type { InputProps } from '#components/input';
+import { InputBase } from '#internal/input-base';
+import { patternMask } from '#internal/masks';
+import { useTextValue } from '#internal/use-controllable-value';
+
+/** Пропсы как у `Input`, кроме `type` и `allow`. */
+export interface MaskedInputProps extends Omit<InputProps, 'type' | 'allow'> {
+	/**
+	 * Каким должен быть каждый символ: `0` цифра, `L` латинская буква, `A` латинская буква или цифра, `&` любой символ, кроме пробела.
+	 * Без маски поле обычное: так бывает, пока она не пришла с сервера.
+	 */
+	mask?: string | undefined;
+}
+
+export function MaskedInput({
+	value,
+	defaultValue,
+	onValueChange,
+	mask,
+	...rest
+}: MaskedInputProps) {
+	const [text, setText] = useTextValue({ value, defaultValue, onValueChange });
+
+	// новая маска подключает Maskito заново, и отмена забывает прошлое
+	const maskOptions = useMemo(() => mask === undefined ? null : patternMask(mask), [mask]);
+
+	return (
+		<InputBase
+			{...rest}
+			type='text'
+			mask={maskOptions}
+			text={text}
+			onTextChange={setText}
+		/>
+	);
+}

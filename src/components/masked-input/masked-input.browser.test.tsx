@@ -1,0 +1,44 @@
+import '#styles/tokens.css';
+
+import { expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+
+import { MaskedInput } from './index';
+
+const input = () => page.getByTestId('input').element() as HTMLInputElement;
+
+test('MI-1: лишнее не вводится', async () => {
+	const onValueChange = vi.fn();
+
+	await render(<MaskedInput data-testid='input' mask='000000000' onValueChange={onValueChange}/>);
+	await userEvent.keyboard('{Tab}04a4b');
+
+	expect(input().value).toBe('044');
+	expect(onValueChange.mock.calls).toEqual([['0'], ['04'], ['044']]);
+});
+
+test('MI-1: длиннее маски не вводится', async () => {
+	await render(<MaskedInput data-testid='input' mask='LA&'/>);
+	await userEvent.keyboard('{Tab}zz %9');
+
+	expect(input().value).toBe('zz%');
+});
+
+test('MI-6: без маски обычное поле', async () => {
+	await render(<MaskedInput data-testid='input'/>);
+	await userEvent.keyboard('{Tab}а1 -');
+
+	expect(input().value).toBe('а1 -');
+});
+
+test('отмена возвращает прошлый текст', async () => {
+	const { rerender } = await render(<MaskedInput data-testid='input' mask='0000'/>);
+
+	await userEvent.keyboard('{Tab}12');
+	// новый рендер не должен подключать маску заново: иначе отмена забудет прошлое
+	await rerender(<MaskedInput data-testid='input' mask='0000' placeholder='код'/>);
+	await userEvent.keyboard('3{Control>}z{/Control}');
+
+	expect(input().value).toBe('12');
+});
