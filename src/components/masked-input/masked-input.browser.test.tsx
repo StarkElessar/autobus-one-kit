@@ -8,6 +8,19 @@ import { MaskedInput } from './index';
 
 const input = () => page.getByTestId('input').element() as HTMLInputElement;
 
+const paste = async (text: string) => {
+	const source = document.createElement('textarea');
+	const { activeElement } = document;
+
+	source.value = text;
+	document.body.append(source);
+	source.select();
+	await userEvent.copy();
+	source.remove();
+	(activeElement as HTMLElement).focus();
+	await userEvent.paste();
+};
+
 test('MI-1: лишнее не вводится', async () => {
 	const onValueChange = vi.fn();
 
@@ -57,6 +70,33 @@ test('MI-3: в маске из нулей недописанное остаёт�
 	await userEvent.keyboard('{Tab}0445');
 
 	expect(input().value).toBe('0445');
+});
+
+test('MI-4: вставка с пробелами не теряет цифры', async () => {
+	const onValueChange = vi.fn();
+
+	await render(<MaskedInput data-testid='input' mask='000000000' onValueChange={onValueChange}/>);
+	await userEvent.keyboard('{Tab}');
+	await paste('044 525 225');
+
+	expect(input().value).toBe('044525225');
+	expect(onValueChange).toHaveBeenLastCalledWith('044525225');
+});
+
+test('MI-4: во вставке постоянные знаки встают на место', async () => {
+	await render(<MaskedInput data-testid='input' mask='00-000/A'/>);
+	await userEvent.keyboard('{Tab}');
+	await paste('12 345 a');
+
+	expect(input().value).toBe('12-345/a');
+});
+
+test('MI-4: вставка в середину', async () => {
+	await render(<MaskedInput data-testid='input' mask='000000000'/>);
+	await userEvent.keyboard('{Tab}04');
+	await paste(' 45 25 ');
+
+	expect(input().value).toBe('044525');
 });
 
 test('MI-6: без маски обычное поле', async () => {
