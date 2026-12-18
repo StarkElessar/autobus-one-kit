@@ -25,6 +25,40 @@ test('MI-1: длиннее маски не вводится', async () => {
 	expect(input().value).toBe('zz%');
 });
 
+test('MI-2: постоянные знаки появляются сами', async () => {
+	const onValueChange = vi.fn();
+
+	await render(<MaskedInput data-testid='input' mask='00-000/A' onValueChange={onValueChange}/>);
+	await userEvent.keyboard('{Tab}12345A');
+
+	expect(input().value).toBe('12-345/A');
+	expect(onValueChange).toHaveBeenLastCalledWith('12-345/A');
+});
+
+test('MI-2: постоянный знак можно набрать и самому', async () => {
+	await render(<MaskedInput data-testid='input' mask='00-000/A'/>);
+	await userEvent.keyboard('{Tab}12-345/A');
+
+	expect(input().value).toBe('12-345/A');
+});
+
+test('MI-3: недописанное без пробелов в конце', async () => {
+	const onValueChange = vi.fn();
+
+	await render(<MaskedInput data-testid='input' mask='00-000/A' onValueChange={onValueChange}/>);
+	await userEvent.keyboard('{Tab}123');
+
+	expect(input().value).toBe('12-3');
+	expect(onValueChange).toHaveBeenLastCalledWith('12-3');
+});
+
+test('MI-3: в маске из нулей недописанное остаётся как есть', async () => {
+	await render(<MaskedInput data-testid='input' mask='000000000'/>);
+	await userEvent.keyboard('{Tab}0445');
+
+	expect(input().value).toBe('0445');
+});
+
 test('MI-6: без маски обычное поле', async () => {
 	await render(<MaskedInput data-testid='input'/>);
 	await userEvent.keyboard('{Tab}а1 -');

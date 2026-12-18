@@ -122,15 +122,28 @@ export function allowMask(allow: RegExp, maxLength = Infinity): Mask {
 	};
 }
 
-/** Знаки маски и что на их месте можно ввести. */
+const digit = /\d/;
+const letter = /[a-z]/i;
+const letterOrDigit = /[a-z\d]/i;
+const notSpace = /\S/;
+
+/** Знаки маски и что на их месте можно ввести. `9`, `?`, `a`, `C` из Kendo, там они пропускали ещё и пробел. */
 const slots: Record<string, RegExp> = {
-	0: /\d/,
-	L: /[a-z]/i,
-	A: /[a-z\d]/i,
-	'&': /\S/
+	0: digit,
+	9: digit,
+	L: letter,
+	'?': letter,
+	A: letterOrDigit,
+	a: letterOrDigit,
+	'&': notSpace,
+	C: notSpace,
+	'#': /[\d+-]/
 };
 
-/** Маска из строки вроде `000000000`: на каждом месте свой знак. */
+/** Маска из строки вроде `00-000/A`: на каждом месте свой знак, остальные знаки стоят как есть. */
 export function patternMask(pattern: string): Mask {
-	return { mask: Array.from(pattern, (sign) => slots[sign] ?? sign) };
+	// после обратной косой черты знак обычный, сама черта в конце маски тоже
+	const signs = pattern.matchAll(/\\(.)|./gsu);
+
+	return { mask: Array.from(signs, ([sign, escaped]) => escaped ?? slots[sign] ?? sign) };
 }

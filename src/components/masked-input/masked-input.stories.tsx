@@ -21,6 +21,15 @@ export const Base: Story = {
 	}
 };
 
+/** Дефис и косая черта появляются сами. */
+export const WithSeparators: Story = {
+	args: { mask: '00-000/A' },
+	play: async ({ args, canvas, userEvent }) => {
+		await userEvent.type(canvas.getByRole('textbox'), '12345A');
+		await expect(args.onValueChange).toHaveBeenLastCalledWith('12-345/A');
+	}
+};
+
 export const Empty: Story = {};
 
 export const Invalid: Story = {
