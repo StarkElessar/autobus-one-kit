@@ -99,6 +99,37 @@ test('MI-4: вставка в середину', async () => {
 	expect(input().value).toBe('044525');
 });
 
+test('MI-5: значение от страницы не обрезается первой правкой', async () => {
+	await render(<MaskedInput data-testid='input' mask='000000000' defaultValue='1234567890'/>);
+	await userEvent.keyboard('{Tab}{Home}{Shift>}{ArrowRight}{/Shift}9');
+
+	expect(input().value).toBe('9234567890');
+});
+
+test('MI-5: смена маски не меняет текст и не вызывает onValueChange', async () => {
+	const onValueChange = vi.fn();
+	const { rerender } = await render(<MaskedInput data-testid='input' mask='00-000/A' value='12-345/A' onValueChange={onValueChange}/>);
+
+	await rerender(<MaskedInput data-testid='input' mask='000000000' value='12-345/A' onValueChange={onValueChange}/>);
+
+	expect(input().value).toBe('12-345/A');
+	expect(onValueChange).not.toHaveBeenCalled();
+});
+
+test('MI-5: пока текст не подходит маске, поле обычное', async () => {
+	await render(<MaskedInput data-testid='input' mask='000000000' defaultValue='12-345/A'/>);
+	await userEvent.keyboard('{Tab}{End}x');
+
+	expect(input().value).toBe('12-345/Ax');
+});
+
+test('MI-5: текст снова подошёл, маска действует', async () => {
+	await render(<MaskedInput data-testid='input' mask='000000000' defaultValue='1234567890'/>);
+	await userEvent.keyboard('{Tab}{End}{Backspace}{Backspace}a');
+
+	expect(input().value).toBe('12345678');
+});
+
 test('MI-6: без маски обычное поле', async () => {
 	await render(<MaskedInput data-testid='input'/>);
 	await userEvent.keyboard('{Tab}а1 -');

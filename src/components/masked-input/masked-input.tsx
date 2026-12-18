@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import type { InputProps } from '#components/input';
 import { InputBase } from '#internal/input-base';
-import { patternMask } from '#internal/masks';
+import { fitsMask, patternMask } from '#internal/masks';
 import { useTextValue } from '#internal/use-controllable-value';
 
 /** Пропсы как у `Input`, кроме `type` и `allow`. */
@@ -26,12 +26,14 @@ export function MaskedInput({
 
 	// новая маска подключает Maskito заново, и отмена забывает прошлое
 	const maskOptions = useMemo(() => mask === undefined ? null : patternMask(mask), [mask]);
+	// пока текст не подходит маске, поле обычное: значение от страницы и смена маски ничего не отбрасывают
+	const activeMask = maskOptions && fitsMask(maskOptions, text) ? maskOptions : null;
 
 	return (
 		<InputBase
 			{...rest}
 			type='text'
-			mask={maskOptions}
+			mask={activeMask}
 			text={text}
 			onTextChange={setText}
 		/>

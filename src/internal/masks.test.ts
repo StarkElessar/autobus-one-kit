@@ -1,7 +1,7 @@
 import { maskitoTransform } from '@maskito/core';
 import { expect, test } from 'vitest';
 
-import { patternMask } from './masks';
+import { fitsMask, patternMask } from './masks';
 
 /** Что останется от текста, если ввести его в поле с маской. */
 const typed = (pattern: string, text: string) => maskitoTransform(text, patternMask(pattern));
@@ -40,4 +40,17 @@ test('остальные знаки стоят как есть, обратная
 
 test('обратная косая черта в конце маски стоит как есть', () => {
 	expect(typed('0\\', '1')).toBe('1\\');
+});
+
+test.each([
+	['00-000/A', '', true],
+	['00-000/A', '12-3', true],
+	['00-000/A', '12-345/A', true],
+	['00-000/A', '12345', false],
+	['000000000', '1234567890', false],
+	['000000000', '12a', false],
+	['\\0-00', '0-1', true],
+	['\\0-00', '1-1', false]
+])('маска %s, текст %j подходит: %s', (pattern, text, fits) => {
+	expect(fitsMask(patternMask(pattern), text)).toBe(fits);
 });

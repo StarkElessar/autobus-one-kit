@@ -33,6 +33,8 @@ export default mergeConfig(viteConfig, defineConfig({
 				test: {
 					name: 'browser',
 					include: ['src/**/*.browser.test.tsx'],
+					// буфер обмена один на все файлы: параллельные тесты вставки подменяют друг другу текст
+					fileParallelism: false,
 					browser: chromium('browser')
 				}
 			},

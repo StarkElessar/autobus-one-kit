@@ -140,10 +140,23 @@ const slots: Record<string, RegExp> = {
 	'#': /[\d+-]/
 };
 
+/** Маска, у которой на каждом месте свой знак: проверка или постоянная строка. */
+export type PatternMask = Mask & { mask: Array<RegExp | string> };
+
 /** Маска из строки вроде `00-000/A`: на каждом месте свой знак, остальные знаки стоят как есть. */
-export function patternMask(pattern: string): Mask {
+export function patternMask(pattern: string): PatternMask {
 	// после обратной косой черты знак обычный, сама черта в конце маски тоже
 	const signs = pattern.matchAll(/\\(.)|./gsu);
 
 	return { mask: Array.from(signs, ([sign, escaped]) => escaped ?? slots[sign] ?? sign) };
+}
+
+/** Подходит ли текст маске: на каждом месте подходящий символ, длина не больше маски. Недописанный текст подходит. */
+export function fitsMask({ mask }: PatternMask, text: string): boolean {
+	// по кодовым единицам, как считает Maskito
+	return text.length <= mask.length && text.split('').every((char, index) => {
+		const sign = mask[index];
+
+		return sign instanceof RegExp ? sign.test(char) : sign === char;
+	});
 }

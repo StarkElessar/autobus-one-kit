@@ -1,7 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import { MaskedInput } from './index';
+import { Button } from '#components/button';
+
+import { MaskedInput, type MaskedInputProps } from './index';
 
 const meta = {
 	component: MaskedInput,
@@ -27,6 +30,47 @@ export const WithSeparators: Story = {
 	play: async ({ args, canvas, userEvent }) => {
 		await userEvent.type(canvas.getByRole('textbox'), '12345A');
 		await expect(args.onValueChange).toHaveBeenLastCalledWith('12-345/A');
+	}
+};
+
+/** Значение от страницы длиннее маски: поле обычное, пока лишняя цифра не стёрта. */
+export const LongerThanMask: Story = {
+	args: { defaultValue: '1234567890' }
+};
+
+const accountMask = '00-000/A';
+const bikMask = '000000000';
+
+function MaskSwitch(props: MaskedInputProps) {
+	const [mask, setMask] = useState(accountMask);
+
+	return (
+		<div style={{ display: 'grid', gap: 8 }}>
+			<MaskedInput
+				{...props}
+				mask={mask}
+			/>
+			<Button
+				onClick={() => {
+					setMask(mask === accountMask ? bikMask : accountMask);
+				}}
+			>
+				{mask === accountMask ? 'Маска 000000000' : 'Маска 00-000/A'}
+			</Button>
+		</div>
+	);
+}
+
+/** Смена маски текст не меняет. Пока текст новой маске не подходит, поле обычное. */
+export const ChangeMask: Story = {
+	args: { defaultValue: '12-345/A' },
+	// маску меняет кнопка
+	parameters: { controls: { exclude: ['mask'] } },
+	render: (args) => <MaskSwitch {...args}/>,
+	play: async ({ args, canvas, userEvent }) => {
+		await userEvent.click(canvas.getByRole('button'));
+		await expect(canvas.getByRole('textbox')).toHaveValue('12-345/A');
+		await expect(args.onValueChange).not.toHaveBeenCalled();
 	}
 };
 
