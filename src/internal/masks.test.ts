@@ -13,7 +13,8 @@ test.each([
 	['A', 'z', 'ж'],
 	['A', '5', '-'],
 	['&', 'ж', ' '],
-	['&', '%', '\t']
+	['&', '%', '\t'],
+	['&', 'é', '😀']
 ])('знак %s пропускает %s и не пропускает %j', (pattern, allowed, rejected) => {
 	expect(typed(pattern, allowed)).toBe(allowed);
 	expect(typed(pattern, rejected)).toBe('');
@@ -29,7 +30,7 @@ test('знак # пропускает цифру, плюс и минус', () =>
 });
 
 test('знаки Kendo 9, ?, a, C значат то же, что 0, L, A, &', () => {
-	expect(patternMask('9?aC')).toEqual(patternMask('0LA&'));
+	expect(patternMask('9?aC').mask).toEqual(patternMask('0LA&').mask);
 });
 
 test('остальные знаки стоят как есть, обратная косая черта делает знак маски обычным', () => {
@@ -49,6 +50,7 @@ test.each([
 	['00-000/A', '12345', false],
 	['000000000', '1234567890', false],
 	['000000000', '12a', false],
+	['&&', '😀', false],
 	['\\0-00', '0-1', true],
 	['\\0-00', '1-1', false]
 ])('маска %s, текст %j подходит: %s', (pattern, text, fits) => {

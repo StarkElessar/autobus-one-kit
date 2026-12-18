@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { InputProps } from '#components/input';
 import { InputBase } from '#internal/input-base';
-import { fitsMask, patternMask } from '#internal/masks';
+import { fitsMask, looseMask, patternMask } from '#internal/masks';
 import { useTextValue } from '#internal/use-controllable-value';
+import type { Mask } from '#internal/use-mask';
 
 /** Пропсы как у `Input`, кроме `type` и `allow`. */
 export interface MaskedInputProps extends Omit<InputProps, 'type' | 'allow'> {
@@ -20,14 +21,26 @@ export function MaskedInput({
 	defaultValue,
 	onValueChange,
 	mask,
+	onCompositionStart,
+	onCompositionEnd,
 	...rest
 }: MaskedInputProps) {
 	const [text, setText] = useTextValue({ value, defaultValue, onValueChange });
 
 	// новая маска подключает Maskito заново, и отмена забывает прошлое
-	const maskOptions = useMemo(() => mask === undefined ? null : patternMask(mask), [mask]);
-	// пока текст не подходит маске, поле обычное: значение от страницы и смена маски ничего не отбрасывают
-	const activeMask = maskOptions && fitsMask(maskOptions, text) ? maskOptions : null;
+	const masks = useMemo(() => {
+		if (mask === undefined) {
+			return null;
+		}
+
+		const strict = patternMask(mask);
+
+		return { strict, loose: looseMask(strict) };
+	}, [mask]);
+	// слово с экранной клавиатуры отбирается в конце, до этого маску менять нельзя: она должна видеть его с начала
+	const [wordMask, setWordMask] = useState<Mask | null>(null);
+	// значение от страницы и смена маски ничего не отбрасывают: пока текст не подходит, отбирается только новый ввод
+	const activeMask = wordMask ?? (masks && (fitsMask(masks.strict, text) ? masks.strict : masks.loose));
 
 	return (
 		<InputBase
@@ -36,6 +49,14 @@ export function MaskedInput({
 			mask={activeMask}
 			text={text}
 			onTextChange={setText}
+			onCompositionStart={(event) => {
+				setWordMask(activeMask);
+				onCompositionStart?.(event);
+			}}
+			onCompositionEnd={(event) => {
+				setWordMask(null);
+				onCompositionEnd?.(event);
+			}}
 		/>
 	);
 }
