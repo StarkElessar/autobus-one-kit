@@ -1,4 +1,5 @@
 import { Button, ButtonVariant } from '#components/button';
+import { ButtonGroup } from '#components/button-group';
 import { Checkbox } from '#components/checkbox';
 import { Input } from '#components/input';
 import { NumericInput } from '#components/numeric-input';
@@ -52,6 +53,28 @@ const squareButton = {
 	paddingInline: { kit: '0px', reason: 'Размер задан шириной, а не отступами' },
 	gap: { kit: '6px', reason: 'Внутри один элемент, промежуток не виден' }
 };
+
+const groupHtml = [
+	'<div class="k-button-group">',
+	`<button class="k-button">${textHtml}</button>`,
+	`<button class="k-button k-selected">${textHtml}</button>`,
+	'<button class="k-button">Отмена</button>',
+	'</div>'
+].join('');
+
+const groupButton = (position: number) => {
+	const selector = `button:nth-of-type(${String(position)})`;
+
+	return { reference: selector, kit: selector };
+};
+
+const renderGroup = () => (
+	<ButtonGroup.Root defaultValue={2}>
+		<ButtonGroup.Item value={1}>Сохранить</ButtonGroup.Item>
+		<ButtonGroup.Item value={2}>Сохранить</ButtonGroup.Item>
+		<ButtonGroup.Item value={3}>Отмена</ButtonGroup.Item>
+	</ButtonGroup.Root>
+);
 
 const checkHtml = (type: string, className = '', attributes = '') =>
 	`<input type="${type}" class="k-${type} ${className}" aria-label="Фото" ${attributes}>`;
@@ -234,5 +257,29 @@ export const cases: readonly StandCase[] = [
 		target: mark,
 		states: fieldStates,
 		accepted: checkFont
+	},
+	{
+		name: 'button-group-first',
+		referenceHtml: groupHtml,
+		render: renderGroup,
+		target: groupButton(1),
+		states: [StandState.Normal, StandState.Hover, StandState.Active],
+		accepted: { height }
+	},
+	{
+		name: 'button-group-selected',
+		referenceHtml: groupHtml,
+		render: renderGroup,
+		target: groupButton(2),
+		states: [StandState.Normal, StandState.Hover, StandState.Active],
+		accepted: { height }
+	},
+	{
+		name: 'button-group-last',
+		referenceHtml: groupHtml,
+		render: renderGroup,
+		target: groupButton(3),
+		states: [StandState.Normal, StandState.Hover, StandState.Active],
+		accepted: { height }
 	}
 ];

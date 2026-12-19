@@ -46,21 +46,37 @@
         padding-inline: 0;
     }
 
-    &[data-variant="base"] {
+    /* Нажатая кнопка группы. Вид у неё один, каким бы ни был вариант и где бы ни стоял курсор */
+    &[aria-pressed="true"] {
+        --button-color: var(--autobus-color-on-selected);
+        --button-background: var(--autobus-color-selected);
+        --button-border: var(--autobus-color-selected);
+        --button-hover: var(--autobus-color-selected);
+        --button-active: var(--autobus-color-selected);
+    }
+
+    &[data-variant="base"]:where(:not([aria-pressed="true"])) {
         --button-color: var(--autobus-color-on-base);
         --button-background: var(--autobus-color-base);
         --button-border: var(--autobus-color-border);
         --button-hover: var(--autobus-color-base-hover);
         --button-active: var(--autobus-color-base-active);
-        --button-focus-ring: var(--autobus-focus-ring-base);
     }
 
-    &[data-variant="primary"] {
+    &[data-variant="primary"]:where(:not([aria-pressed="true"])) {
         --button-color: var(--autobus-color-on-primary);
         --button-background: var(--autobus-color-primary);
         --button-border: var(--autobus-color-primary);
         --button-hover: var(--autobus-color-primary-hover);
         --button-active: var(--autobus-color-primary-active);
+    }
+
+    /* Кольцо не зависит от того, нажата ли кнопка */
+    &[data-variant="base"] {
+        --button-focus-ring: var(--autobus-focus-ring-base);
+    }
+
+    &[data-variant="primary"] {
         --button-focus-ring: var(--autobus-focus-ring-primary);
     }
 

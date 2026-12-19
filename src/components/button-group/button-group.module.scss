@@ -1,0 +1,49 @@
+.root {
+    position: relative;
+    display: inline-flex;
+    vertical-align: middle;
+
+    /* Рамка ошибки лежит поверх кнопок, поэтому видна при наведении и у выбранной */
+    &[data-invalid]::after {
+        pointer-events: none;
+        content: "";
+
+        position: absolute;
+        z-index: 3;
+        inset: 0;
+
+        border: 1px solid var(--autobus-color-error);
+        border-radius: var(--autobus-radius);
+    }
+
+    .item {
+        position: relative;
+
+        &:not(:first-child) {
+            /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- ровно толщина рамки, она у всех контролов 1px */
+            margin-inline-start: -1px;
+            border-start-start-radius: 0;
+            border-end-start-radius: 0;
+        }
+
+        &:not(:last-child) {
+            border-start-end-radius: 0;
+            border-end-end-radius: 0;
+        }
+
+        /* Рамка между соседями одна на двоих: сверху та, что важнее */
+        &:is(:hover, :active, [aria-pressed="true"]):not(:focus-visible) {
+            z-index: 1;
+        }
+
+        &:focus-visible {
+            --button-focus-ring: var(--autobus-focus-ring-primary);
+
+            z-index: 2;
+        }
+
+        &:not(:focus-visible) {
+            --button-focus-ring: transparent;
+        }
+    }
+}

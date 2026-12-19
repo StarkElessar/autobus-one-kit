@@ -201,3 +201,22 @@ test('className и style потребителя добавляются к сво
 	expect(button().classList.length).toBeGreaterThan(1);
 	expect([button().classList.contains('mine'), style().marginTop]).toEqual([true, '7px']);
 });
+
+test.each(Object.values(ButtonVariant))('у нажатой кнопки %s кольцо фокуса то же, что у обычной', async (variant) => {
+	applyTheme('classic');
+
+	const ring = async (pressed: boolean) => {
+		const { unmount } = await render(<Button variant={variant} aria-pressed={pressed} style={{ transition: 'none' }}>Вид</Button>);
+		const element = page.getByRole('button').element() as HTMLButtonElement;
+
+		element.focus();
+
+		const { boxShadow } = getComputedStyle(element);
+
+		await unmount();
+
+		return boxShadow;
+	};
+
+	expect(await ring(true)).toBe(await ring(false));
+});

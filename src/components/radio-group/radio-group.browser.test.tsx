@@ -204,6 +204,24 @@ test('FD-5: клик по подписи поля ведёт к выбранно
 	expect(checked()).toEqual([]);
 });
 
+test('FD-5: выбор в соседней группе фокус не перетягивает', async () => {
+	await render(
+		<Field.Root>
+			<Field.Label>Повтор</Field.Label>
+			<Field.Control>
+				<Group/>
+				<RadioGroup.Root defaultValue='b'>
+					<RadioGroup.Item value='a'>Да</RadioGroup.Item>
+					<RadioGroup.Item value='b'>Нет</RadioGroup.Item>
+				</RadioGroup.Root>
+			</Field.Control>
+		</Field.Root>
+	);
+	await page.getByText('Повтор').click();
+
+	expect(document.activeElement).toBe(radio('Первый'));
+});
+
 test('вариант вне группы сообщает об ошибке', async () => {
 	vi.spyOn(console, 'error').mockImplementation(() => undefined);
 

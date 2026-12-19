@@ -53,9 +53,13 @@ function FieldRoot({
 /** Скрытый и недоступный контрол фокус не примет, тогда очередь следующего. В группе вариантов первым идёт выбранный. */
 const focusFirst = (place: Element | null | undefined) => {
 	const controls = [...place?.querySelectorAll<HTMLElement>('input, textarea, button') ?? []];
-	const checked = controls[0]?.matches('[type="radio"]') ? controls.filter((control) => control.matches('[type="radio"]:checked')) : [];
+	const findSelected = (control: Element) => {
+		const group = control.matches('[type="radio"], [aria-pressed]') ? control.closest('[role="radiogroup"], [role="group"]') : null;
 
-	for (const control of [...checked, ...controls]) {
+		return group?.querySelector<HTMLElement>('[type="radio"]:checked, [aria-pressed="true"]');
+	};
+
+	for (const control of controls.flatMap((item) => [findSelected(item) ?? item, item])) {
 		control.focus();
 
 		if (document.activeElement === control) {
