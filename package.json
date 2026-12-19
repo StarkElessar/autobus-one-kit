@@ -23,6 +23,7 @@
 	"imports": {
 		"#components/*": "./src/components/*/index.ts",
 		"#icons": "./src/icons/index.ts",
+		"#phone": "./src/phone/index.ts",
 		"#internal/input-base": "./src/internal/input-base.tsx",
 		"#internal/check-base": "./src/internal/check-base.tsx",
 		"#internal/*.scss": "./src/internal/*.scss",
@@ -35,6 +36,7 @@
 		"./tokens.css": "./src/styles/tokens.css",
 		"./themes/*.css": "./src/styles/themes/*.css",
 		"./icons": "./src/icons/index.ts",
+		"./phone": "./src/phone/index.ts",
 		"./package.json": "./package.json",
 		"./*": "./src/components/*/index.ts"
 	},
@@ -61,7 +63,8 @@
 		"@maskito/core": "^5.7.0",
 		"@maskito/kit": "^5.7.0",
 		"@maskito/react": "^5.7.0",
-		"classnames": "^2.5.1"
+		"classnames": "^2.5.1",
+		"libphonenumber-js": "^1.13.19"
 	},
 	"devDependencies": {
 		"@progress/kendo-svg-icons": "4.12.0",

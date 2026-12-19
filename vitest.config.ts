@@ -16,7 +16,16 @@ const chromium = (name: string) => ({
 
 export default mergeConfig(viteConfig, defineConfig({
 	// иначе Vite находит пакет уже во время прогона и перезагружает тесты
-	optimizeDeps: { include: ['classnames', '@maskito/core', '@maskito/kit', '@maskito/react'] },
+	optimizeDeps: {
+		include: [
+			'classnames',
+			'@maskito/core',
+			'@maskito/kit',
+			'@maskito/react',
+			'libphonenumber-js/min',
+			'libphonenumber-js/metadata.min.json'
+		]
+	},
 	test: {
 		restoreMocks: true,
 		projects: [
