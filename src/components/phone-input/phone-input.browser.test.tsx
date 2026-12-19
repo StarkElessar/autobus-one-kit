@@ -20,6 +20,11 @@ const input = () => page.getByTestId('input').element() as HTMLInputElement;
 const flagButton = () => page.getByRole('button', { name: /Выбрать страну/ });
 const flag = () => flagButton().element().querySelector('[data-country]')?.getAttribute('data-country');
 const search = () => page.getByRole('combobox', { name: 'Найти страну' });
+const isInside = (item: Element | null, list: Element) => {
+	const [inner, outer] = [item, list].map((element) => element?.getBoundingClientRect());
+
+	return inner && outer && inner.top >= outer.top && inner.bottom <= outer.bottom;
+};
 const options = () => page.getByRole('option').elements();
 const active = () => document.getElementById(search().element().getAttribute('aria-activedescendant') ?? '');
 
@@ -461,7 +466,86 @@ test('PH-12: в списке флаг, название и код, открыт 
 
 	expect(top).toBeGreaterThan(list.top);
 	expect(bottom).toBeLessThan(list.bottom);
-	expect(options().length).toBeGreaterThan(240);
+});
+
+test('PH-12: рисуются только видимые страны, а скринридер знает, сколько их всего', async () => {
+	await render(<Page value='+79123456789'/>);
+	await flagButton().click();
+
+	const selected = page.getByRole('option', { selected: true });
+
+	await expect.element(selected).toBeVisible();
+	expect(options().length).toBeLessThan(40);
+	expect(Number(selected.element().getAttribute('aria-setsize'))).toBeGreaterThan(240);
+	expect(Number(selected.element().getAttribute('aria-posinset'))).toBeGreaterThan(100);
+});
+
+test('PH-12: прокрутка доходит до последней страны, отмеченная остаётся доступной скринридеру', async () => {
+	await render(<Page value='+79123456789'/>);
+	await flagButton().click();
+
+	const list = page.getByRole('listbox').element();
+
+	// высота списка уточняется, пока рисуются новые строки
+	await expect.poll(() => {
+		list.scrollTop = list.scrollHeight;
+
+		return options().pop()?.textContent;
+	}).toBe('Япония+81');
+	expect(active()?.textContent).toBe('Россия+7');
+	expect(isInside(active(), list)).toBe(false);
+
+	// стрелка продолжает с отмеченной
+	await userEvent.keyboard('{ArrowDown}');
+	await expect.poll(() => active()?.textContent).toBe('Руанда+250');
+	await expect.poll(() => isInside(active(), list)).toBe(true);
+});
+
+test('PH-12: список шириной с поле и меняется вместе с ним', async () => {
+	const form = (width: number) => <div style={{ width }}><Page/></div>;
+	const frame = () => (input().parentElement as HTMLElement).getBoundingClientRect();
+	const popup = () => (document.querySelector('[popover]') as HTMLElement).getBoundingClientRect();
+	const screen = await render(form(400));
+
+	await flagButton().click();
+	await expect.poll(() => [popup().left, popup().width, popup().top]).toEqual([frame().left, 400, frame().bottom]);
+
+	await screen.rerender(form(300));
+	await expect.poll(() => popup().width).toBe(300);
+
+	// в узком поле названия иначе не прочитать
+	await screen.rerender(form(120));
+	await expect.poll(() => popup().width).toBe(180);
+});
+
+test('PH-12: список не шире окна, даже если поле шире', async () => {
+	await render(<div style={{ width: innerWidth + 200 }}><Page/></div>);
+	await flagButton().click();
+
+	const popup = () => (document.querySelector('[popover]') as HTMLElement).getBoundingClientRect();
+
+	await expect.poll(() => [popup().left, popup().right]).toEqual([0, document.documentElement.clientWidth]);
+});
+
+test('PH-12: после смены языка выбранная страна снова видна', async () => {
+	const form = (locale: string) => <KitProvider locale={locale}><Page value='+81312345678'/></KitProvider>;
+	const screen = await render(form('ru'));
+
+	await flagButton().click();
+	await expect.poll(() => active()?.textContent).toBe('Япония+81');
+	await screen.rerender(form('en'));
+
+	await expect.poll(() => active()?.textContent).toBe('Japan+81');
+	await expect.poll(() => isInside(active(), document.querySelector('[role="listbox"]') as Element)).toBe(true);
+});
+
+test('PH-14: клик по номеру закрывает список', async () => {
+	await render(<Page/>);
+	await flagButton().click();
+	await expect.element(search()).toBeVisible();
+	input().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+
+	await expect.poll(() => search().query()).toBeNull();
 });
 
 test.each([

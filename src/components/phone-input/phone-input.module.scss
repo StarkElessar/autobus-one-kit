@@ -36,8 +36,9 @@
     display: flex;
     flex-direction: column;
 
-    /* Не шире экрана телефона */
-    inline-size: min(calc(var(--autobus-space) * 80), 100vi);
+    /* Ширину задаёт поле. В узком названия стран не прочитать, а широкое бывает больше окна */
+    min-inline-size: min(calc(var(--autobus-space) * 60), 100vi);
+    max-inline-size: 100%;
 }
 
 .search {
@@ -46,21 +47,21 @@
 }
 
 .list {
-    /* Отсюда считается место страны при прокрутке */
-    position: relative;
-
     overflow: auto;
     overscroll-behavior: contain;
-
     max-block-size: calc(var(--autobus-space) * 60);
-    margin: 0;
-    padding: 0;
+}
 
-    list-style: none;
+/* Высота всего списка, хотя нарисована только видимая часть */
+.content {
+    position: relative;
 }
 
 .option {
     cursor: pointer;
+
+    position: absolute;
+    inset: 0 0 auto;
 
     display: flex;
     gap: calc(var(--autobus-space) * 2);
