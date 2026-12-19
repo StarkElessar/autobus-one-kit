@@ -106,11 +106,6 @@ export function NumericInput({
 	/** Черновик, который ещё не зафиксирован. В состоянии он виден только после перерисовки, а Enter и уход бывают до неё. */
 	const pending = useRef<Draft | null>(null);
 
-	// число сменилось, и черновик вместе с ним
-	useLayoutEffect(() => {
-		pending.current = null;
-	}, [number]);
-
 	const edit = (next: string) => {
 		pending.current = { text: next, number: parseShownNumber(withoutSuffix(next, suffix), format), format, suffix };
 		setDraft(pending.current);
@@ -161,6 +156,11 @@ export function NumericInput({
 			moveBy(event.currentTarget, event.key === 'ArrowUp' ? step : -step);
 		}
 	};
+
+	// число сменилось, и черновик вместе с ним
+	useLayoutEffect(() => {
+		pending.current = null;
+	}, [number]);
 
 	return (
 		<InputBase

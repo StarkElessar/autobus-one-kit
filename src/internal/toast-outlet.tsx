@@ -35,6 +35,10 @@ function ToastCard({
 	/** Откуда пришёл фокус: туда он и вернётся. */
 	const previousRef = useRef<Element | null>(null);
 
+	const leave = () => {
+		setCloseAt((previous) => previous === null ? null : Date.now() + delayAfterLeave);
+	};
+
 	useEffect(() => {
 		if (closeAt === null || isHeld) {
 			return;
@@ -46,10 +50,6 @@ function ToastCard({
 			clearTimeout(timer);
 		};
 	}, [closeAt, isHeld, close]);
-
-	const leave = () => {
-		setCloseAt((previous) => previous === null ? null : Date.now() + delayAfterLeave);
-	};
 
 	return (
 		<div

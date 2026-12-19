@@ -87,6 +87,8 @@ export function ListBox<T>({
 		rangeExtractor: extractRange
 	});
 
+	const showActiveRef = useRef<() => void>(null);
+
 	useLayoutEffect(() => {
 		if (source === ActiveSource.Pointer) {
 			return;
@@ -108,8 +110,6 @@ export function ListBox<T>({
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- новый массив с теми же пунктами прокрутку не сбивает
 	}, [resetCount, activeRow]);
-
-	const showActiveRef = useRef<() => void>(null);
 
 	useLayoutEffect(() => {
 		showActiveRef.current = () => {

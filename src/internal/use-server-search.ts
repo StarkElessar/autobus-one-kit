@@ -17,14 +17,6 @@ export function useServerSearch({ onSearchChange, minSearchLength }: ServerSearc
 	const sentRef = useRef('');
 	const onSearchChangeRef = useRef(onSearchChange);
 
-	useLayoutEffect(() => {
-		onSearchChangeRef.current = onSearchChange;
-	});
-
-	useEffect(() => () => {
-		window.clearTimeout(timerRef.current);
-	}, []);
-
 	const send = (query: string) => {
 		setIsPending(false);
 
@@ -33,6 +25,14 @@ export function useServerSearch({ onSearchChange, minSearchLength }: ServerSearc
 			onSearchChangeRef.current?.(query);
 		}
 	};
+
+	useLayoutEffect(() => {
+		onSearchChangeRef.current = onSearchChange;
+	});
+
+	useEffect(() => () => {
+		window.clearTimeout(timerRef.current);
+	}, []);
 
 	return {
 		isPending,

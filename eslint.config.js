@@ -3,6 +3,8 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
+import { effectsLast } from './scripts/eslint-effects-last.ts';
+
 export default defineConfig([
 	globalIgnores(['.superpowers/**', 'storybook-static/**', 'tests/consumer/template/**']),
 	...stark,
@@ -18,6 +20,11 @@ export default defineConfig([
 		}
 	},
 	{ files: ['**/*.{ts,tsx}'], ...reactHooks.configs.flat.recommended },
+	{
+		files: ['**/*.{ts,tsx}'],
+		plugins: { kit: { rules: { 'effects-last': effectsLast } } },
+		rules: { 'kit/effects-last': 'error' }
+	},
 	{
 		// контур иконки это одна длинная строка
 		files: ['src/icons/*-icon.ts'],

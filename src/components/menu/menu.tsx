@@ -139,16 +139,16 @@ function MenuSub({
 	const isOpen = menu.sub?.id === id;
 	const opened = !disabled && isOpen ? menu.sub : null;
 
+	const back = () => {
+		menu.leaveSub(ref.current);
+	};
+
 	// иначе меню открылось бы само, когда пункт снова станет доступен
 	useEffect(() => {
 		if (disabled && isOpen) {
 			menu.closeSub();
 		}
 	});
-
-	const back = () => {
-		menu.leaveSub(ref.current);
-	};
 
 	return (
 		<>

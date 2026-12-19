@@ -38,30 +38,6 @@ export function MainMenu({
 	const lastItemRef = useRef<{ item: HTMLElement; index: number } | null>(null);
 	const hadFocusRef = useRef(false);
 
-	useEffect(() => {
-		const bar = ref.current;
-
-		if (!bar) {
-			return;
-		}
-
-		// пункт исчез вместе с фокусом, браузер об этом не сообщает: полоса считала бы, что фокус ещё в ней, и Tab обходил бы её
-		const observer = new MutationObserver((records) => {
-			// за пунктами открытого меню следит оно само
-			const isOwn = records.some(({ target }) => getMenu(target as Element) === bar);
-
-			if (isOwn && hadFocusRef.current && document.activeElement === document.body) {
-				bar.focus({ preventScroll: true });
-			}
-		});
-
-		observer.observe(bar, { childList: true, subtree: true });
-
-		return () => {
-			observer.disconnect();
-		};
-	}, []);
-
 	const isActive = () => ref.current?.contains(document.activeElement) ?? false;
 
 	const change = (id: string | null, focus: MenuFocus = MenuFocus.None) => {
@@ -150,6 +126,30 @@ export function MainMenu({
 			focusItem(items[next], MenuFocus.None);
 		}
 	};
+
+	useEffect(() => {
+		const bar = ref.current;
+
+		if (!bar) {
+			return;
+		}
+
+		// пункт исчез вместе с фокусом, браузер об этом не сообщает: полоса считала бы, что фокус ещё в ней, и Tab обходил бы её
+		const observer = new MutationObserver((records) => {
+			// за пунктами открытого меню следит оно само
+			const isOwn = records.some(({ target }) => getMenu(target as Element) === bar);
+
+			if (isOwn && hadFocusRef.current && document.activeElement === document.body) {
+				bar.focus({ preventScroll: true });
+			}
+		});
+
+		observer.observe(bar, { childList: true, subtree: true });
+
+		return () => {
+			observer.disconnect();
+		};
+	}, []);
 
 	return (
 		<div

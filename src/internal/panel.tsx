@@ -106,6 +106,8 @@ export function Panel({
 		setHiddenCount(isActive ? hiddenCount : hiddenCount + 1);
 	}
 
+	const body = <PanelBody {...rest} lostRef={lostRef}/>;
+
 	// StrictMode снимает эффекты и у открытой панели, поэтому решаем здесь, а не там
 	useLayoutEffect(() => {
 		const lost = lostRef.current;
@@ -117,8 +119,6 @@ export function Panel({
 			onFocusLost();
 		}
 	});
-
-	const body = <PanelBody {...rest} lostRef={lostRef}/>;
 
 	if (!keepMounted) {
 		return isActive && body;

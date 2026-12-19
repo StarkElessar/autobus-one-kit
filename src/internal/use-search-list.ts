@@ -79,18 +79,18 @@ export function useSearchList<T>({
 		list.reset(value ?? null);
 	}
 
+	const show = () => {
+		if (open()) {
+			list.reset(getStart());
+		}
+	};
+
 	useEffect(() => {
 		if (searchedValueRef.current !== value) {
 			searchedValueRef.current = value;
 			resetSearch();
 		}
 	});
-
-	const show = () => {
-		if (open()) {
-			list.reset(getStart());
-		}
-	};
 
 	return {
 		query,

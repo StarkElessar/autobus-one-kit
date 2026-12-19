@@ -112,6 +112,18 @@ export function PhoneInputBase({
 
 	const getInput = () => buttonRef.current?.parentElement?.querySelector<HTMLInputElement>(':scope > input');
 
+	const [{ mask, setFormat }] = useState(() => createPhoneMask(keepPhoneSymbols));
+
+	const countryName = useMemo(
+		() => new Intl.DisplayNames([locale], { type: 'region' }).of(country.toUpperCase()) ?? country,
+		[locale, country]
+	);
+	const countries = useMemo(() => isOpen ? rules?.phoneCountries(locale) : undefined, [isOpen, rules, locale]);
+	const buttonLabel = `${translate('selectCountry')}: ${countryName}`;
+	const isLocked = disabled || readOnly;
+
+	const example = country === 'ru' ? '+7 912 345-67-89' : rules?.callingCode(country) ?? '';
+
 	useEffect(() => {
 		rulesStore.load();
 	}, [rulesStore]);
@@ -128,27 +140,15 @@ export function PhoneInputBase({
 		}
 	});
 
-	const [{ mask, setFormat }] = useState(() => createPhoneMask(keepPhoneSymbols));
-
 	useLayoutEffect(() => {
 		const format = rules ? (typed: string) => rules.formatTyping(typed, country) : keepPhoneSymbols;
 
 		setFormat((typed) => typed === original ? typed : format(typed));
 	}, [setFormat, rules, country, original]);
 
-	const countryName = useMemo(
-		() => new Intl.DisplayNames([locale], { type: 'region' }).of(country.toUpperCase()) ?? country,
-		[locale, country]
-	);
-	const countries = useMemo(() => isOpen ? rules?.phoneCountries(locale) : undefined, [isOpen, rules, locale]);
-	const buttonLabel = `${translate('selectCountry')}: ${countryName}`;
-	const isLocked = disabled || readOnly;
-
 	useCloseWhenDisabled(buttonRef, isOpen, () => {
 		setIsOpen(false);
 	});
-
-	const example = country === 'ru' ? '+7 912 345-67-89' : rules?.callingCode(country) ?? '';
 
 	return (
 		<InputBase
