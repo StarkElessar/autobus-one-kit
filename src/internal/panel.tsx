@@ -49,13 +49,13 @@ function PanelBody({
 		}
 
 		const check = () => {
-			setIsEmpty(!panel.querySelector(focusableSelector));
+			setIsEmpty([...panel.querySelectorAll(focusableSelector)].every((element) => !element.checkVisibility()));
 		};
 
 		const observer = new MutationObserver(check);
 
 		check();
-		observer.observe(panel, { childList: true, subtree: true, attributeFilter: ['disabled'] });
+		observer.observe(panel, { childList: true, subtree: true, attributeFilter: ['disabled', 'hidden'] });
 
 		return () => {
 			observer.disconnect();

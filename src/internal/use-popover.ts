@@ -7,8 +7,8 @@ export type PopoverAnchor = RefObject<HTMLElement | null> | { x: number; y: numb
 interface PopoverOptions {
 	/** Если места нет, встаёт с другой стороны. */
 	placement: Placement;
-	/** Встать под рамкой, в которой лежит якорь, и занять всю её ширину. */
-	fitFrame?: boolean | undefined;
+	/** Чью ширину занять: самого якоря или рамки, в которой он лежит. Под ней панель и встаёт. */
+	fit?: 'anchor' | 'frame' | undefined;
 	/** Стрелка между панелью и якорем. На какой стороне панели ей быть, говорит атрибут `data-side`. */
 	arrowRef?: RefObject<HTMLElement | null> | undefined;
 }
@@ -17,7 +17,7 @@ interface PopoverOptions {
 export function usePopover(
 	popupRef: RefObject<HTMLElement | null>,
 	anchor: PopoverAnchor,
-	{ placement, fitFrame = false, arrowRef }: PopoverOptions
+	{ placement, fit, arrowRef }: PopoverOptions
 ): { isShown: boolean } {
 	const [isShown, setIsShown] = useState(false);
 
@@ -38,7 +38,7 @@ export function usePopover(
 	useLayoutEffect(() => {
 		const popup = popupRef.current;
 		const element = 'current' in anchor ? anchor.current : null;
-		const frame = fitFrame ? element?.parentElement : null;
+		const frame = fit === 'frame' ? element?.parentElement : fit && element;
 		const place = 'current' in anchor ? frame ?? element : { getBoundingClientRect: () => new DOMRect(anchor.x, anchor.y) };
 
 		if (!popup || !place) {
@@ -86,7 +86,7 @@ export function usePopover(
 				}
 			});
 		});
-	}, [popupRef, anchor, placement, fitFrame, arrowRef]);
+	}, [popupRef, anchor, placement, fit, arrowRef]);
 
 	return { isShown };
 }

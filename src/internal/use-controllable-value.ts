@@ -9,17 +9,13 @@ interface ControllableValueOptions<T> {
 	onValueChange: ((value: T) => void) | undefined;
 }
 
-/**
- * Значение, которым управляет страница или сам компонент. То же самое значение второй раз наружу не уходит.
- * Отсюда же `Field` узнаёт, что значение исправили, самим контролам помнить об этом не нужно.
- */
-export function useControllableValue<T>({
+/** Состояние, которым управляет страница или сам компонент. То же самое второй раз наружу не уходит. */
+export function useControllableState<T>({
 	value,
 	defaultValue,
 	onValueChange
 }: ControllableValueOptions<T>): [value: T, setValue: (next: T) => void] {
 	const [ownValue, setOwnValue] = useState(defaultValue);
-	const field = useContext(FieldContext);
 	const current = value === undefined ? ownValue : value;
 
 	const setValue = (next: T) => {
@@ -29,10 +25,22 @@ export function useControllableValue<T>({
 
 		setOwnValue(next);
 		onValueChange?.(next);
-		field?.onEdit();
 	};
 
 	return [current, setValue];
+}
+
+/** То же для значения контрола. Отсюда `Field` узнаёт, что его исправили, самим контролам помнить об этом не нужно. */
+export function useControllableValue<T>({ onValueChange, ...rest }: ControllableValueOptions<T>) {
+	const field = useContext(FieldContext);
+
+	return useControllableState({
+		...rest,
+		onValueChange: (next) => {
+			onValueChange?.(next);
+			field?.onEdit();
+		}
+	});
 }
 
 interface TextValueOptions {

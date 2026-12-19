@@ -10,7 +10,7 @@
     padding-block: 0;
     padding-inline: calc(var(--autobus-space) * 2);
     border: 0;
-    border-radius: var(--autobus-radius);
+    border-radius: var(--field-inner-radius);
 
     color: inherit;
 
@@ -46,44 +46,7 @@
     padding-inline: calc(var(--autobus-space) * 2);
 }
 
-.list {
-    overflow: auto;
-    overscroll-behavior: contain;
-    max-block-size: calc(var(--autobus-space) * 60);
-}
-
-/* Высота всего списка, хотя нарисована только видимая часть */
-.content {
-    position: relative;
-}
-
-.option {
-    cursor: pointer;
-
-    position: absolute;
-    inset: 0 0 auto;
-
-    display: flex;
-    gap: calc(var(--autobus-space) * 2);
-    align-items: center;
-
-    padding-block: var(--autobus-space);
-    padding-inline: calc(var(--autobus-space) * 3);
-
-    &[aria-selected="true"] {
-        font-weight: 700;
-    }
-
-    &:hover,
-    &[data-active] {
-        background-color: var(--autobus-color-panel-hover);
-    }
-}
-
+/* Название на всю ширину, код прижат вправо */
 .name {
     flex: 1;
-}
-
-.empty {
-    padding-inline: calc(var(--autobus-space) * 3);
 }

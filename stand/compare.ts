@@ -121,7 +121,8 @@ try {
 				const element = frame.locator(target[side]);
 				const controls = page.locator('button, input, textarea, [tabindex]');
 
-				await enterState(page, element.and(controls).or(element.locator(controls)), state);
+				// у поля со стрелкой внутри ещё и кнопка, первым идёт сам ввод
+				await enterState(page, element.and(controls).or(element.locator(controls)).first(), state);
 				await frame.screenshot({ path: resolve(shotsDir, `${name}-${state}-${side}.png`) });
 
 				return frame.locator(target[side]).evaluate(readStyles);

@@ -799,3 +799,29 @@ test('MM-10: палец листает меню: вложенное остаёт
 	await pause(500);
 	expect(menus()).toEqual(['CRM', 'Ещё']);
 });
+
+test('MM-8: браузер не фокусирует кнопку по клику: стрелки всё равно в меню, Esc возвращает в поле', async () => {
+	await render(example());
+	await field().click();
+	item('CRM').element().addEventListener('mousedown', (event) => {
+		event.preventDefault();
+	});
+	await item('CRM').click();
+	await expect.poll(menus).toEqual(['CRM']);
+	await userEvent.keyboard('{ArrowDown}');
+	expect(focused()).toBe('Клиенты');
+
+	await userEvent.keyboard('{Escape}');
+	await expect.element(field()).toHaveFocus();
+});
+
+test('MM-13: прокрутка страницы меню не закрывает', async () => {
+	await render(<div style={{ blockSize: 3000 }}>{example()}</div>);
+	await item('CRM').click();
+	window.scrollTo(0, 40);
+	await pause(100);
+	expect(menus()).toEqual(['CRM']);
+	expect(page.getByRole('menu').element().getBoundingClientRect().top)
+		.toBeCloseTo(item('CRM').element().getBoundingClientRect().bottom, -1);
+	window.scrollTo(0, 0);
+});

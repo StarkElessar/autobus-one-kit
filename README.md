@@ -53,6 +53,10 @@ UI-кит на React 19: исходники без сборки, темы на C
 | `/masked-input` | Текст по маске: `00-000/A` |
 | `/numeric-input` | Число с тысячами, границами и шагом, функция `formatNumber` |
 | `/phone-input` | Телефон с выбором страны |
+| `/drop-down-list` | Выбор одного пункта из короткого списка |
+| `/combo-box` | Выбор одного пункта с поиском, в том числе на сервере |
+| `/multi-select` | Выбор нескольких пунктов, строкой или плашками, пункт «Все» |
+| `/auto-complete` | Свободный текст с подсказками |
 | `/checkbox`, `/radio-group` | Флажок и выбор одного варианта |
 | `/field` | Строка формы: подпись, контрол, ошибка, режим просмотра |
 | `/tabs` | Вкладки. Неактивная удаляется, с `keepMounted` прячется |
@@ -102,6 +106,30 @@ UI-кит на React 19: исходники без сборки, темы на C
 ```
 
 Вся форма целиком есть в [Storybook](https://starkelessar.github.io/autobus-one-kit/), раздел «Форма».
+
+## Списки
+
+Пункты вида `{ id, text }` подходят как есть, для других есть `getId` и `getText`. Значение это ключ, вместе с ним приходит сам пункт:
+
+```tsx
+<ComboBox items={clients} value={clientId} onValueChange={(id, client) => setClientId(id)}/>
+<MultiSelect items={clients} withAll value={clientIds} onValueChange={setClientIds}/>
+```
+
+Выбрано «Все»: значение `[-1]`.
+
+Если пунктов много, их ищет сервер. Страница загружает пункты по тексту из `onSearchChange`, название уже выбранного передаёт в `selectedItem`:
+
+```tsx
+<ComboBox
+    items={found}
+    loading={isLoading}
+    onSearchChange={setQuery}
+    selectedItem={order.client}
+    value={clientId}
+    onValueChange={setClientId}
+/>
+```
 
 ## Окна, сообщения, уведомления
 

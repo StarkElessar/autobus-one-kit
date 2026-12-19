@@ -1,0 +1,87 @@
+.list {
+    overflow: auto;
+    overscroll-behavior: contain;
+    outline: none;
+
+    &[data-tall="false"] {
+        max-block-size: calc(var(--autobus-space) * 67);
+    }
+
+    &[data-tall="true"] {
+        max-block-size: calc(var(--autobus-space) * 160);
+    }
+}
+
+/* Высота всего списка, хотя нарисована только видимая часть */
+.content {
+    position: relative;
+}
+
+.option {
+    cursor: pointer;
+
+    position: absolute;
+    inset: 0 0 auto;
+
+    display: flex;
+    gap: calc(var(--autobus-space) * 2);
+    align-items: center;
+
+    padding-block: var(--autobus-space);
+    padding-inline: calc(var(--autobus-space) * 3);
+
+    overflow-wrap: anywhere;
+
+    &[aria-disabled] {
+        cursor: default;
+        opacity: var(--autobus-disabled-opacity);
+    }
+
+    &[data-active]:not([aria-selected="true"]) {
+        background-color: var(--autobus-color-panel-hover);
+    }
+
+    &[aria-selected="true"] {
+        color: var(--autobus-color-on-primary);
+        background-color: var(--autobus-color-primary);
+
+        /* Фон занят выбором, отметку видно по рамке */
+        &[data-active] {
+            outline: 2px solid var(--autobus-color-panel-hover);
+            outline-offset: -2px;
+        }
+    }
+}
+
+.group {
+    inset: 0 0 auto;
+
+    /* Одна строка: закреплённый заголовок не должен занять полсписка */
+    overflow: hidden;
+
+    padding-block: var(--autobus-space);
+    padding-inline: calc(var(--autobus-space) * 3);
+    border-block-start: 1px solid var(--autobus-color-border);
+
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    background-color: var(--autobus-color-panel);
+
+    &[data-sticky="true"] {
+        position: sticky;
+
+        /* Пункты идут в разметке позже и легли бы сверху */
+        z-index: 1;
+    }
+
+    &[data-sticky="false"] {
+        position: absolute;
+    }
+}
+
+.empty {
+    padding-block: var(--autobus-space);
+    padding-inline: calc(var(--autobus-space) * 3);
+}

@@ -1,0 +1,11 @@
+.popup {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Панель сжимается до свободного места, и прокручивается тогда сам список */
+.content {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+}

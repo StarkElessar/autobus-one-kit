@@ -1,11 +1,12 @@
 import styles from './field-frame.module.scss';
 
 import cn from 'classnames';
-import { type ComponentPropsWithRef, type ReactNode, useRef, useState } from 'react';
+import { type ComponentPropsWithRef, type CSSProperties, type ReactNode, type Ref, useRef, useState } from 'react';
 
 import { useFieldControl } from './field-context';
 import { useTranslate } from './kit-context';
 import { type Mask, useMask } from './use-mask';
+import { useMergedRef } from './use-merged-ref';
 
 export interface InputBaseProps extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'defaultValue'> {
 	/** Текст в поле как есть. Что он значит, решает компонент поверх основы. */
@@ -16,6 +17,8 @@ export interface InputBaseProps extends Omit<ComponentPropsWithRef<'input'>, 'va
 	mask?: Mask | null | undefined;
 	/** Не отдавать незаконченное слово с экранной клавиатуры: маска правит его только в конце. */
 	holdComposition?: boolean | undefined;
+	frameRef?: Ref<HTMLSpanElement> | undefined;
+	frameStyle?: CSSProperties | undefined;
 	/** Содержимое рамки слева от текста. */
 	before?: ReactNode;
 	/** Содержимое рамки справа от текста. */
@@ -29,6 +32,8 @@ export function InputBase({
 	invalid: ownInvalid,
 	mask = null,
 	holdComposition = false,
+	frameRef,
+	frameStyle,
 	before,
 	after,
 	className,
@@ -40,6 +45,7 @@ export function InputBase({
 	const translate = useTranslate();
 	// иначе Ctrl+Z менял бы поле, которое стало только для чтения: отмену ведёт Maskito
 	const maskRef = useMask(rest.readOnly ? null : mask);
+	const mergedRef = useMergedRef(maskRef, frameRef);
 	const { invalid, labelledBy } = useFieldControl({ ...rest, invalid: ownInvalid });
 	/** Незаконченное слово и текст, поверх которого его набирают. Если страница этот текст сменила, слово отбрасывается. */
 	const [composition, setComposition] = useState<{ word: string; over: string } | null>(null);
@@ -52,7 +58,12 @@ export function InputBase({
 	};
 
 	return (
-		<span ref={maskRef} className={cn(styles.frame, className)} data-invalid={invalid || undefined}>
+		<span
+			ref={mergedRef}
+			className={cn(styles.frame, className)}
+			style={frameStyle}
+			data-invalid={invalid || undefined}
+		>
 			{before}
 			<input
 				{...rest}

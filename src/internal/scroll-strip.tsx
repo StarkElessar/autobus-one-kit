@@ -34,6 +34,14 @@ const getPosition = (strip: HTMLElement, scroller: HTMLElement): ScrollPosition 
 	return scrollLeft + clientWidth >= scrollWidth - 1 ? ScrollPosition.End : ScrollPosition.Middle;
 };
 
+const isShown = (scroller: HTMLElement, element: Element | null) => {
+	const outer = scroller.getBoundingClientRect();
+	const inner = element?.getBoundingClientRect();
+
+	// запас на дробную прокрутку
+	return inner !== undefined && inner.left >= outer.left - 1 && inner.right <= outer.right + 1;
+};
+
 /** Прокручивает только полосу: `scrollIntoView` сдвинул бы и страницу. */
 const reveal = (scroller: HTMLElement | null, element: Element | null | undefined) => {
 	if (!scroller || !element) {
@@ -60,12 +68,15 @@ export function ScrollStrip({
 	const stripRef = useRef<HTMLDivElement>(null);
 	const scrollerRef = useRef<HTMLDivElement>(null);
 	const activeRef = useRef<Element>(null);
+	/** Выбранное на виду. Если нет, полосу прокрутил пользователь. */
+	const isActiveShownRef = useRef(true);
 	const [position, setPosition] = useState<ScrollPosition>(ScrollPosition.None);
 	const hasArrows = position !== ScrollPosition.None;
 
 	const measure = () => {
 		if (stripRef.current && scrollerRef.current) {
 			setPosition(getPosition(stripRef.current, scrollerRef.current));
+			isActiveShownRef.current = isShown(scrollerRef.current, activeRef.current);
 		}
 	};
 
@@ -81,7 +92,8 @@ export function ScrollStrip({
 		const observer = new ResizeObserver((entries) => {
 			setPosition(getPosition(strip, scroller));
 
-			if (entries.some(({ target }) => target === strip)) {
+			// выросла подпись слева от выбранного, а Safari при этом прокрутку не поправляет
+			if (isActiveShownRef.current || entries.some(({ target }) => target === strip)) {
 				reveal(scroller, activeRef.current);
 			}
 		});

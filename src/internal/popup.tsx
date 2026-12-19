@@ -27,8 +27,11 @@ interface PopupProps {
 	anchor: PopoverAnchor;
 	/** @default 'bottom-start' */
 	placement?: Placement | undefined;
-	/** Встать под рамкой, в которой лежит якорь, и занять всю её ширину. Нижнюю границу ширины задаёт `min-inline-size` в `className`. */
-	fitFrame?: boolean | undefined;
+	/**
+	 * Чью ширину занять: самого якоря или рамки, в которой он лежит. Под ней панель и встаёт.
+	 * Нижнюю границу ширины задаёт `min-inline-size` в `className`.
+	 */
+	fit?: 'anchor' | 'frame' | undefined;
 	/**
 	 * Список полей или меню: у них разный фон и рамка.
 	 * @default 'list'
@@ -47,7 +50,7 @@ interface PopupProps {
 export function Popup({
 	anchor,
 	placement = 'bottom-start',
-	fitFrame = false,
+	fit,
 	look = 'list',
 	onClose,
 	className,
@@ -58,7 +61,7 @@ export function Popup({
 	const hiddenCount = useContext(HiddenContext);
 	const [openedAt] = useState(hiddenCount);
 	const isStale = hiddenCount !== openedAt;
-	const { isShown } = usePopover(popupRef, anchor, { placement, fitFrame });
+	const { isShown } = usePopover(popupRef, anchor, { placement, fit });
 
 	useLayoutEffect(() => {
 		onCloseRef.current = onClose;

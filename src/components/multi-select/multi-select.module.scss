@@ -1,0 +1,73 @@
+.root {
+    /* Плашка стоит у самого края рамки, а набранное сразу за ней */
+    &[data-filled] {
+        --field-text-padding: var(--autobus-space);
+
+        column-gap: var(--autobus-space);
+        padding-inline-start: var(--autobus-space);
+    }
+
+    /* Плашки заняли весь ряд: пустого ряда под ними нет, пока не начали печатать */
+    &[data-filled]:is(:not([data-grow]), [data-searching]) {
+        --field-text-min-width: calc(var(--autobus-space) * 10);
+    }
+
+    &[data-grow] {
+        flex-wrap: wrap;
+        row-gap: var(--autobus-space);
+        align-content: center;
+        padding-block: var(--autobus-space);
+    }
+}
+
+/* Плашка: одна на всё выбранное или своя у каждого пункта */
+.tag {
+    --autobus-icon-size: calc(var(--autobus-space) * 14 / 3);
+
+    cursor: pointer;
+
+    display: flex;
+    gap: var(--autobus-space);
+    align-items: center;
+    align-self: center;
+
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding-inline: var(--autobus-space);
+    border: 1px solid var(--autobus-color-border);
+    border-radius: var(--autobus-radius);
+
+    color: var(--autobus-color-on-base);
+
+    &:not(:hover) {
+        background-color: var(--autobus-color-base);
+    }
+
+    &:hover {
+        background-color: var(--autobus-color-base-hover);
+    }
+}
+
+.text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.remove {
+    display: flex;
+    flex-shrink: 0;
+
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    color: inherit;
+
+    appearance: none;
+    background: none;
+
+    &:enabled {
+        cursor: pointer;
+    }
+}

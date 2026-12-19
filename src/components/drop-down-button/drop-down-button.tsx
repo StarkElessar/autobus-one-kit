@@ -4,6 +4,7 @@ import { Button, type ButtonProps } from '#components/button';
 import { Icon } from '#components/icon';
 import { caretAltDownIcon } from '#icons';
 import { type MenuItems, MenuPopup } from '#internal';
+import { useMergedRef } from '#internal/use-merged-ref';
 
 /** Всё, что принимает `Button`, кроме `as`. */
 export interface DropDownButtonProps extends Omit<ButtonProps, 'as'> {
@@ -25,6 +26,7 @@ export function DropDownButton({
 	const autoId = useId();
 	const id = ownId ?? autoId;
 	const buttonRef = useRef<HTMLButtonElement>(null);
+	const mergedRef = useMergedRef(buttonRef, ref);
 	/** Чем открыли: с клавиатуры сразу выделен первый пункт. */
 	const [openedBy, setOpenedBy] = useState<'mouse' | 'keyboard' | null>(null);
 
@@ -42,17 +44,7 @@ export function DropDownButton({
 		<>
 			<Button
 				{...rest}
-				ref={(button) => {
-					buttonRef.current = button;
-
-					if (typeof ref === 'function') {
-						return ref(button);
-					}
-
-					if (ref) {
-						ref.current = button;
-					}
-				}}
+				ref={mergedRef}
 				id={id}
 				disabled={disabled}
 				aria-haspopup='menu'

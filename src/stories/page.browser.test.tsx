@@ -72,6 +72,49 @@ test('сохранение: второе окно меняет заявку, п�
 	expect(page.getByText('Старый порт', { exact: true }).elements()).toHaveLength(2);
 });
 
+test('списки в окне: Esc закрывает только список, Enter выбирает и форму не отправляет', async () => {
+	await openFromMenu();
+
+	const order = windowOf('Заявка 1');
+	const manager = order.getByRole('combobox', { name: 'Менеджер' });
+	const address = order.getByRole('combobox', { name: 'Посадка' });
+
+	await manager.fill('дар');
+	await expect.element(page.getByRole('option', { name: 'Дарья Жукова' })).toBeVisible();
+	await userEvent.keyboard('{Escape}');
+	await expect.poll(() => page.getByRole('listbox').query()).toBeNull();
+	await expect.element(manager).toHaveValue('Вера Дёмина');
+	await manager.fill('дар');
+	await userEvent.keyboard('{Enter}');
+	await expect.element(manager).toHaveValue('Дарья Жукова');
+
+	await order.getByRole('combobox', { name: 'Состояние' }).click();
+	await page.getByRole('option', { name: 'Отменена' }).click();
+	await expect.element(order.getByRole('combobox', { name: 'Состояние' })).toHaveTextContent('Отменена');
+
+	await address.fill('сад');
+	await userEvent.keyboard('{ArrowDown}{Enter}');
+	await expect.element(address).toHaveValue('Садовая улица, 3');
+	await expect.element(order).toBeVisible();
+	expect(confirm.query()).toBeNull();
+});
+
+test('фильтр: «Все», несколько экскурсий, менеджер', async () => {
+	await buttonOf('Поиск').click();
+
+	const filter = page.getByRole('combobox', { name: 'Экскурсии' });
+
+	await filter.click();
+	await page.getByRole('option', { name: 'Вечерний город' }).click();
+	await expect.poll(() => page.getByText('Анна', { exact: true }).query()).toBeNull();
+	await expect.element(page.getByText('Борис', { exact: true })).toBeVisible();
+	await page.getByRole('option', { name: 'Все' }).click();
+	await expect.element(page.getByText('Анна', { exact: true })).toBeVisible();
+	await page.getByRole('combobox', { name: 'Менеджер' }).fill('дарья жукова');
+	await userEvent.tab();
+	await expect.poll(() => page.getByText('Анна', { exact: true }).query()).toBeNull();
+});
+
 test('подсказку видно и при переходе клавишей Tab', async () => {
 	const stops = [
 		page.getByRole('menuitem', { name: 'Главная' }),

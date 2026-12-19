@@ -8,6 +8,7 @@ import type { InputProps } from '#components/input';
 import { caretAltDownIcon } from '#icons';
 import { InputBase, Popup, PopupCloseReason } from '#internal';
 import { useLocale, useTranslate } from '#internal/kit-context';
+import { useCloseWhenDisabled } from '#internal/use-close-when-disabled';
 import { useTextValue } from '#internal/use-controllable-value';
 import type { PhoneCountry } from '#phone';
 import { cleanPhone, hasExtraDigits } from '#phone/text';
@@ -143,25 +144,9 @@ export function PhoneInputBase({
 	const buttonLabel = `${translate('selectCountry')}: ${countryName}`;
 	const isLocked = disabled || readOnly;
 
-	// Иначе список открылся бы сам, когда поле снова станет доступно.
-	// Следим за атрибутом: fieldset блокирует поле и без его перерисовки
-	useEffect(() => {
-		if (!isOpen) {
-			return;
-		}
-
-		const observer = new MutationObserver(() => {
-			if (buttonRef.current?.matches(':disabled')) {
-				setIsOpen(false);
-			}
-		});
-
-		observer.observe(document, { subtree: true, attributeFilter: ['disabled'] });
-
-		return () => {
-			observer.disconnect();
-		};
-	}, [isOpen]);
+	useCloseWhenDisabled(buttonRef, isOpen, () => {
+		setIsOpen(false);
+	});
 
 	const example = country === 'ru' ? '+7 912 345-67-89' : rules?.callingCode(country) ?? '';
 
@@ -216,7 +201,7 @@ export function PhoneInputBase({
 					{rules && countries && (
 						<Popup
 							anchor={buttonRef}
-							fitFrame
+							fit='frame'
 							className={styles.popup}
 							onClose={(reason) => {
 								setIsOpen(false);

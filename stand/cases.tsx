@@ -1,6 +1,8 @@
 import { Button, ButtonVariant } from '#components/button';
 import { ButtonGroup } from '#components/button-group';
 import { Checkbox } from '#components/checkbox';
+import { ComboBox } from '#components/combo-box';
+import { DropDownList } from '#components/drop-down-list';
 import { ExpansionPanel } from '#components/expansion-panel';
 import { Input } from '#components/input';
 import { MainMenu } from '#components/main-menu';
@@ -9,7 +11,7 @@ import { NumericInput } from '#components/numeric-input';
 import { RadioGroup } from '#components/radio-group';
 import { Tabs } from '#components/tabs';
 import { TextArea } from '#components/text-area';
-import { saveIcon } from '#icons';
+import { caretAltDownIcon, saveIcon } from '#icons';
 import { MenuContext } from '#internal/menu-context';
 
 import { type StandCase, StandState } from './stand-case';
@@ -42,6 +44,21 @@ const numericHtml = [
 	'<input class="k-input-inner" value="1\u00a0234">',
 	'</span>'
 ].join('');
+
+const arrowHtml = [
+	'<button class="k-input-button k-button k-icon-button" tabindex="-1">',
+	'<span class="k-icon k-svg-icon k-button-icon">',
+	`<svg viewBox="${caretAltDownIcon.viewBox}"><path d="${caretAltDownIcon.path}"/></svg>`,
+	'</span></button>'
+].join('');
+
+const comboBoxHtml = [
+	'<span class="k-input k-combobox" style="width: 200px">',
+	`<input class="k-input-inner" value="Иван">${arrowHtml}`,
+	'</span>'
+].join('');
+
+const people = [{ id: 1, text: 'Иван' }];
 
 const textAreaHtml = (className = '', attributes = '') => [
 	`<span class="k-input k-textarea ${className}" style="width: 200px">`,
@@ -282,6 +299,47 @@ export const cases: readonly StandCase[] = [
 		target: fieldText,
 		states: fieldStates,
 		accepted: { height: { kit: '28px', reason: 'Поле выше на 1px, рамка та же' } }
+	},
+	{
+		name: 'combo-box',
+		referenceHtml: comboBoxHtml,
+		render: () => <ComboBox className='input' items={people} defaultValue={1}/>,
+		target: field,
+		states: fieldStates,
+		accepted: { height }
+	},
+	{
+		name: 'combo-box-text',
+		referenceHtml: comboBoxHtml,
+		render: () => <ComboBox className='input' items={people} defaultValue={1}/>,
+		target: fieldText,
+		states: fieldStates,
+		accepted: { height: { kit: '28px', reason: 'Поле выше на 1px, рамка та же' } }
+	},
+	{
+		name: 'combo-box-arrow',
+		referenceHtml: comboBoxHtml,
+		render: () => <ComboBox className='input' items={people} defaultValue={1}/>,
+		target: button,
+		states: [StandState.Normal, StandState.Hover],
+		accepted: {
+			height: { kit: '28px', reason: 'Поле выше на 1px, рамка та же' },
+			gap: { kit: 'normal', reason: 'Внутри один элемент, промежуток не виден' },
+			borderRadius: { kit: '0px 3px 3px 0px', reason: 'В эталоне углы срезает сама рамка' }
+		}
+	},
+	{
+		name: 'drop-down-list',
+		referenceHtml: [
+			'<span class="k-picker k-dropdownlist" tabindex="0" style="width: 200px">',
+			'<span class="k-input-inner"><span class="k-input-value-text">Иван</span></span>',
+			arrowHtml,
+			'</span>'
+		].join(''),
+		render: () => <DropDownList className='input' items={people} defaultValue={1}/>,
+		target: { reference: '.k-picker', kit: '.input' },
+		states: [StandState.Normal],
+		accepted: { height }
 	},
 	{
 		name: 'text-area',

@@ -6,7 +6,7 @@ import { type ComponentPropsWithRef, type ReactNode, useId, useRef } from 'react
 import { Icon } from '#components/icon';
 import { chevronDownIcon, chevronUpIcon } from '#icons';
 import { Panel } from '#internal';
-import { useControllableValue } from '#internal/use-controllable-value';
+import { useControllableState } from '#internal/use-controllable-value';
 
 export interface ExpansionPanelProps extends Omit<ComponentPropsWithRef<'div'>, 'title' | 'dangerouslySetInnerHTML'> {
 	/** Текст в шапке. */
@@ -45,7 +45,7 @@ export function ExpansionPanel({
 }: ExpansionPanelProps) {
 	const headerRef = useRef<HTMLButtonElement>(null);
 	const contentId = useId();
-	const [isOpen, setIsOpen] = useControllableValue({
+	const [isOpen, setIsOpen] = useControllableState({
 		value: ownOpen,
 		defaultValue: defaultOpen,
 		onValueChange: onOpenChange

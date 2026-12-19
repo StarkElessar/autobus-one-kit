@@ -1,10 +1,13 @@
 /** Все контролы, меню, окно, сообщение и уведомление. Загружается отдельно от кнопки: по ней видно, что кит не тянет лишнего. */
+import { AutoComplete } from '@stark/autobus-one-kit/auto-complete';
 import { Button } from '@stark/autobus-one-kit/button';
 import { ButtonGroup } from '@stark/autobus-one-kit/button-group';
 import { Checkbox } from '@stark/autobus-one-kit/checkbox';
+import { ComboBox } from '@stark/autobus-one-kit/combo-box';
 import { ContextMenu } from '@stark/autobus-one-kit/context-menu';
 import { showConfirm } from '@stark/autobus-one-kit/dialog';
 import { DropDownButton } from '@stark/autobus-one-kit/drop-down-button';
+import { DropDownList } from '@stark/autobus-one-kit/drop-down-list';
 import { ExpansionPanel } from '@stark/autobus-one-kit/expansion-panel';
 import { Field } from '@stark/autobus-one-kit/field';
 import { Input } from '@stark/autobus-one-kit/input';
@@ -12,6 +15,7 @@ import { KitProvider } from '@stark/autobus-one-kit/kit-provider';
 import { MainMenu } from '@stark/autobus-one-kit/main-menu';
 import { MaskedInput } from '@stark/autobus-one-kit/masked-input';
 import { Menu } from '@stark/autobus-one-kit/menu';
+import { MultiSelect } from '@stark/autobus-one-kit/multi-select';
 import { formatNumber, NumericInput } from '@stark/autobus-one-kit/numeric-input';
 import { PasswordInput } from '@stark/autobus-one-kit/password-input';
 import { type PhoneCountry, PhoneInput } from '@stark/autobus-one-kit/phone-input';
@@ -24,6 +28,7 @@ import { Window } from '@stark/autobus-one-kit/window';
 import { useState } from 'react';
 
 const country: PhoneCountry = 'ru';
+const cities = [{ id: 1, text: 'Москва' }, { id: 2, text: 'Казань' }];
 
 export default function Form() {
 	const [phone, setPhone] = useState('');
@@ -31,6 +36,8 @@ export default function Form() {
 	const [price, setPrice] = useState<number | null>(1500);
 	const [kind, setKind] = useState<'group' | 'personal' | null>('group');
 	const [days, setDays] = useState<readonly number[]>([1]);
+	const [city, setCity] = useState<number | null>(1);
+	const [cityIds, setCityIds] = useState([-1]);
 	const [isPublic, setIsPublic] = useState(false);
 	const [isOpen, setIsOpen] = useState(false);
 
@@ -87,6 +94,13 @@ export default function Form() {
 					<Field.Label>Цена</Field.Label>
 					<Field.Control><NumericInput decimals={2} value={price} onValueChange={setPrice}/></Field.Control>
 				</Field.Root>
+				<Field.Root>
+					<Field.Label>Город</Field.Label>
+					<Field.Control><ComboBox items={cities} value={city} onValueChange={setCity}/></Field.Control>
+				</Field.Root>
+				<MultiSelect aria-label='Города' items={cities} withAll value={cityIds} onValueChange={setCityIds}/>
+				<DropDownList aria-label='Код' items={[{ code: 'a' }]} getId={({ code }) => code} getText={({ code }) => code}/>
+				<AutoComplete aria-label='Адрес' items={['Лесная улица']}/>
 				<Field.Mode editing={false}>
 					<Field.Root>
 						<Field.Label>Итого</Field.Label>
