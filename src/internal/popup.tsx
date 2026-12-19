@@ -2,7 +2,7 @@ import styles from './popup.module.scss';
 
 import { autoUpdate, computePosition, flip, shift } from '@floating-ui/dom';
 import cn from 'classnames';
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { FieldContext } from './field-context';
 
@@ -18,6 +18,8 @@ export type PopupCloseReason = typeof PopupCloseReason[keyof typeof PopupCloseRe
 interface PopupProps {
 	/** Под чем стоит панель. Клик по нему панель не закрывает. */
 	anchorRef: RefObject<HTMLElement | null>;
+	/** Встать под рамкой, в которой лежит якорь, и занять всю её ширину. Нижнюю границу ширины задаёт `min-inline-size` в `className`. */
+	fitFrame?: boolean | undefined;
 	/** Пора закрыться. Убирает панель тот, кто её отрисовал. */
 	onClose: (reason: PopupCloseReason) => void;
 	className?: string | undefined;
@@ -30,11 +32,13 @@ interface PopupProps {
  */
 export function Popup({
 	anchorRef,
+	fitFrame = false,
 	onClose,
 	className,
 	children
 }: PopupProps) {
 	const popupRef = useRef<HTMLDivElement>(null);
+	const [isShown, setIsShown] = useState(false);
 
 	useLayoutEffect(() => {
 		const anchor = anchorRef.current;
@@ -44,10 +48,19 @@ export function Popup({
 			return;
 		}
 
-		popup.showPopover();
+		const frame = fitFrame ? anchor.parentElement : null;
+		const place = frame ?? anchor;
 
-		const stopUpdates = autoUpdate(anchor, popup, () => {
-			void computePosition(anchor, popup, {
+		popup.showPopover();
+		// только теперь: в скрытой панели список не прокрутить, а поиск не примет фокус
+		setIsShown(true);
+
+		const stopUpdates = autoUpdate(place, popup, () => {
+			if (frame) {
+				popup.style.inlineSize = `${String(frame.getBoundingClientRect().width)}px`;
+			}
+
+			void computePosition(place, popup, {
 				strategy: 'fixed',
 				placement: 'bottom-start',
 				middleware: [flip(), shift()]
@@ -61,7 +74,7 @@ export function Popup({
 			stopUpdates();
 			popup.hidePopover();
 		};
-	}, [anchorRef]);
+	}, [anchorRef, fitFrame]);
 
 	useEffect(() => {
 		const handlePointerDown = ({ target }: PointerEvent) => {
@@ -102,7 +115,7 @@ export function Popup({
 	return (
 		<div ref={popupRef} popover='manual' className={cn(styles.popup, className)}>
 			{/* поиск и список внутри панели это не контролы поля: его ошибка и подпись к ним не относятся */}
-			<FieldContext value={null}>{children}</FieldContext>
+			<FieldContext value={null}>{isShown && children}</FieldContext>
 		</div>
 	);
 }

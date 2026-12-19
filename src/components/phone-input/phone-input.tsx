@@ -139,6 +139,7 @@ export function PhoneInputBase({
 		() => new Intl.DisplayNames([locale], { type: 'region' }).of(country.toUpperCase()) ?? country,
 		[locale, country]
 	);
+	const countries = useMemo(() => isOpen ? rules?.phoneCountries(locale) : undefined, [isOpen, rules, locale]);
 	const buttonLabel = `${translate('selectCountry')}: ${countryName}`;
 	const isLocked = disabled || readOnly;
 
@@ -212,9 +213,10 @@ export function PhoneInputBase({
 						<span className={flags.flag} data-country={country}/>
 						<Icon icon={caretAltDownIcon}/>
 					</button>
-					{isOpen && rules && (
+					{rules && countries && (
 						<Popup
 							anchorRef={buttonRef}
+							fitFrame
 							className={styles.popup}
 							onClose={(reason) => {
 								setIsOpen(false);
@@ -225,7 +227,7 @@ export function PhoneInputBase({
 							}}
 						>
 							<CountryList
-								countries={rules.phoneCountries(locale)}
+								countries={countries}
 								selected={country}
 								onSelect={(next) => {
 									setIsOpen(false);

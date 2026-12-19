@@ -1,7 +1,8 @@
 import flags from './flags.module.scss';
 import styles from './phone-input.module.scss';
 
-import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
+import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { Input } from '#components/input';
 import { useTranslate } from '#internal/kit-context';
@@ -36,6 +37,9 @@ const findCountries = (countries: PhoneCountryInfo[], query: string) => {
 		.map(({ country }) => country);
 };
 
+/** Высота строки до измерения. Настоящую список узнаёт сам: она зависит от темы и от длины названия. */
+const estimatedHeight = 24;
+
 interface CountryListProps {
 	countries: PhoneCountryInfo[];
 	selected: PhoneCountry;
@@ -47,8 +51,7 @@ export function CountryList({ countries, selected, onSelect }: CountryListProps)
 	const translate = useTranslate();
 	const listId = useId();
 	const searchRef = useRef<HTMLInputElement>(null);
-	const listRef = useRef<HTMLUListElement>(null);
-	const activeRef = useRef<HTMLLIElement>(null);
+	const listRef = useRef<HTMLDivElement>(null);
 	const [query, setQuery] = useState('');
 	const [activeCode, setActiveCode] = useState<PhoneCountry | undefined>(selected);
 
@@ -57,30 +60,36 @@ export function CountryList({ countries, selected, onSelect }: CountryListProps)
 	const active = found[activeIndex];
 	const getOptionId = (code: PhoneCountry) => `${listId}-${code}`;
 
-	// к этому времени панель уже показана: до этого у списка нет размеров, а поиск не принимает фокус
+	// eslint-disable-next-line react-hooks/incompatible-library -- правило для React Compiler, кит собирается без него
+	const virtualizer = useVirtualizer({
+		count: found.length,
+		getScrollElement: () => listRef.current,
+		estimateSize: () => estimatedHeight,
+		getItemKey: (index) => found[index]?.code ?? index,
+		// чтобы выбранная страна попала в первый же кадр
+		initialOffset: activeIndex * estimatedHeight,
+		overscan: 5,
+		// отмеченную рисуем всегда: на неё ссылается aria-activedescendant
+		rangeExtractor: (range) => [...new Set([...defaultRangeExtractor(range), activeIndex])].sort((a, b) => a - b)
+	});
+
 	useEffect(() => {
-		const list = listRef.current;
-		const item = activeRef.current;
-
 		searchRef.current?.focus({ preventScroll: true });
-
-		if (list && item) {
-			list.scrollTop = item.offsetTop - (list.clientHeight - item.offsetHeight) / 2;
-		}
 	}, []);
 
-	// не scrollIntoView: он прокрутил бы и страницу
-	useEffect(() => {
-		const list = listRef.current;
-		const item = activeRef.current;
+	useLayoutEffect(() => {
+		virtualizer.scrollToIndex(activeIndex, { align: 'center' });
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- при открытии, поиске и смене языка: за стрелками прокрутка идёт сама
+	}, [query, countries]);
 
-		if (list && item) {
-			const lowest = item.offsetTop;
-			const highest = item.offsetTop + item.offsetHeight - list.clientHeight;
+	const moveTo = (index: number) => {
+		const next = found[index];
 
-			list.scrollTop = Math.min(lowest, Math.max(highest, list.scrollTop));
+		if (next) {
+			setActiveCode(next.code);
+			virtualizer.scrollToIndex(index);
 		}
-	}, [active, query]);
+	};
 
 	const handleKey = (event: KeyboardEvent) => {
 		// в IME этими клавишами выбирают и заканчивают слово
@@ -90,7 +99,7 @@ export function CountryList({ countries, selected, onSelect }: CountryListProps)
 
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			event.preventDefault();
-			setActiveCode(found[activeIndex + (event.key === 'ArrowDown' ? 1 : -1)]?.code ?? active?.code);
+			moveTo(activeIndex + (event.key === 'ArrowDown' ? 1 : -1));
 		}
 
 		if (event.key === 'Enter') {
@@ -124,30 +133,40 @@ export function CountryList({ countries, selected, onSelect }: CountryListProps)
 					onKeyDown={handleKey}
 				/>
 			</div>
-			<ul ref={listRef} id={listId} role='listbox' aria-label={translate('selectCountry')} className={styles.list}>
-				{found.map(({ code, name, callingCode }) => (
-					<li
-						key={code}
-						ref={code === active?.code ? activeRef : null}
-						id={getOptionId(code)}
-						role='option'
-						aria-selected={code === selected}
-						data-active={code === active?.code || undefined}
-						className={styles.option}
-						// иначе нажатие забирает фокус у поиска
-						onMouseDown={(event) => {
-							event.preventDefault();
-						}}
-						onClick={() => {
-							onSelect(code);
-						}}
-					>
-						<span className={flags.flag} data-country={code}/>
-						<span className={styles.name}>{name}</span>
-						<span>{`+${callingCode}`}</span>
-					</li>
-				))}
-			</ul>
+			<div ref={listRef} id={listId} role='listbox' aria-label={translate('selectCountry')} className={styles.list}>
+				<div role='presentation' className={styles.content} style={{ blockSize: virtualizer.getTotalSize() }}>
+					{virtualizer.getVirtualItems().map(({ index, start }) => {
+						const country = found[index];
+
+						return country && (
+							<div
+								key={country.code}
+								ref={virtualizer.measureElement}
+								data-index={index}
+								id={getOptionId(country.code)}
+								role='option'
+								aria-selected={country.code === selected}
+								aria-setsize={found.length}
+								aria-posinset={index + 1}
+								data-active={index === activeIndex || undefined}
+								className={styles.option}
+								style={{ transform: `translateY(${String(start)}px)` }}
+								// иначе нажатие забирает фокус у поиска
+								onMouseDown={(event) => {
+									event.preventDefault();
+								}}
+								onClick={() => {
+									onSelect(country.code);
+								}}
+							>
+								<span className={flags.flag} data-country={country.code}/>
+								<span className={styles.name}>{country.name}</span>
+								<span>{`+${country.callingCode}`}</span>
+							</div>
+						);
+					})}
+				</div>
+			</div>
 			{found.length === 0 && <div className={styles.empty}>{translate('noData')}</div>}
 		</>
 	);

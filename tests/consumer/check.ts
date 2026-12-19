@@ -119,7 +119,7 @@ const checkBuild = async (): Promise<void> => {
 	expect(filesOf('/icons/save-icon') === 'index', 'В главном файле нет нужной иконки');
 	expect(count('/icons/calendar-icon') === 0, 'В сборку попала лишняя иконка');
 
-	for (const part of ['/kit-provider/', '/@maskito/', '/@floating-ui/']) {
+	for (const part of ['/kit-provider/', '/@maskito/', '/@floating-ui/', '/@tanstack/']) {
 		expect(filesOf(part) === 'form', `${part} нужен только форме, а лежит в ${filesOf(part)}`);
 	}
 

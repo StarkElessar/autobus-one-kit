@@ -55,6 +55,8 @@ export const OpenList: Story = {
 	// панель лежит поверх страницы, и без запаса не попала бы в снимок
 	parameters: { box: { width: 360, height: 400 }, screenshot: { play: true } },
 	play: async ({ canvas, userEvent }) => {
+		// пробелы появились, значит правила загрузились: до этого список не открывается
+		await waitFor(() => expect(canvas.getByRole('textbox')).toHaveValue('+7 912 345-67-89'));
 		await userEvent.click(canvas.getByRole('button'));
 		await expect(await screen.findByRole('listbox')).toBeVisible();
 	}
