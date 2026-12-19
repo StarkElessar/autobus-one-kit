@@ -31,6 +31,17 @@ html {
     }
 }
 
+/* Замерено в работающей системе: квадрат 16px при корневом шрифте 12px */
+.k-checkbox,
+.k-radio {
+    inline-size: 16px;
+    block-size: 16px;
+
+    &.k-invalid {
+        border-color: #dc3545;
+    }
+}
+
 .k-input {
     &:focus-within,
     &.k-invalid:focus-within {

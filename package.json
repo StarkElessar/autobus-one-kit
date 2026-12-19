@@ -24,6 +24,7 @@
 		"#components/*": "./src/components/*/index.ts",
 		"#icons": "./src/icons/index.ts",
 		"#internal/input-base": "./src/internal/input-base.tsx",
+		"#internal/check-base": "./src/internal/check-base.tsx",
 		"#internal/*.scss": "./src/internal/*.scss",
 		"#internal/*": "./src/internal/*.ts",
 		"#messages/*": "./src/messages/*.ts",

@@ -45,6 +45,7 @@
     --autobus-focus-ring-width: 3px;
     --autobus-focus-ring-base: color-mix(in srgb, var(--autobus-color-border) 50%, transparent);
     --autobus-focus-ring-primary: color-mix(in srgb, var(--autobus-color-primary) 50%, transparent);
+    --autobus-focus-ring-check: color-mix(in srgb, var(--autobus-color-primary) 25%, transparent);
 
     /* Производные: иконка */
     --autobus-icon-size: 16px;

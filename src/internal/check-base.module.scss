@@ -1,0 +1,119 @@
+/*
+    Вид флажка и радио. Сам <input> без рисунка браузера, галочка и точка нарисованы в ::before.
+    Условия состояний не пересекаются, поэтому ни одно свойство не переопределяется.
+*/
+.root {
+    display: inline-flex;
+    align-items: flex-start;
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    font-weight: 400;
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-text);
+    vertical-align: middle;
+
+    /* Смотрим на сам элемент: так подпись узнаёт и про <fieldset disabled> */
+    &:has(> .mark:disabled) {
+        pointer-events: none;
+        opacity: var(--autobus-disabled-opacity);
+        filter: var(--autobus-disabled-filter);
+    }
+
+    .mark {
+        cursor: pointer;
+
+        flex: none;
+
+        box-sizing: border-box;
+        inline-size: var(--autobus-check-size);
+        block-size: var(--autobus-check-size);
+        margin-block: 0;
+        margin-inline: 0;
+        padding: 0;
+        border-style: solid;
+        border-width: 1px;
+
+        font: inherit;
+
+        appearance: none;
+        outline: none;
+
+        transition-duration: var(--autobus-transition-duration);
+        transition-property: background-color, border-color, box-shadow;
+
+        /* Середина квадрата совпадает с серединой первой строки подписи */
+        &:not(:only-child) {
+            margin-block-start: calc((1lh - var(--autobus-check-size)) / 2);
+        }
+
+        &:is([type="checkbox"]) {
+            border-radius: var(--autobus-check-radius);
+        }
+
+        &:is([type="radio"]) {
+            border-radius: 50%;
+        }
+
+        &:not(:checked) {
+            background-color: var(--autobus-color-surface);
+        }
+
+        &:checked {
+            color: var(--autobus-color-on-primary);
+            background-color: var(--autobus-color-primary);
+
+            &::before {
+                content: "";
+                display: block;
+                block-size: 100%;
+                background-color: currentcolor;
+            }
+
+            &:is([type="checkbox"])::before {
+                mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M4 7.5 6.2 9.7 10.2 5'/%3E%3C/svg%3E") center / contain no-repeat;
+            }
+
+            &:is([type="radio"])::before {
+                clip-path: circle(25%);
+            }
+        }
+
+        &:focus {
+            box-shadow: 0 0 0 var(--autobus-focus-ring-width) var(--autobus-focus-ring-check);
+        }
+    }
+
+    &[data-invalid] > .mark {
+        border-color: var(--autobus-color-error);
+    }
+
+    &:not([data-invalid]) > .mark {
+        &:checked {
+            border-color: var(--autobus-color-primary);
+        }
+
+        &:focus:not(:checked) {
+            border-color: var(--autobus-color-field-focus);
+        }
+
+        &:not(:focus, :checked) {
+            border-color: var(--autobus-color-border);
+        }
+    }
+
+    /* Вложенность делает правила сильнее общих стилей страницы на label */
+    .caption {
+        cursor: pointer;
+
+        display: block;
+
+        margin: 0;
+        padding-inline-start: calc(var(--autobus-space) * 2);
+
+        font: inherit;
+        color: inherit;
+        overflow-wrap: break-word;
+        white-space: normal;
+    }
+}

@@ -1,4 +1,5 @@
 import { Button, ButtonVariant } from '#components/button';
+import { Checkbox } from '#components/checkbox';
 import { Input } from '#components/input';
 import { NumericInput } from '#components/numeric-input';
 import { TextArea } from '#components/text-area';
@@ -49,6 +50,19 @@ const squareButton = {
 	width: { kit: '30px', reason: 'Ширина равна высоте' },
 	paddingInline: { kit: '0px', reason: 'Размер задан шириной, а не отступами' },
 	gap: { kit: '6px', reason: 'Внутри один элемент, промежуток не виден' }
+};
+
+const checkHtml = (type: string, className = '', attributes = '') =>
+	`<input type="${type}" class="k-${type} ${className}" aria-label="Фото" ${attributes}>`;
+
+/** Квадрат флажка и круг радио. */
+const mark = { reference: 'input', kit: 'input' };
+
+const noText = 'Текста внутри нет, по шрифту подписи квадрат встаёт у первой строки';
+const checkFont = {
+	fontFamily: { kit: '"MS Sans Serif", arial, serif', reason: noText },
+	fontSize: { kit: '12px', reason: noText },
+	lineHeight: { kit: '18px', reason: noText }
 };
 
 export const cases: readonly StandCase[] = [
@@ -171,5 +185,29 @@ export const cases: readonly StandCase[] = [
 		target: field,
 		states: [StandState.Normal],
 		accepted: {}
+	},
+	{
+		name: 'checkbox',
+		referenceHtml: checkHtml('checkbox'),
+		render: () => <Checkbox aria-label='Фото'/>,
+		target: mark,
+		states: fieldStates,
+		accepted: checkFont
+	},
+	{
+		name: 'checkbox-checked',
+		referenceHtml: checkHtml('checkbox', '', 'checked'),
+		render: () => <Checkbox aria-label='Фото' defaultChecked/>,
+		target: mark,
+		states: fieldStates,
+		accepted: checkFont
+	},
+	{
+		name: 'checkbox-invalid',
+		referenceHtml: checkHtml('checkbox', 'k-invalid'),
+		render: () => <Checkbox aria-label='Фото' invalid/>,
+		target: mark,
+		states: fieldStates,
+		accepted: checkFont
 	}
 ];
