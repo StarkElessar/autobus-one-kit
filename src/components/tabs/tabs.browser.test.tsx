@@ -6,6 +6,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import { DropDownButton } from '#components/drop-down-button';
+import { Field } from '#components/field';
 import { Input } from '#components/input';
 import { Menu } from '#components/menu';
 import { PhoneInput } from '#components/phone-input';
@@ -716,4 +717,82 @@ test('TB-7: фокус ушёл из панели в никуда до смен�
 	document.dispatchEvent(new Event('switch-tab'));
 	await expect.element(page.getByText('Список писем')).toBeVisible();
 	expect(document.activeElement).toBe(document.body);
+});
+
+test('TB-2: пока страница думала, печатали в другом поле: autoFocus срабатывает, на вкладку фокус не прыгает', async () => {
+	await render(<Pending><Input aria-label='Тема' autoFocus/></Pending>);
+	await tab('Звонки').click();
+	await userEvent.keyboard('{ArrowRight}');
+	await page.getByRole('textbox', { name: 'Поиск' }).click();
+	await answer();
+
+	await expect.element(page.getByRole('textbox', { name: 'Тема' })).toHaveFocus();
+});
+
+test('TB-3: единственное поле панели спрятали: фокус принимает она сама', async () => {
+	await render(
+		<Tabs.Root defaultValue='calls'>
+			{list}
+			<Tabs.Panel value='calls'>Текст <input/></Tabs.Panel>
+		</Tabs.Root>
+	);
+	const panel = page.getByRole('tabpanel');
+
+	await expect.element(panel).not.toHaveAttribute('tabindex');
+	panel.element().querySelector('input')?.setAttribute('hidden', '');
+	await expect.element(panel).toHaveAttribute('tabindex', '0');
+});
+
+test('FD-2: переключение вкладки ошибку поля не снимает', async () => {
+	const onErrorClear = vi.fn();
+
+	await render(
+		<Field.Root error='Не заполнено' onErrorClear={onErrorClear}>
+			<Field.Control><Tabs.Root defaultValue='calls'>{list}</Tabs.Root></Field.Control>
+		</Field.Root>
+	);
+	await tab('Письма').click();
+	expect(onErrorClear).not.toHaveBeenCalled();
+});
+
+test('TB-8: подпись до выбранной выросла: выбранная остаётся на виду, а прокрученная полоса стоит', async () => {
+	await render(
+		<div style={{ inlineSize: 200 }}>
+			<Tabs.Root defaultValue='d'>
+				<Tabs.List data-testid='strip'>
+					{['a', 'b', 'c', 'd', 'e'].map((id) => <Tabs.Tab key={id} value={id}>{`Документ ${id}`}</Tabs.Tab>)}
+				</Tabs.List>
+			</Tabs.Root>
+		</div>
+	);
+
+	const scroller = tab('Документ d').element().closest<HTMLElement>('[tabindex="-1"]:not([role])');
+	const isInside = () => {
+		const { right } = tab('Документ d').element().getBoundingClientRect();
+
+		return right <= (scroller?.getBoundingClientRect().right ?? 0) + 1;
+	};
+
+	await expect.poll(isInside).toBe(true);
+	// Chromium держит место сам, Safari так не умеет
+	scroller?.style.setProperty('overflow-anchor', 'none');
+	// первый замер сделан, дальше полоса узнаёт о росте сама
+	await new Promise((resolve) => {
+		setTimeout(resolve, 100);
+	});
+	tab('Документ a').element().append(' с длинным названием');
+	await new Promise((resolve) => {
+		setTimeout(resolve, 100);
+	});
+	expect(isInside()).toBe(true);
+
+	scroller?.scrollTo(0, 0);
+	await new Promise((resolve) => {
+		setTimeout(resolve, 100);
+	});
+	tab('Документ b').element().append(' тоже с длинным');
+	await new Promise((resolve) => {
+		setTimeout(resolve, 100);
+	});
+	expect(scroller?.scrollLeft).toBe(0);
 });

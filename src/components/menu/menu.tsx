@@ -165,7 +165,12 @@ function MenuSub({
 				onPointerDown={({ pointerType }) => {
 					isTouchRef.current = pointerType === 'touch';
 				}}
-				onClick={({ detail }) => {
+				onClick={({ detail, currentTarget }) => {
+					// Safari по клику кнопку не фокусирует, и стрелки остались бы странице
+					if (isBar) {
+						currentTarget.focus({ preventScroll: true });
+					}
+
 					// у клика с клавиатуры нет нажатий мыши
 					if (detail === 0) {
 						menu.openSub(id, MenuFocus.First);

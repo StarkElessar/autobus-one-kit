@@ -16,7 +16,7 @@ import {
 } from 'react';
 
 import { Panel, ScrollStrip } from '#internal';
-import { useControllableValue } from '#internal/use-controllable-value';
+import { useControllableState } from '#internal/use-controllable-value';
 
 type TabValue = string | number;
 
@@ -66,6 +66,7 @@ function TabsRoot<T extends TabValue>({
 	value: ownValue,
 	defaultValue = null,
 	onValueChange,
+	onBlur,
 	className,
 	children,
 	...rest
@@ -73,7 +74,7 @@ function TabsRoot<T extends TabValue>({
 	const id = useId();
 	const [entryId, setEntryId] = useState<string | null>(null);
 	const keptRef = useRef<HTMLElement | null>(null);
-	const [value, setValue] = useControllableValue<T | null>({
+	const [value, setValue] = useControllableState<T | null>({
 		value: ownValue,
 		defaultValue,
 		// null ставит только страница, выбрать его нельзя
@@ -93,11 +94,24 @@ function TabsRoot<T extends TabValue>({
 		}
 	}, [value]);
 
+	const getKeptPanel = () => document.getElementById(keptRef.current?.getAttribute('aria-controls') ?? '');
+
 	// в списке id пробел разделяет имена
 	const getTabId = (tab: TabValue | null) => `${id}-tab-${encodeURIComponent(String(tab))}`;
 
 	return (
-		<div {...rest} className={cn(styles.root, className)}>
+		<div
+			{...rest}
+			className={cn(styles.root, className)}
+			onBlur={(event) => {
+				// пока страница решала, человек ушёл в другое место: возвращать фокус уже не нужно
+				if (event.target === keptRef.current && !getKeptPanel()?.contains(event.relatedTarget)) {
+					keptRef.current = null;
+				}
+
+				onBlur?.(event);
+			}}
+		>
 			<TabsContext
 				value={{
 					value,

@@ -2,16 +2,20 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, fireEvent, screen } from 'storybook/test';
 
+import { AutoComplete } from '#components/auto-complete';
 import { Button, ButtonVariant } from '#components/button';
+import { ComboBox } from '#components/combo-box';
 import { ContextMenu } from '#components/context-menu';
 import { DialogIcon, showConfirm } from '#components/dialog';
 import { DropDownButton } from '#components/drop-down-button';
+import { DropDownList } from '#components/drop-down-list';
 import { ExpansionPanel } from '#components/expansion-panel';
 import { Field } from '#components/field';
 import { Input } from '#components/input';
 import { KitProvider } from '#components/kit-provider';
 import { MainMenu } from '#components/main-menu';
 import { Menu } from '#components/menu';
+import { MultiSelect } from '#components/multi-select';
 import { PhoneInput } from '#components/phone-input';
 import { Tabs } from '#components/tabs';
 import { showToast, ToastKind } from '#components/toast';
@@ -24,9 +28,24 @@ interface Order {
 	name: string;
 	phone: string;
 	tour: string;
+	manager: number | null;
+	status: number;
+	address: string;
 }
 
 const tours = ['Вечерний город', 'Замки за один день', 'Старый порт'];
+
+const tourItems = tours.map((text, index) => ({ id: index + 1, text }));
+
+const managers = [
+	{ id: 1, text: 'Вера Дёмина', department: 'Продажи' },
+	{ id: 2, text: 'Глеб Ершов', department: 'Продажи' },
+	{ id: 3, text: 'Дарья Жукова', department: 'Логистика' }
+];
+
+const statuses = [{ id: 1, text: 'Новая' }, { id: 2, text: 'Оплачена' }, { id: 3, text: 'Отменена' }];
+
+const addresses = ['Лесная улица, 5', 'Луговая улица, 12', 'Садовая улица, 3'];
 
 const rowStyle = {
 	fontFamily: 'var(--autobus-font-family)',
@@ -44,9 +63,11 @@ const pageStyle = {
 	padding: 12
 };
 
+const newOrder = { name: 'Новый клиент', phone: '', tour: 'Старый порт', manager: null, status: 1, address: '' };
+
 const initialOrders: Order[] = [
-	{ id: 1, name: 'Анна', phone: '+79123456789', tour: 'Вечерний город' },
-	{ id: 2, name: 'Борис', phone: '', tour: 'Старый порт' }
+	{ id: 1, name: 'Анна', phone: '+79123456789', tour: 'Вечерний город', manager: 1, status: 2, address: 'Лесная улица, 5' },
+	{ id: 2, name: 'Борис', phone: '', tour: 'Старый порт', manager: 3, status: 1, address: '' }
 ];
 
 interface TourWindowProps {
@@ -125,6 +146,43 @@ function OrderWindow({ order, onSave, onClose }: OrderWindowProps) {
 							</Field.Control>
 						</Field.Root>
 						<Field.Root>
+							<Field.Label>Менеджер</Field.Label>
+							<Field.Control>
+								<ComboBox
+									items={managers}
+									groupBy={({ department }) => department}
+									value={draft.manager}
+									onValueChange={(manager) => {
+										setDraft({ ...draft, manager });
+									}}
+								/>
+							</Field.Control>
+						</Field.Root>
+						<Field.Root>
+							<Field.Label>Состояние</Field.Label>
+							<Field.Control>
+								<DropDownList
+									items={statuses}
+									value={draft.status}
+									onValueChange={(status) => {
+										setDraft({ ...draft, status });
+									}}
+								/>
+							</Field.Control>
+						</Field.Root>
+						<Field.Root>
+							<Field.Label>Посадка</Field.Label>
+							<Field.Control>
+								<AutoComplete
+									items={addresses}
+									value={draft.address}
+									onValueChange={(address) => {
+										setDraft({ ...draft, address });
+									}}
+								/>
+							</Field.Control>
+						</Field.Root>
+						<Field.Root>
 							<Field.Label>Экскурсия</Field.Label>
 							<Field.Control>
 								<Button
@@ -163,12 +221,17 @@ function OrdersPage() {
 	const [removed, setRemoved] = useState<Order[]>([]);
 	const [editedId, setEditedId] = useState<number | null>(null);
 	const [search, setSearch] = useState('');
+	const [tourIds, setTourIds] = useState([-1]);
+	const [managerId, setManagerId] = useState<number | null>(null);
+	const found = orders.filter(({ name, tour, manager }) => name.toLowerCase().includes(search.toLowerCase())
+		&& (tourIds.includes(-1) || tourItems.some(({ id, text }) => text === tour && tourIds.includes(id)))
+		&& (managerId === null || manager === managerId));
 	const edited = orders.find(({ id }) => id === editedId);
 
 	const create = () => {
 		const id = Math.max(...[...orders, ...removed].map((order) => order.id)) + 1;
 
-		setOrders([...orders, { id, name: 'Новый клиент', phone: '', tour: 'Старый порт' }]);
+		setOrders([...orders, { id, ...newOrder }]);
 		setEditedId(id);
 	};
 
@@ -218,10 +281,22 @@ function OrdersPage() {
 			</MainMenu>
 			<div style={pageStyle}>
 				<ExpansionPanel title='Поиск'>
-					<Field.Root style={{ padding: 12 }}>
-						<Field.Label>Клиент</Field.Label>
-						<Field.Control><Input value={search} onValueChange={setSearch}/></Field.Control>
-					</Field.Root>
+					<div style={{ padding: 12 }}>
+						<Field.Root>
+							<Field.Label>Клиент</Field.Label>
+							<Field.Control><Input value={search} onValueChange={setSearch}/></Field.Control>
+						</Field.Root>
+						<Field.Root>
+							<Field.Label>Экскурсии</Field.Label>
+							<Field.Control>
+								<MultiSelect items={tourItems} withAll value={tourIds} onValueChange={setTourIds}/>
+							</Field.Control>
+						</Field.Root>
+						<Field.Root>
+							<Field.Label>Менеджер</Field.Label>
+							<Field.Control><ComboBox items={managers} value={managerId} onValueChange={setManagerId}/></Field.Control>
+						</Field.Root>
+					</div>
 				</ExpansionPanel>
 				<Tabs.Root defaultValue='orders'>
 					<Tabs.List aria-label='Заявки'>
@@ -229,7 +304,7 @@ function OrdersPage() {
 						<Tabs.Tab value='removed'>Удалённые</Tabs.Tab>
 					</Tabs.List>
 					<Tabs.Panel value='orders'>
-						{orders.filter(({ name }) => name.toLowerCase().includes(search.toLowerCase())).map((order) => (
+						{found.map((order) => (
 							<ContextMenu key={order.id} aria-label='Заявка' items={() => getActions(order)}>
 								<div style={rowStyle}>
 									<span style={{ flex: 1 }}>{order.name}</span>
@@ -273,7 +348,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Главное меню, поиск в сворачиваемом блоке, вкладки. Меню по правой кнопке открывает окно,
+ * Главное меню, фильтр в сворачиваемом блоке, вкладки. Меню по правой кнопке открывает окно,
  * из него открывается второе, сохранение спрашивает и показывает уведомление.
  */
 export const Base: Story = {

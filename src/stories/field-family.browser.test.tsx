@@ -5,8 +5,12 @@ import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
+import { AutoComplete } from '#components/auto-complete';
+import { ComboBox } from '#components/combo-box';
+import { DropDownList } from '#components/drop-down-list';
 import { Input } from '#components/input';
 import { MaskedInput } from '#components/masked-input';
+import { MultiSelect } from '#components/multi-select';
 import { NumericInput } from '#components/numeric-input';
 import { PasswordInput } from '#components/password-input';
 import { PhoneInput } from '#components/phone-input';
@@ -24,7 +28,17 @@ const States = {
 
 type State = typeof States[keyof typeof States];
 
-const family = ['Input', 'PasswordInput', 'NumericInput', 'MaskedInput', 'PhoneInput', 'TextArea'];
+const family = [
+	'Input',
+	'PasswordInput',
+	'NumericInput',
+	'MaskedInput',
+	'PhoneInput',
+	'ComboBox',
+	'MultiSelect',
+	'AutoComplete',
+	'TextArea'
+];
 
 const renderFamily = (state: State): ReactNode => {
 	const props = {
@@ -40,6 +54,9 @@ const renderFamily = (state: State): ReactNode => {
 			<NumericInput {...props} data-testid='NumericInput' defaultValue={1}/>
 			<MaskedInput {...props} data-testid='MaskedInput' mask='0' defaultValue='1'/>
 			<PhoneInput {...props} data-testid='PhoneInput' defaultValue='+79123456789'/>
+			<ComboBox {...props} data-testid='ComboBox' items={[{ id: 1, text: '1' }]} defaultValue={1}/>
+			<MultiSelect {...props} data-testid='MultiSelect' items={[{ id: 1, text: '1' }]}/>
+			<AutoComplete {...props} data-testid='AutoComplete' items={['1']} defaultValue='1'/>
 			<TextArea {...props} data-testid='TextArea' defaultValue='1'/>
 		</>
 	);
@@ -86,4 +103,28 @@ test.each(cases)('поля $state в теме $theme выглядят одина
 	const [{ height, ...expected }] = views as [ReturnType<typeof readView>];
 
 	expect(views).toEqual(family.map((name) => ({ ...expected, height: name === 'TextArea' ? null : height })));
+});
+
+test.each(themeNames)('кнопка внутри рамки скруглена по её внутреннему краю, тема %s', async (theme) => {
+	applyTheme(theme);
+	await render(
+		<>
+			{renderFamily(States.Normal)}
+			<DropDownList aria-label='Город' items={[{ id: 1, text: '1' }]}/>
+		</>
+	);
+
+	const buttons = [
+		page.getByRole('button', { name: 'Показать список' }),
+		page.getByRole('button', { name: 'Показать пароль' }),
+		page.getByRole('button', { name: /Выбрать страну/ })
+	].map((button) => ({ button: button.element(), frame: button.element().parentElement }));
+	const picker = page.getByRole('combobox', { name: 'Город' }).element();
+
+	for (const { button, frame } of [...buttons, { button: picker.lastElementChild, frame: picker.parentElement }]) {
+		const { borderStartEndRadius, borderWidth } = getComputedStyle(frame as Element);
+
+		expect(parseFloat(getComputedStyle(button as Element).borderStartEndRadius))
+			.toBe(parseFloat(borderStartEndRadius) - parseFloat(borderWidth));
+	}
 });
