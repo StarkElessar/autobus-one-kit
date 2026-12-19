@@ -87,7 +87,7 @@ UI-кит на React 19: исходники без сборки, темы на C
 <Field.Mode editing={isEditing}>
     <Field.Root>
         <Field.Label>Цена</Field.Label>
-        <Field.Value>{formatNumber(price, { decimals: 2 })}</Field.Value>
+        <Field.Value>{price === null ? 'Нет' : formatNumber(price, { decimals: 2 })}</Field.Value>
         <Field.Control><NumericInput decimals={2} value={price} onValueChange={setPrice}/></Field.Control>
     </Field.Root>
 </Field.Mode>

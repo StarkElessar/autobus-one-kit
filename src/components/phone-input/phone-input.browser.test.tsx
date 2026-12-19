@@ -106,6 +106,12 @@ test('PH-2: значение в любой записи показано, соб
 	expect(onValueChange).not.toHaveBeenCalled();
 });
 
+test('PH-2: номер с добавочным показан как был, даже если длина подошла бы стране', async () => {
+	await render(<Page value='+4930123456 доб. 12'/>);
+
+	expect(input().value).toBe('+4930123456 доб. 12');
+});
+
 test('PH-2: null это пустое поле', async () => {
 	await render(<Page value={null}/>);
 
@@ -189,7 +195,83 @@ test('PH-5: слово с экранной клавиатуры отбирает
 	await cdp().send('Input.insertText', { text: '8912а' });
 
 	await expect.poll(() => input().value).toBe('8 (912)');
-	expect(onValueChange).toHaveBeenLastCalledWith('+7912');
+	expect(onValueChange.mock.calls).toEqual([['+7912']]);
+});
+
+test('PH-5: пока слово не закончено, номер не меняется', async () => {
+	const onValueChange = vi.fn();
+
+	await render(<Page value='+79123456789' onValueChange={onValueChange}/>);
+	input().focus();
+	input().select();
+	await cdp().send('Input.imeSetComposition', { text: 'n', selectionStart: 1, selectionEnd: 1 });
+	expect(input().value).toBe('n');
+	expect(onValueChange).not.toHaveBeenCalled();
+
+	await cdp().send('Input.imeSetComposition', { text: '912', selectionStart: 3, selectionEnd: 3 });
+	await cdp().send('Input.insertText', { text: '912' });
+	await expect.poll(() => onValueChange.mock.calls).toEqual([['+7912']]);
+	expect(input().value).toBe('912');
+});
+
+test('PH-16: страница сменила номер посреди слова: слово отброшено', async () => {
+	const onValueChange = vi.fn();
+	const field = (value: string) => (
+		<PhoneInputBase data-testid='input' rulesStore={loadedRules} value={value} onValueChange={onValueChange}/>
+	);
+	const screen = await render(field('+79123456789'));
+
+	input().focus();
+	input().select();
+	await cdp().send('Input.imeSetComposition', { text: '8', selectionStart: 1, selectionEnd: 1 });
+	await screen.rerender(field('+79031234567'));
+	expect(input().value).toBe('+7 903 123-45-67');
+
+	await userEvent.keyboard('{Tab}');
+	expect(input().value).toBe('+7 903 123-45-67');
+	expect(onValueChange).not.toHaveBeenCalled();
+});
+
+test('PH-6: отмена возвращает и номер с добавочным', async () => {
+	const onValueChange = vi.fn();
+	const value = '+79123456789 доб. 12';
+
+	await render(<Page value={value} onValueChange={onValueChange}/>);
+	input().focus();
+	input().select();
+	await userEvent.keyboard('8');
+	await userEvent.keyboard('9');
+	await userEvent.keyboard('{ControlOrMeta>}zz{/ControlOrMeta}');
+
+	expect(input().value).toBe(value);
+	expect(onValueChange).toHaveBeenLastCalledWith(value);
+});
+
+test('PH-18: слово с экранной клавиатуры уходит и до загрузки правил', async () => {
+	const onValueChange = vi.fn();
+
+	await render(<Page rulesStore={lateRules().store} onValueChange={onValueChange}/>);
+	input().focus();
+	await cdp().send('Input.imeSetComposition', { text: '891', selectionStart: 3, selectionEnd: 3 });
+	await cdp().send('Input.insertText', { text: '891' });
+
+	await expect.poll(() => onValueChange.mock.calls).toEqual([['891']]);
+});
+
+test.each([
+	['Chrome', () => new Event('input', { bubbles: true })],
+	['Firefox', () => new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' })]
+])('PH-5: из автозаполнения берётся первый номер, %s', async (_, createEvent) => {
+	const onValueChange = vi.fn();
+
+	await render(<Page onValueChange={onValueChange}/>);
+	input().focus();
+	// мимо React: так значение ставит браузер
+	Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input(), '+79123456789 доб. 12');
+	input().dispatchEvent(createEvent());
+
+	await expect.poll(() => input().value).toBe('+7 912 345-67-89');
+	expect(onValueChange.mock.calls).toEqual([['+79123456789']]);
 });
 
 test('PH-6: курсор остаётся у своей цифры', async () => {
@@ -542,6 +624,40 @@ test('PH-16: другое значение заменяет набранное',
 	expect(input().value).toBe('+375 29 123 45 67');
 });
 
+test.each(['disabled', 'readOnly'])('PH-17: %s закрывает список, и сам он больше не открывается', async (lock) => {
+	const screen = await render(<Page/>);
+
+	await flagButton().click();
+	await screen.rerender(<Page {...{ [lock]: true }}/>);
+	expect(search().query()).toBeNull();
+
+	await screen.rerender(<Page/>);
+	expect(search().query()).toBeNull();
+});
+
+test('PH-17: fieldset закрывает список', async () => {
+	const onValueChange = vi.fn();
+	const form = (disabled: boolean) => (
+		<fieldset disabled={disabled}><Page value='+79123456789' onValueChange={onValueChange}/></fieldset>
+	);
+	const screen = await render(form(false));
+
+	await flagButton().click();
+	// страница могла и не перерисовать поле
+	(document.querySelector('fieldset') as HTMLFieldSetElement).disabled = true;
+	await expect.poll(() => search().query()).toBeNull();
+	expect(onValueChange).not.toHaveBeenCalled();
+
+	(document.querySelector('fieldset') as HTMLFieldSetElement).disabled = false;
+	await flagButton().click();
+	expect(search().query()).not.toBeNull();
+	await screen.rerender(form(true));
+	await expect.poll(() => search().query()).toBeNull();
+
+	await screen.rerender(form(false));
+	expect(search().query()).toBeNull();
+});
+
 test('PH-17: недоступны и номер, и кнопка', async () => {
 	await render(<Page value='+79123456789' disabled/>);
 
@@ -591,6 +707,40 @@ test('PH-18: если из поля уже ушли, после загрузки
 
 	await expect.poll(() => input().value).toBe('+7 912 345-67-89');
 	expect(onValueChange).toHaveBeenLastCalledWith('+79123456789');
+});
+
+test('PH-18: форму отправили раньше, чем загрузились правила: номер верный', async () => {
+	const onSave = vi.fn();
+	const { attempts, store } = lateRules();
+
+	function Form() {
+		const [phone, setPhone] = useState('');
+
+		return (
+			<form
+				onSubmit={(event) => {
+					event.preventDefault();
+					// страница ждёт тот же файл
+					void new Promise<PhoneRules>((resolve) => {
+						store.subscribe(() => {
+							resolve(store.get() as PhoneRules);
+						});
+					}).then(({ parsePhone }) => {
+						onSave(parsePhone(phone)?.number);
+					});
+				}}
+			>
+				<PhoneInputBase data-testid='input' rulesStore={store} value={phone} onValueChange={setPhone}/>
+			</form>
+		);
+	}
+
+	await render(<Form/>);
+	await type('89123456789{Enter}');
+	expect(onSave).not.toHaveBeenCalled();
+
+	attempts[0]?.resolve(rules);
+	await expect.poll(() => onSave.mock.calls).toEqual([['+79123456789']]);
 });
 
 test('PH-18: файл не загрузился, поле работает, фокус пробует снова', async () => {

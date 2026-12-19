@@ -1,5 +1,5 @@
 import type { Mask } from '#internal/use-mask';
-import { cleanPhone, extractPhone } from '#phone/text';
+import { cleanPhone, extractPhone, hasExtraDigits } from '#phone/text';
 
 /** Место в `text` сразу после символа номера с таким счётом. Пробелы и скобки не считаются. */
 const findCaret = (text: string, count: number) => {
@@ -38,6 +38,13 @@ export function createPhoneMask(initialFormat: Format): { mask: Mask; setFormat:
 					return { elementState: { value, selection: isWhole ? [0, value.length] : [from, to] }, data: picked };
 				}
 
+				// автозаполнение ставит весь текст сразу, мимо вставки. Текст, который маска не меняет, вернула отмена
+				if (actionType === 'validation' && hasExtraDigits(value) && format(value) !== value) {
+					const number = extractPhone(value);
+
+					return { elementState: { value: number, selection: [number.length, number.length] }, data };
+				}
+
 				let start = from;
 				let end = to;
 
@@ -56,6 +63,11 @@ export function createPhoneMask(initialFormat: Format): { mask: Mask; setFormat:
 		postprocessors: [
 			({ value, selection: [from, to] }) => {
 				const text = format(value);
+
+				if (text === value) {
+					return { value, selection: [from, to] };
+				}
+
 				const total = cleanPhone(value).length;
 
 				const move = (caret: number) => {

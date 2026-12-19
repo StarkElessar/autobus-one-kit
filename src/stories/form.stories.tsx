@@ -111,7 +111,7 @@ function TourForm({ initialTour, initialEditing, onSave }: TourFormProps) {
 		const parsed = tour.phone ? parsePhone(tour.phone) : undefined;
 
 		if (parsed === null) {
-			setErrors({ phone: 'Некорректно введён номер телефона' });
+			setErrors((current) => ({ ...current, phone: 'Некорректно введён номер телефона' }));
 			return;
 		}
 

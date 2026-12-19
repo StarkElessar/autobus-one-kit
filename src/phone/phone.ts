@@ -7,7 +7,7 @@ import {
 	parsePhoneNumberFromString
 } from 'libphonenumber-js/min';
 
-import { cleanPhone } from './phone-text';
+import { cleanPhone, hasExtraDigits } from './phone-text';
 
 /** Код страны из двух букв: `ru`, `ae`. */
 export type PhoneCountry = Lowercase<CountryCode>;
@@ -16,12 +16,25 @@ export interface PhoneReading {
 	/** `+79123456789`. Пустая строка, если цифр нет. */
 	number: string;
 	country: PhoneCountry;
-	/** Подходит ли длина стране. */
+	/** Подходит ли длина стране. Вместе с добавочным не подходит никогда. */
 	possible: boolean;
 }
 
 const toLibrary = (country: PhoneCountry) => country.toUpperCase() as CountryCode;
 const fromLibrary = (country: CountryCode) => country.toLowerCase() as PhoneCountry;
+
+/** Набирает номер в стране: как он выглядит и что значит. */
+const typeNumber = (typed: string, country: PhoneCountry) => {
+	const typing = new AsYouType(toLibrary(country));
+
+	try {
+		return { text: typing.input(typed), number: typing.getNumberValue() ?? '' };
+	}
+	catch {
+		// на нескольких коротких номерах библиотека падает, например на «09» в Кабо-Верде
+		return { text: typed, number: typed.startsWith('+') ? typed : callingCode(country) + typed };
+	}
+};
 
 const isPossible = (number: string) => {
 	const parsed = parsePhoneNumberFromString(number);
@@ -60,18 +73,14 @@ export function readPhone(text: string, selected: PhoneCountry): PhoneReading {
 	const read = (number: string): PhoneReading => ({
 		number,
 		country: getCountry(number, selected),
-		possible: isPossible(number)
+		possible: !hasExtraDigits(text) && isPossible(number)
 	});
 
 	if (typed.startsWith('+')) {
 		return read(typed);
 	}
 
-	const typing = new AsYouType(toLibrary(selected));
-
-	typing.input(typed);
-
-	const national = read(typing.getNumberValue() ?? '');
+	const national = read(typeNumber(typed, selected).number);
 	// код страны набрали без плюса
 	const international = read(`+${typed}`);
 
@@ -104,7 +113,7 @@ export function formatPhone(value: string): string {
 
 /** Текст по ходу набора, в той записи, в какой его набирают. */
 export function formatTyping(text: string, country: PhoneCountry): string {
-	return withDashes(new AsYouType(toLibrary(country)).input(cleanPhone(text)));
+	return withDashes(typeNumber(cleanPhone(text), country).text);
 }
 
 /** `+375` */

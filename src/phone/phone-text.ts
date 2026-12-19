@@ -11,3 +11,8 @@ export function cleanPhone(text: string): string {
 export function extractPhone(text: string): string {
 	return cleanPhone(/(?:\+[\s(]*)?\d[\d\s().\u2010-\u2014-]*/.exec(text)?.[0] ?? '');
 }
+
+/** Есть ли в тексте цифры кроме первого номера: добавочный или второй номер. */
+export function hasExtraDigits(text: string): boolean {
+	return /\d/.test(text) && cleanPhone(text) !== extractPhone(text);
+}

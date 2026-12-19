@@ -237,6 +237,24 @@ test('FD-5: клик по подписи поля ведёт к выбранно
 	expect(document.activeElement).toBe(button('Вт'));
 });
 
+test('FD-5: недоступная выбранная кнопка пропускается, следующая выбранная нет', async () => {
+	await render(
+		<Field.Root>
+			<Field.Label>Вид</Field.Label>
+			<Field.Control>
+				<ButtonGroup.Root multiple defaultValue={[2, 3]}>
+					<ButtonGroup.Item value={1}>Пн</ButtonGroup.Item>
+					<ButtonGroup.Item value={2} disabled>Вт</ButtonGroup.Item>
+					<ButtonGroup.Item value={3}>Ср</ButtonGroup.Item>
+				</ButtonGroup.Root>
+			</Field.Control>
+		</Field.Root>
+	);
+	await page.getByText('Вид').click();
+
+	expect(document.activeElement).toBe(button('Ср'));
+});
+
 test('внутри формы кнопки её не отправляют', async () => {
 	const onSubmit = vi.fn((event: SubmitEvent) => {
 		event.preventDefault();

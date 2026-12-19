@@ -10,7 +10,7 @@ import { InputBase, Popup, PopupCloseReason } from '#internal';
 import { useLocale, useTranslate } from '#internal/kit-context';
 import { useTextValue } from '#internal/use-controllable-value';
 import type { PhoneCountry } from '#phone';
-import { cleanPhone } from '#phone/text';
+import { cleanPhone, hasExtraDigits } from '#phone/text';
 
 import { CountryList } from './country-list';
 import { createPhoneMask } from './phone-mask';
@@ -63,6 +63,7 @@ export function PhoneInputBase({
 	const [lastDraft, setDraft] = useState<Draft | null>(null);
 	const [lastCountry, setLastCountry] = useState<PhoneCountry | null>(null);
 	const [isOpen, setIsOpen] = useState(false);
+	const [lastOriginal, setLastOriginal] = useState<string | null>(null);
 
 	/** Номер, который наберут сейчас, относится к этой стране. */
 	const selected = lastCountry ?? defaultCountry;
@@ -78,7 +79,18 @@ export function PhoneInputBase({
 	const shown = rules && (known.possible || known.number === phone) ? rules.formatTyping(known.number, country) : phone;
 	const text = draft ? draft.text : shown;
 
+	/** Номер с добавочным от страницы. Набрать его нельзя, но отмена возвращает его целиком. */
+	const original = hasExtraDigits(phone) ? phone : lastOriginal;
+
 	const edit = (next: string, from: PhoneCountry) => {
+		setLastOriginal(original);
+
+		if (next === original) {
+			setDraft(null);
+			setPhone(original);
+			return;
+		}
+
 		const { number, country: nextCountry } = read(next, from);
 		const isSame = number === (draft ?? known).number;
 
@@ -118,8 +130,10 @@ export function PhoneInputBase({
 	const [{ mask, setFormat }] = useState(() => createPhoneMask(keepPhoneSymbols));
 
 	useLayoutEffect(() => {
-		setFormat(rules ? (typed) => rules.formatTyping(typed, country) : keepPhoneSymbols);
-	}, [setFormat, rules, country]);
+		const format = rules ? (typed: string) => rules.formatTyping(typed, country) : keepPhoneSymbols;
+
+		setFormat((typed) => typed === original ? typed : format(typed));
+	}, [setFormat, rules, country, original]);
 
 	const countryName = useMemo(
 		() => new Intl.DisplayNames([locale], { type: 'region' }).of(country.toUpperCase()) ?? country,
@@ -127,6 +141,26 @@ export function PhoneInputBase({
 	);
 	const buttonLabel = `${translate('selectCountry')}: ${countryName}`;
 	const isLocked = disabled || readOnly;
+
+	// Иначе список открылся бы сам, когда поле снова станет доступно.
+	// Следим за атрибутом: fieldset блокирует поле и без его перерисовки
+	useEffect(() => {
+		if (!isOpen) {
+			return;
+		}
+
+		const observer = new MutationObserver(() => {
+			if (buttonRef.current?.matches(':disabled')) {
+				setIsOpen(false);
+			}
+		});
+
+		observer.observe(document, { subtree: true, attributeFilter: ['disabled'] });
+
+		return () => {
+			observer.disconnect();
+		};
+	}, [isOpen]);
 
 	const example = country === 'ru' ? '+7 912 345-67-89' : rules?.callingCode(country) ?? '';
 
@@ -139,6 +173,7 @@ export function PhoneInputBase({
 			readOnly={readOnly}
 			placeholder={placeholder ?? example}
 			mask={mask}
+			holdComposition
 			text={text}
 			onTextChange={(next) => {
 				edit(next, country);
@@ -177,7 +212,7 @@ export function PhoneInputBase({
 						<span className={flags.flag} data-country={country}/>
 						<Icon icon={caretAltDownIcon}/>
 					</button>
-					{isOpen && !isLocked && rules && (
+					{isOpen && rules && (
 						<Popup
 							anchorRef={buttonRef}
 							className={styles.popup}

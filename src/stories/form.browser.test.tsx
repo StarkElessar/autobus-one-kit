@@ -128,6 +128,19 @@ test('число и телефон, которые набрали и сразу 
 	await expect.poll(() => onSave.mock.lastCall).toMatchObject([{ phone: '+79031234567', price: 2500 }]);
 });
 
+test('ошибка телефона не стирает остальные', async () => {
+	await render(<Empty/>);
+	await save();
+	await expect.poll(shownMessages).toEqual(messages);
+
+	await field(/Телефон/).click();
+	await userEvent.keyboard('912');
+	await save();
+
+	await expect.element(page.getByText('Некорректно введён номер телефона')).toBeVisible();
+	expect(shownMessages()).toEqual(messages.filter((message) => message !== 'Введите телефон'));
+});
+
 test('недописанный телефон страница не отправляет', async () => {
 	const onSave = vi.fn();
 

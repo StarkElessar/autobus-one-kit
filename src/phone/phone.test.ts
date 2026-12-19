@@ -52,6 +52,22 @@ test('parsePhone принимает любую запись', () => {
 });
 
 test.each([
+	['09', 'cv', '+23809'],
+	['05', 'ws', '+68505']
+] as const)('%s в стране %s: библиотека на нём падает, номер остаётся как набран', (text, country, number) => {
+	expect(formatTyping(text, country)).toBe(text);
+	expect(readPhone(text, country)).toEqual({ number, country, possible: false });
+});
+
+test('добавочный не приклеивается к номеру, даже если длина подошла бы стране', () => {
+	const value = '+4930123456 доб. 12';
+
+	expect(parsePhone('+4930123456')).toEqual({ number: '+4930123456', country: 'de' });
+	expect(parsePhone(value)).toBeNull();
+	expect(formatPhone(value)).toBe(value);
+});
+
+test.each([
 	['тел. 89123456789 доб. 12', '89123456789'],
 	['+7 (912) 345-67-89', '+79123456789'],
 	['+ 7 912 345‑67‑89', '+79123456789'],

@@ -47,6 +47,7 @@ export function MaskedInput({
 			{...rest}
 			type='text'
 			mask={activeMask}
+			holdComposition
 			text={text}
 			onTextChange={setText}
 			onCompositionStart={(event) => {
