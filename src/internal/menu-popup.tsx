@@ -1,10 +1,11 @@
 import styles from './menu-popup.module.scss';
 
 import cn from 'classnames';
-import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { MenuContext, type OpenedSub } from './menu-context';
-import { Popup, type PopupCloseReason } from './popup';
+import { MenuContext, MenuFocus, type OpenedSub } from './menu-context';
+import { getItems, getMenu, isPassive } from './menu-items';
+import { Popup, PopupCloseReason } from './popup';
 import type { PopoverAnchor } from './use-popover';
 
 /** Функция вызывается, пока меню открыто: пункты могут зависеть от того, по чему кликнули. */
@@ -22,19 +23,12 @@ interface MenuPopupProps {
 	'aria-labelledby'?: string | undefined;
 }
 
-const menuSelector = '[role="menu"]';
-
-/** Пункты самого меню, без вложенных. */
-const getItems = (menu: Element) => [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-	.filter((item) => item.closest(menuSelector) === menu);
-
 /** Открыто одно меню: пауза даёт дойти до него по диагонали, через соседние пункты. */
 const switchDelay = 300;
 const openDelay = 100;
 
 interface MenuListProps {
-	/** Куда поставить фокус, когда меню открылось. */
-	focus: 'first' | 'menu' | 'none';
+	focus: MenuFocus;
 	items: MenuItems;
 	/** Фокус перешёл в меню из этого элемента. */
 	onFocus?: ((previous: Element | null) => void) | undefined;
@@ -63,13 +57,21 @@ function MenuList({
 	/** Чьё меню должно быть открыто, когда пройдёт пауза. */
 	const wantedRef = useRef<string | null>(null);
 	const timerRef = useRef(0);
+	const hadFocusRef = useRef(false);
+	const moveBar = useContext(MenuContext)?.moveBar;
 
 	useEffect(() => {
 		const menu = ref.current;
 
-		if (menu && focus !== 'none' && !menu.contains(document.activeElement)) {
+		if (menu && focus !== MenuFocus.None && !menu.contains(document.activeElement)) {
+			const items = getItems(menu);
+
 			onFocus?.(document.activeElement);
-			(focus === 'first' && getItems(menu)[0] || menu).focus({ preventScroll: true });
+			({
+				[MenuFocus.First]: items[0],
+				[MenuFocus.Last]: items[items.length - 1],
+				[MenuFocus.Menu]: menu
+			}[focus] ?? menu).focus({ preventScroll: focus !== MenuFocus.Last });
 		}
 	}, [focus, onFocus]);
 
@@ -82,9 +84,9 @@ function MenuList({
 
 		// выделенный пункт исчез вместе с фокусом, а стрелки слушает меню
 		const observer = new MutationObserver((records) => {
-			const isOwn = records.some(({ target }) => (target as Element).closest(menuSelector) === menu);
+			const isOwn = records.some(({ target }) => getMenu(target as Element) === menu);
 
-			if (isOwn && document.activeElement === document.body) {
+			if (isOwn && hadFocusRef.current && document.activeElement === document.body) {
 				menu.focus({ preventScroll: true });
 			}
 		});
@@ -97,10 +99,10 @@ function MenuList({
 		};
 	}, []);
 
-	const change = (id: string | null, focusFirst = false) => {
+	const change = (id: string | null, subFocus: MenuFocus = MenuFocus.None) => {
 		window.clearTimeout(timerRef.current);
 		wantedRef.current = id;
-		setSub((previous) => id === null ? null : { id, focusFirst, key: (previous?.key ?? 0) + 1 });
+		setSub((previous) => id === null ? null : { id, focus: subFocus, key: (previous?.key ?? 0) + 1 });
 	};
 
 	const hover = (id: string | null) => {
@@ -123,13 +125,23 @@ function MenuList({
 		const target = event.target as HTMLElement;
 
 		// нажатие пришло из вложенного меню, там его уже обработали
-		if (target.closest(menuSelector) !== menu || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+		if (getMenu(target) !== menu || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
 			return;
 		}
 
 		if (event.key === 'ArrowLeft' && onBack) {
 			event.preventDefault();
 			onBack();
+
+			return;
+		}
+
+		const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key] as 1 | -1 | undefined;
+
+		// стрелку вправо на пункте с вложенным меню уже обработал он сам
+		if (step && moveBar && !event.defaultPrevented) {
+			event.preventDefault();
+			moveBar(step);
 
 			return;
 		}
@@ -158,6 +170,9 @@ function MenuList({
 			tabIndex={-1}
 			className={styles.menu}
 			onKeyDown={moveFocus}
+			onFocus={() => {
+				hadFocusRef.current = true;
+			}}
 			onPointerMove={onHover}
 			// правая кнопка по меню не открывает ещё и меню браузера
 			onContextMenu={(event) => {
@@ -172,7 +187,16 @@ function MenuList({
 					closeSub: () => {
 						change(null);
 					},
-					hover
+					leaveSub: (item) => {
+						// меню открыли наведением: фокус на странице, там ему и оставаться
+						if (item && !isPassive(item)) {
+							item.focus({ preventScroll: true });
+						}
+
+						change(null);
+					},
+					hover,
+					moveBar
 				}}
 			>
 				{typeof items === 'function' ? items() : items}
@@ -181,28 +205,29 @@ function MenuList({
 	);
 }
 
-interface SubMenuPopupProps extends Omit<MenuListProps, 'focus' | 'onFocus'> {
+interface SubMenuPopupProps extends Omit<MenuListProps, 'onFocus'> {
 	anchor: PopoverAnchor;
-	focusFirst: boolean;
+	/** Меню под пунктом полосы, а не сбоку от пункта списка. */
+	isUnderBar: boolean;
 	onClose: (reason: PopupCloseReason) => void;
 }
 
-/** Вложенное меню справа от своего пункта. Лежит внутри родительского, поэтому клик в нём родителя не закрывает. */
+/** Вложенное меню у своего пункта. Лежит внутри родительского, поэтому клик в нём родителя не закрывает. */
 export function SubMenuPopup({
 	anchor,
-	focusFirst,
+	isUnderBar,
 	onClose,
 	...rest
 }: SubMenuPopupProps) {
 	return (
 		<Popup
 			anchor={anchor}
-			placement='right-start'
+			placement={isUnderBar ? 'bottom-start' : 'right-start'}
 			look='menu'
-			className={styles.popup}
+			className={cn(styles.popup, isUnderBar && styles.underBar)}
 			onClose={onClose}
 		>
-			<MenuList {...rest} focus={focusFirst ? 'first' : 'none'}/>
+			<MenuList {...rest}/>
 		</Popup>
 	);
 }
@@ -257,11 +282,18 @@ export function MenuPopup({
 			anchor={anchor}
 			look='menu'
 			className={cn(styles.popup, styles.root)}
-			onClose={close}
+			onClose={(reason) => {
+				if (reason === PopupCloseReason.Hidden) {
+					onClose();
+				}
+				else {
+					close();
+				}
+			}}
 		>
 			<MenuList
 				{...rest}
-				focus={focusFirst ? 'first' : 'menu'}
+				focus={focusFirst ? MenuFocus.First : MenuFocus.Menu}
 				onFocus={onFocus}
 				close={close}
 			/>

@@ -10,7 +10,7 @@
 
     box-sizing: border-box;
     inline-size: max-content;
-    max-inline-size: min(calc(var(--autobus-space) * 120), 100vi);
+    max-inline-size: min(calc(var(--autobus-space) * 120), 100%);
     margin: 0;
     padding-block: var(--autobus-space);
     padding-inline: calc(var(--autobus-space) * 2);

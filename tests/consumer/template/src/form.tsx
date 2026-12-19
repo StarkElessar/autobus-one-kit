@@ -5,15 +5,18 @@ import { Checkbox } from '@stark/autobus-one-kit/checkbox';
 import { ContextMenu } from '@stark/autobus-one-kit/context-menu';
 import { showConfirm } from '@stark/autobus-one-kit/dialog';
 import { DropDownButton } from '@stark/autobus-one-kit/drop-down-button';
+import { ExpansionPanel } from '@stark/autobus-one-kit/expansion-panel';
 import { Field } from '@stark/autobus-one-kit/field';
 import { Input } from '@stark/autobus-one-kit/input';
 import { KitProvider } from '@stark/autobus-one-kit/kit-provider';
+import { MainMenu } from '@stark/autobus-one-kit/main-menu';
 import { MaskedInput } from '@stark/autobus-one-kit/masked-input';
 import { Menu } from '@stark/autobus-one-kit/menu';
 import { formatNumber, NumericInput } from '@stark/autobus-one-kit/numeric-input';
 import { PasswordInput } from '@stark/autobus-one-kit/password-input';
 import { type PhoneCountry, PhoneInput } from '@stark/autobus-one-kit/phone-input';
 import { RadioGroup } from '@stark/autobus-one-kit/radio-group';
+import { Tabs } from '@stark/autobus-one-kit/tabs';
 import { TextArea } from '@stark/autobus-one-kit/text-area';
 import { showToast } from '@stark/autobus-one-kit/toast';
 import { Tooltip } from '@stark/autobus-one-kit/tooltip';
@@ -50,6 +53,19 @@ export default function Form() {
 
 	return (
 		<KitProvider labelTag='label' numberFormat={{ group: ' ', decimal: ',' }}>
+			<MainMenu aria-label='Главное меню'>
+				<Menu.Item href='/' current>Главная</Menu.Item>
+				<Menu.Sub label='CRM'><Menu.Item>Клиенты</Menu.Item></Menu.Sub>
+			</MainMenu>
+			<Tabs.Root defaultValue='first'>
+				<Tabs.List>
+					<Tabs.Tab value='first'>Первая</Tabs.Tab>
+					<Tabs.Tab value='second'>Вторая</Tabs.Tab>
+				</Tabs.List>
+				<Tabs.Panel value='second' keepMounted>
+					<ExpansionPanel title='Блок' defaultOpen>Внутри блока</ExpansionPanel>
+				</Tabs.Panel>
+			</Tabs.Root>
 			<form
 				onSubmit={(event) => {
 					event.preventDefault();

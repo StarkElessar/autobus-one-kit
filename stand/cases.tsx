@@ -1,10 +1,13 @@
 import { Button, ButtonVariant } from '#components/button';
 import { ButtonGroup } from '#components/button-group';
 import { Checkbox } from '#components/checkbox';
+import { ExpansionPanel } from '#components/expansion-panel';
 import { Input } from '#components/input';
+import { MainMenu } from '#components/main-menu';
 import { Menu } from '#components/menu';
 import { NumericInput } from '#components/numeric-input';
 import { RadioGroup } from '#components/radio-group';
+import { Tabs } from '#components/tabs';
 import { TextArea } from '#components/text-area';
 import { saveIcon } from '#icons';
 import { MenuContext } from '#internal/menu-context';
@@ -101,12 +104,77 @@ const noop = () => undefined;
 
 /** Пункт без меню: оно открылось бы поверх остальных случаев. */
 const renderMenuItem = (disabled = false) => (
-	<MenuContext value={{ close: noop, sub: null, openSub: noop, closeSub: noop, hover: noop }}>
+	<MenuContext value={{ close: noop, sub: null, openSub: noop, closeSub: noop, leaveSub: noop, hover: noop }}>
 		<div role='menu' tabIndex={-1} className='menu'>
 			<Menu.Item disabled={disabled}>Открыть</Menu.Item>
 		</div>
 	</MenuContext>
 );
+
+const tabsHtml = [
+	'<div class="k-tabstrip k-tabstrip-top" style="width: 400px">',
+	'<div class="k-tabstrip-items-wrapper k-hstack"><ul class="k-tabstrip-items k-tabstrip-items-start k-reset">',
+	'<li class="k-tabstrip-item k-item k-active" tabindex="-1"><span class="k-link">Звонки</span></li>',
+	'<li class="k-tabstrip-item k-item" tabindex="-1"><span class="k-link">Встречи</span></li>',
+	'<li class="k-tabstrip-item k-item k-disabled" tabindex="-1"><span class="k-link">Сайт</span></li>',
+	'</ul></div><div class="k-tabstrip-content k-content k-active" tabindex="-1" style="display: block">Текст</div></div>'
+].join('');
+
+const renderTabs = () => (
+	<Tabs.Root defaultValue={1} style={{ inlineSize: 400 }}>
+		<Tabs.List>
+			<Tabs.Tab value={1}>Звонки</Tabs.Tab>
+			<Tabs.Tab value={2}>Встречи</Tabs.Tab>
+			<Tabs.Tab value={3} disabled>Сайт</Tabs.Tab>
+		</Tabs.List>
+		<Tabs.Panel value={1}>Текст</Tabs.Panel>
+	</Tabs.Root>
+);
+
+const tabAccepted = {
+	paddingInline: { kit: '10.5px', reason: 'У Kendo отступ поделён между вкладкой и ссылкой в ней: 4.5px и 6px' },
+	borderRadius: { kit: '4px 4px 0px 0px', reason: 'Один радиус на весь кит' }
+};
+
+const barHtml = [
+	'<ul class="k-menu k-header k-menu-horizontal" style="width: 400px">',
+	'<li class="k-item k-menu-item k-selected" tabindex="-1"><span class="k-link k-menu-link">Главная</span></li>',
+	'<li class="k-item k-menu-item" tabindex="-1"><span class="k-link k-menu-link">Клиенты</span></li>',
+	'</ul>'
+].join('');
+
+const inLink = 'У Kendo отступ и линия справа стоят на ссылке внутри пункта';
+const barAccepted = (color: string) => ({
+	paddingInline: { kit: '10px', reason: inLink },
+	gap: { kit: '6px', reason: 'Внутри один элемент, промежуток не виден' },
+	borderStyle: { kit: 'none solid none none', reason: inLink },
+	borderWidth: { kit: '0px 1px 0px 0px', reason: inLink },
+	borderColor: { kit: `${color} 163,208,228,255 ${color} ${color}`, reason: inLink }
+});
+
+const renderBar = () => (
+	<div style={{ inlineSize: 400 }}>
+		<MainMenu>
+			<Menu.Item current>Главная</Menu.Item>
+			<Menu.Item>Клиенты</Menu.Item>
+		</MainMenu>
+	</div>
+);
+
+const sectionHtml = (isOpen: boolean) => [
+	'<ul class="k-panelbar" style="width: 400px">',
+	`<li class="k-panelbar-header k-item ${isOpen ? 'k-expanded' : ''}"><span class="k-link" tabindex="-1">`,
+	'<span class="k-panelbar-item-text">Данные</span>',
+	'<span class="k-panelbar-toggle k-icon k-svg-icon"><svg viewBox="0 0 512 512"></svg></span></span>',
+	isOpen ? '<div class="k-panelbar-content k-content" style="display: block">Текст</div>' : '',
+	'</li></ul>'
+].join('');
+
+const renderSection = (isOpen: boolean) => (
+	<ExpansionPanel title='Данные' defaultOpen={isOpen} style={{ inlineSize: 400 }}>Текст</ExpansionPanel>
+);
+
+const sectionHeader = { reference: '.k-panelbar-header > .k-link', kit: 'button' };
 
 const menuItem = { reference: '.k-link', kit: '[role="menuitem"]' };
 
@@ -318,5 +386,81 @@ export const cases: readonly StandCase[] = [
 		target: groupButton(3),
 		states: [StandState.Normal, StandState.Hover, StandState.Active],
 		accepted: { height }
+	},
+	{
+		name: 'tab-selected',
+		referenceHtml: tabsHtml,
+		render: renderTabs,
+		target: { reference: '.k-tabstrip-item.k-active', kit: '[role="tab"]:nth-child(1)' },
+		states: [StandState.Normal],
+		accepted: tabAccepted
+	},
+	{
+		name: 'tab',
+		referenceHtml: tabsHtml,
+		render: renderTabs,
+		target: { reference: '.k-tabstrip-item:nth-child(2)', kit: '[role="tab"]:nth-child(2)' },
+		states: [StandState.Normal, StandState.Hover],
+		accepted: {
+			...tabAccepted,
+			color: { kit: '0,51,153,255', reason: 'Под мышью меняется рамка, бледнеть тексту незачем' }
+		}
+	},
+	{
+		name: 'tab-disabled',
+		referenceHtml: tabsHtml,
+		render: renderTabs,
+		target: { reference: '.k-tabstrip-item.k-disabled', kit: '[role="tab"]:nth-child(3)' },
+		states: [StandState.Normal],
+		accepted: tabAccepted
+	},
+	{
+		name: 'tab-panel',
+		referenceHtml: tabsHtml,
+		render: renderTabs,
+		target: { reference: '.k-tabstrip-content', kit: '[role="tabpanel"]' },
+		states: [StandState.Normal],
+		accepted: {
+			borderStyle: { kit: 'none solid solid', reason: 'Сверху линия полосы, у Kendo там рамка нулевой толщины' },
+			borderColor: { kit: '0,63,89,255 163,208,228,255 163,208,228,255', reason: 'Сверху рамки нет' },
+			borderRadius: { kit: '0px 0px 4px 4px', reason: 'Один радиус на весь кит' }
+		}
+	},
+	{
+		name: 'section',
+		referenceHtml: sectionHtml(false),
+		render: () => renderSection(false),
+		target: sectionHeader,
+		states: [StandState.Normal, StandState.Hover],
+		accepted: {
+			backgroundColor: { kit: '194,214,255,255', reason: 'Под мышью цвет один, а не разный у выбранной и невыбранной шапки' }
+		}
+	},
+	{
+		name: 'section-open',
+		referenceHtml: sectionHtml(true),
+		render: () => renderSection(true),
+		target: sectionHeader,
+		states: [StandState.Normal],
+		accepted: {}
+	},
+	{
+		name: 'main-menu-item',
+		referenceHtml: barHtml,
+		render: renderBar,
+		target: { reference: '.k-item:nth-child(2)', kit: '[role="menuitem"]:nth-child(2)' },
+		states: [StandState.Normal, StandState.Hover],
+		accepted: {
+			...barAccepted('0,63,89,255'),
+			color: { kit: '0,63,89,255', reason: 'Под мышью меняется фон, бледнеть тексту незачем' }
+		}
+	},
+	{
+		name: 'main-menu-current',
+		referenceHtml: barHtml,
+		render: renderBar,
+		target: { reference: '.k-item:nth-child(1)', kit: '[role="menuitem"]:nth-child(1)' },
+		states: [StandState.Normal],
+		accepted: barAccepted('255,255,255,255')
 	}
 ];

@@ -69,7 +69,7 @@ export function usePopover(
 					pointer && arrow({ element: pointer }),
 					size({
 						apply: ({ availableHeight }) => {
-							popup.style.maxBlockSize = `${String(Math.max(0, availableHeight))}px`;
+							popup.style.maxBlockSize = `min(${String(Math.max(0, availableHeight))}px, var(--popup-max-height, 100dvh))`;
 						}
 					})
 				]

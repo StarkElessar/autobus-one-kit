@@ -7,5 +7,7 @@ export { InputBase, type InputBaseProps } from './input-base';
 export { type MenuItems, MenuPopup, SubMenuPopup } from './menu-popup';
 export { MessageOutlet } from './message-outlet';
 export { OverlayDialog } from './overlay-dialog';
+export { Panel } from './panel';
 export { Popup, PopupCloseReason } from './popup';
+export { ScrollStrip } from './scroll-strip';
 export { ToastOutlet } from './toast-outlet';

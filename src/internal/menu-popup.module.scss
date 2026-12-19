@@ -7,6 +7,13 @@
     min-inline-size: var(--popup-anchor-width);
 }
 
+.under-bar {
+    --popup-max-height: 80dvh;
+
+    /* До первого расчёта места: последний пункт получает фокус раньше, и меню должно прокрутиться */
+    max-block-size: var(--popup-max-height);
+}
+
 .menu {
     outline: none;
 }

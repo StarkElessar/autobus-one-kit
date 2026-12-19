@@ -16,7 +16,7 @@ export const windowEdges = ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'] as const
 
 export type WindowEdge = typeof windowEdges[number];
 
-const minSize: Size = { width: 120, height: 100 };
+const minWidth = 120;
 
 /** Столько от шапки всегда видно. По ширине с запасом: слева от края экрана остаются её кнопки, а за них не взяться. */
 const reachable: Size = { width: 120, height: 48 };
@@ -29,8 +29,17 @@ export const keepReachable = ({ x, y }: Point, { width }: Size, screen: Size): P
 	y: clamp(y, 0, Math.max(0, screen.height - reachable.height))
 });
 
-/** Противоположная сторона остаётся на месте. */
-export const resizeWindow = (start: Rect, edge: WindowEdge, delta: Point, screen: Size): Rect => {
+/**
+ * Противоположная сторона остаётся на месте.
+ * Наименьшую высоту окно сообщает само: она зависит от ширины, в узком кнопки встают в несколько рядов.
+ */
+export const resizeWindow = (
+	start: Rect,
+	edge: WindowEdge,
+	delta: Point,
+	screen: Size,
+	getMinHeight: (width: number) => number
+): Rect => {
 	const right = start.x + start.width;
 	const bottom = start.y + start.height;
 	const isWest = edge.includes('w');
@@ -40,9 +49,10 @@ export const resizeWindow = (start: Rect, edge: WindowEdge, delta: Point, screen
 	// шапка не уходит за верхний край
 	const height = isNorth ? Math.min(start.height - delta.y, bottom) : edge.includes('s') ? start.height + delta.y : start.height;
 
+	const newWidth = clamp(width, minWidth, screen.width);
 	const size = {
-		width: clamp(width, minSize.width, screen.width),
-		height: clamp(height, minSize.height, screen.height)
+		width: newWidth,
+		height: Math.min(Math.max(height, getMinHeight(newWidth)), screen.height)
 	};
 
 	return {
