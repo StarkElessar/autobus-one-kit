@@ -2,9 +2,10 @@ import styles from './popup.module.scss';
 
 import type { Placement } from '@floating-ui/dom';
 import cn from 'classnames';
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { FieldContext } from './field-context';
+import { HiddenContext } from './hidden-context';
 import { openLayer } from './layers';
 import { type PopoverAnchor, usePopover } from './use-popover';
 
@@ -14,7 +15,9 @@ export const PopupCloseReason = {
 	Outside: 'outside',
 	Tab: 'tab',
 	/** Поверх открылось окно или сообщение. */
-	Covered: 'covered'
+	Covered: 'covered',
+	/** Панель лежала на вкладке, с которой ушли. Фокус уже в другом месте. */
+	Hidden: 'hidden'
 } as const;
 
 export type PopupCloseReason = typeof PopupCloseReason[keyof typeof PopupCloseReason];
@@ -52,11 +55,20 @@ export function Popup({
 }: PopupProps) {
 	const popupRef = useRef<HTMLDivElement>(null);
 	const onCloseRef = useRef(onClose);
+	const hiddenCount = useContext(HiddenContext);
+	const [openedAt] = useState(hiddenCount);
+	const isStale = hiddenCount !== openedAt;
 	const { isShown } = usePopover(popupRef, anchor, { placement, fitFrame });
 
 	useLayoutEffect(() => {
 		onCloseRef.current = onClose;
 	});
+
+	useLayoutEffect(() => {
+		if (isStale) {
+			onCloseRef.current(PopupCloseReason.Hidden);
+		}
+	}, [isStale]);
 
 	// слой открывается один раз: новый onClose не должен поднять панель над теми, что открылись после неё
 	useEffect(() => openLayer({
@@ -93,6 +105,11 @@ export function Popup({
 			document.removeEventListener('keydown', handleKeyDown, { capture: true });
 		};
 	}, [anchor]);
+
+	// вместе с содержимым: поиск внутри панели забрал бы фокус раньше, чем она закроется
+	if (isStale) {
+		return null;
+	}
 
 	return (
 		<div

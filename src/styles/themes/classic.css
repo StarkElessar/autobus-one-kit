@@ -41,6 +41,14 @@
     --autobus-color-primary-hover: #3f7ea3;
     --autobus-color-primary-active: #6fbddd;
 
+    /* Невыбранная вкладка цветом ссылки */
+    --autobus-color-tab: #039;
+
+    /* Шапка сворачиваемого блока */
+    --autobus-color-section: #e0ebff;
+    --autobus-color-section-hover: #c2d6ff;
+    --autobus-color-on-section: #001f5c;
+
     /* Уведомления темнее значков ошибки и успеха: на них белый текст */
     --autobus-color-toast-success: #51a351;
     --autobus-color-toast-error: #bd362f;

@@ -1,7 +1,9 @@
 /* Значения, которыми проект перекрыл тему Kendo. Подключается после неё. */
 :root {
     --kendo-color-border: #a3d0e4;
+    --kendo-color-surface: #d9ecf5;
     --kendo-color-base: #d9ecf5;
+    --kendo-color-base-subtle: #d9ecf5;
     --kendo-color-on-base: #003f59;
     --kendo-color-base-hover: #55c5f3;
     --kendo-color-base-subtle-hover: #55c5f3;
@@ -10,12 +12,18 @@
     --kendo-color-primary-hover: #3f7ea3;
     --kendo-color-primary-active: #6fbddd;
     --kendo-color-primary-emphasis: #5890ff;
+    --kendo-color-primary-on-surface: #039;
+    --kendo-color-primary-subtle: #e0ebff;
+    --kendo-color-primary-subtle-hover: #c2d6ff;
+    --kendo-color-primary-on-subtle: #001f5c;
     --kendo-color-on-app-surface: #003f59;
     --kendo-color-surface-alt: #fff;
     --kendo-color-border-alt: #a3d0e4;
     --kendo-border-radius-md: 4px;
     --kendo-font-family: "MS Sans Serif", arial, serif;
     --kendo-font-size: 12px;
+    --kendo-line-height-sm: 1.5;
+    --kendo-line-height-lg: 1.5;
     --kendo-icon-size: 16px;
 }
 
@@ -52,4 +60,46 @@ html {
     &.k-invalid {
         border-color: #dc3545;
     }
+}
+
+.k-tabstrip .k-tabstrip-item {
+    border-color: var(--kendo-color-base-subtle);
+}
+
+.k-panelbar > .k-panelbar-header > .k-link {
+    cursor: pointer;
+    color: var(--kendo-color-primary-on-subtle);
+    background-color: var(--kendo-color-primary-subtle);
+}
+
+/* Главное меню. У остальных меню стенда есть .k-context-menu */
+.k-menu-item.k-selected {
+    font-weight: 400;
+}
+
+.k-menu:not(.k-context-menu) {
+    border: 1px solid var(--kendo-color-border);
+    background-color: var(--kendo-color-surface);
+
+    > .k-item {
+        color: inherit;
+
+        &:hover {
+            background-color: var(--kendo-color-base-subtle-hover);
+        }
+
+        &.k-selected {
+            color: #fff;
+            background-color: var(--kendo-color-primary);
+        }
+    }
+}
+
+.k-menu.k-menu-horizontal:not(.k-context-menu) {
+    padding-block: 0;
+}
+
+.k-menu-horizontal > .k-item > .k-link {
+    padding-inline: 10px;
+    border-inline-end: 1px solid var(--kendo-color-border);
 }

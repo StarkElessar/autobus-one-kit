@@ -120,7 +120,7 @@ const checkBuild = async (): Promise<void> => {
 	expect(count('/icons/calendar-icon') === 0, 'В сборку попала лишняя иконка');
 
 	const formOnly = [
-		'/kit-provider/', '/window/', '/internal/message-outlet', '/internal/toast-outlet',
+		'/kit-provider/', '/window/', '/tabs/', '/expansion-panel/', '/main-menu/', '/internal/message-outlet', '/internal/toast-outlet',
 		'/@maskito/', '/@floating-ui/', '/@tanstack/'
 	];
 
@@ -164,6 +164,12 @@ const checkPage = async (url: string | undefined): Promise<void> => {
 		const flagsUrl = await page.locator('[data-country="ru"]').first()
 			.evaluate((flag) => /url\("(.*?)"\)/.exec(getComputedStyle(flag).backgroundImage)?.[1] ?? '');
 		const flags = await page.request.get(flagsUrl);
+
+		expect(await page.getByRole('menuitem').count() === 2, 'Пункты закрытого меню уже на странице');
+		await page.getByRole('menuitem', { name: 'CRM' }).hover();
+		await page.getByRole('menuitem', { name: 'Клиенты' }).click();
+		await page.getByRole('tab', { name: 'Вторая' }).click();
+		await page.getByText('Внутри блока').waitFor();
 
 		await page.getByText('Правая кнопка').click({ button: 'right' });
 		await page.getByRole('menuitem', { name: 'Править' }).click();

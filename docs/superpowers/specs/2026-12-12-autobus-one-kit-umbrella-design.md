@@ -175,7 +175,7 @@ import { ComboBox } from '@stark/autobus-one-kit/combo-box';
 
 | Что | Правило |
 |---|---|
-| Закрытые попапы, окна, меню, списки | Не смонтированы |
+| Всё, что открывается: попапы, окна, меню, списки DropDownList, ComboBox и MultiSelect, календари, выбор даты и времени | Монтируется при открытии, размонтируется при закрытии **[В]** |
 | Неактивные вкладки, свёрнутые секции | Не смонтированы **[В]** |
 | Свёрнутые группы и ветки | Строк нет |
 | Скрытые колонки грида | Нет ни ячеек, ни шапки, ни итогов **[В]** |
@@ -452,7 +452,7 @@ Storybook публикуется на GitHub Pages **[В]**, чтобы его �
 | 0. Основа | Репозиторий, пакет, токены, тема `classic` и проверочная тема, иконки, Storybook, тесты, CI, стенд сверки, шаблон реестра. Проверка установки в BackOffice |
 | 1. Простые контролы | Button (он же кнопка с одной иконкой), ButtonGroup, Input, PasswordInput, TextArea, NumericInput, MaskedInput, PhoneInput, Checkbox, RadioGroup, Field (подпись, обязательность, ошибка, режим просмотра) |
 | 2. Оверлеи | Панель, Tooltip, Window, сообщения и вопросы, уведомления, ContextMenu, DropDownButton |
-| 3. Навигация | Tabs, Accordion, глобальное Menu |
+| 3. Навигация | Tabs, ExpansionPanel (вместо Accordion), MainMenu |
 | 4. Списки | ListBox (внутренний), DropDownList, ComboBox, MultiSelect, AutoComplete |
 | 5. Даты | Calendar, DatePicker, TimePicker, DateTimePicker, Period, большой календарь выбора дней |
 | **Пилот А [В]** | Существующее React-приложение в BackOffice переходит с KendoReact на кит |

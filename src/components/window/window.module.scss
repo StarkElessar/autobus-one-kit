@@ -9,8 +9,8 @@
     }
 
     &[data-maximized] {
-        inline-size: 100vi;
-        block-size: 100dvb;
+        inline-size: 100%;
+        block-size: 100%;
     }
 
     &[data-dragging] {

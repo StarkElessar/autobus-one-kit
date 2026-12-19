@@ -73,8 +73,18 @@ test('сохранение: второе окно меняет заявку, п�
 });
 
 test('подсказку видно и при переходе клавишей Tab', async () => {
-	await userEvent.tab();
-	await expect.element(buttonOf('Действия').first()).toHaveFocus();
+	const stops = [
+		page.getByRole('menuitem', { name: 'Главная' }),
+		buttonOf('Поиск'),
+		page.getByRole('tab', { name: 'Заявки' }),
+		buttonOf('Действия').first()
+	];
+
+	for (const stop of stops) {
+		await userEvent.tab();
+		await expect.element(stop).toHaveFocus();
+	}
+
 	await expect.element(page.getByRole('tooltip')).toHaveTextContent('Править или удалить');
 });
 
@@ -92,4 +102,33 @@ test('с клавиатуры: меню кнопки, удаление, фоку
 	await expect.poll(() => confirm.query()).toBeNull();
 	await expect.element(page.getByText('Анна', { exact: true })).toBeVisible();
 	await expect.element(trigger).toHaveFocus();
+});
+
+test('главное меню создаёт заявку, удалённая переезжает на другую вкладку, поиск переживает сворачивание', async () => {
+	await page.getByRole('menuitem', { name: 'Новая заявка' }).click();
+	await expect.element(windowOf('Заявка 3')).toBeVisible();
+	await userEvent.keyboard('{Escape}');
+	await expect.element(page.getByText('Новый клиент', { exact: true })).toBeVisible();
+
+	await buttonOf('Поиск').click();
+	await page.getByRole('textbox', { name: 'Клиент' }).fill('анна');
+	await expect.poll(() => page.getByText('Борис', { exact: true }).query()).toBeNull();
+	await buttonOf('Поиск').click();
+	await buttonOf('Поиск').click();
+	await expect.element(page.getByRole('textbox', { name: 'Клиент' })).toHaveValue('анна');
+
+	await page.getByText('Анна', { exact: true }).click({ button: 'right' });
+	await page.getByRole('menuitem', { name: 'Удалить' }).click();
+	await confirm.getByRole('button', { name: 'Удалить' }).click();
+	await page.getByRole('tab', { name: 'Удалённые' }).click();
+	await expect.element(page.getByRole('tabpanel')).toHaveTextContent('Анна');
+});
+
+test('окно поверх страницы закрывает главное меню', async () => {
+	await page.getByRole('menuitem', { name: 'CRM' }).click();
+	await expect.element(page.getByRole('menuitem', { name: 'Клиенты' })).toBeVisible();
+	await page.getByRole('menuitem', { name: 'Новая заявка' }).click();
+
+	await expect.element(windowOf('Заявка 3')).toBeVisible();
+	expect(page.getByRole('menu').query()).toBeNull();
 });

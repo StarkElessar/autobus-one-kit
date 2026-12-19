@@ -8,7 +8,8 @@ import viteConfig from './vite.config.ts';
 const chromium = (name: string) => ({
 	enabled: true,
 	headless: true,
-	provider: playwright(),
+	// полосы прокрутки занимают место, как у людей с мышью: иначе не видно, что окно под них заходит
+	provider: playwright({ launchOptions: { ignoreDefaultArgs: name === 'browser' ? ['--hide-scrollbars'] : [] } }),
 	instances: [{ browser: 'chromium' as const, name }],
 	// с обычным допуском 0.1 снимок не замечает, что цвет стал чуть светлее
 	expect: { toMatchScreenshot: { comparatorOptions: { threshold: 0.01 } } }

@@ -37,7 +37,7 @@
     flex-direction: column;
 
     /* Ширину задаёт поле. В узком названия стран не прочитать, а широкое бывает больше окна */
-    min-inline-size: min(calc(var(--autobus-space) * 60), 100vi);
+    min-inline-size: min(calc(var(--autobus-space) * 60), 100%);
     max-inline-size: 100%;
 }
 

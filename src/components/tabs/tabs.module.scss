@@ -1,0 +1,84 @@
+.root {
+    display: flex;
+    flex-direction: column;
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-on-surface);
+}
+
+.list {
+    flex-shrink: 0;
+
+    /* Линия под вкладками: выбранная лежит поверх и закрывает её */
+    box-shadow: inset 0 -1px 0 var(--autobus-color-border);
+}
+
+.tab {
+    flex-shrink: 0;
+
+    box-sizing: border-box;
+    margin: 0;
+    padding-block: calc(var(--autobus-space) * 2);
+    padding-inline: calc(var(--autobus-space) * 3.5);
+    border: 1px solid var(--autobus-color-base);
+    border-block-end-color: transparent;
+    border-start-start-radius: var(--autobus-radius);
+    border-start-end-radius: var(--autobus-radius);
+
+    font: inherit;
+    color: var(--autobus-color-tab);
+    white-space: nowrap;
+
+    appearance: none;
+    background: none;
+    outline: none;
+
+    &:disabled {
+        color: inherit;
+        opacity: var(--autobus-disabled-opacity);
+        filter: var(--autobus-disabled-filter);
+    }
+
+    &:not(:disabled) {
+        cursor: pointer;
+
+        &:hover {
+            border-color: var(--autobus-color-border);
+        }
+    }
+
+    &[aria-selected="true"] {
+        border-color: var(--autobus-color-border);
+        border-block-end-color: transparent;
+
+        font-weight: 700;
+        color: inherit;
+
+        background-color: var(--autobus-color-surface);
+    }
+
+    &:focus-visible {
+        box-shadow: inset 0 0 0 var(--autobus-focus-ring-width) var(--autobus-focus-ring-check);
+    }
+}
+
+.panel {
+    flex: 1;
+
+    box-sizing: border-box;
+    min-block-size: 0;
+    padding: calc(var(--autobus-space) * 4);
+    border: 1px solid var(--autobus-color-border);
+    border-block-start: 0;
+    border-end-start-radius: var(--autobus-radius);
+    border-end-end-radius: var(--autobus-radius);
+
+    background-color: var(--autobus-color-surface);
+    outline: none;
+
+    &:focus-visible {
+        box-shadow: inset 0 0 0 var(--autobus-focus-ring-width) var(--autobus-focus-ring-check);
+    }
+}

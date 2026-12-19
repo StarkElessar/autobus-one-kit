@@ -1,0 +1,42 @@
+.root {
+    display: flex;
+}
+
+.scroller {
+    scrollbar-width: none;
+
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    flex: 1;
+
+    min-inline-size: 0;
+}
+
+.content {
+    display: flex;
+    inline-size: max-content;
+    min-inline-size: 100%;
+}
+
+.arrow {
+    cursor: pointer;
+
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+
+    margin: 0;
+    padding-block: 0;
+    padding-inline: calc(var(--autobus-space) * 2);
+    border: 0;
+
+    color: inherit;
+
+    appearance: none;
+    background: none;
+
+    &[aria-disabled] {
+        cursor: default;
+        opacity: var(--autobus-disabled-opacity);
+    }
+}

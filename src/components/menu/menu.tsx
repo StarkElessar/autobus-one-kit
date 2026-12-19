@@ -6,7 +6,8 @@ import { type PointerEvent, type ReactNode, useContext, useEffect, useId, useRef
 import { Icon } from '#components/icon';
 import { chevronRightIcon, type IconDefinition } from '#icons';
 import { PopupCloseReason, SubMenuPopup } from '#internal';
-import { MenuContext } from '#internal/menu-context';
+import { MenuContext, MenuFocus } from '#internal/menu-context';
+import { getMenu, isPassive } from '#internal/menu-items';
 
 export interface MenuItemProps {
 	icon?: IconDefinition | undefined;
@@ -17,6 +18,8 @@ export interface MenuItemProps {
 	/** Пункт становится ссылкой: её открывают и в новой вкладке. */
 	href?: string | undefined;
 	target?: string | undefined;
+	/** Страница, которая сейчас открыта. Пункт выделен цветом. */
+	current?: boolean | undefined;
 	className?: string | undefined;
 	children: ReactNode;
 }
@@ -25,7 +28,7 @@ const useMenu = (name: string) => {
 	const menu = useContext(MenuContext);
 
 	if (!menu) {
-		throw new Error(`${name} работает только внутри меню: в items у DropDownButton или ContextMenu`);
+		throw new Error(`${name} работает только внутри меню: в MainMenu и в items у DropDownButton или ContextMenu`);
 	}
 
 	return menu;
@@ -33,13 +36,18 @@ const useMenu = (name: string) => {
 
 /** Подсветка это фокус, одна на мышь и клавиатуру. */
 const focusItem = ({ currentTarget }: PointerEvent<HTMLElement>) => {
-	if (currentTarget.ariaDisabled !== 'true' && document.activeElement !== currentTarget) {
+	if (currentTarget.ariaDisabled !== 'true' && document.activeElement !== currentTarget && !isPassive(currentTarget)) {
 		currentTarget.focus({ preventScroll: true });
 	}
 };
 
 const blurItem = ({ currentTarget }: PointerEvent<HTMLElement>) => {
-	currentTarget.closest<HTMLElement>('[role="menu"]')?.focus({ preventScroll: true });
+	const menu = getMenu(currentTarget);
+
+	// в полосе фокус остаётся на последнем пункте
+	if (menu?.role === 'menu' && !isPassive(currentTarget)) {
+		menu.focus({ preventScroll: true });
+	}
 };
 
 function MenuItem({
@@ -48,6 +56,7 @@ function MenuItem({
 	onSelect,
 	href,
 	target,
+	current = false,
 	className,
 	children
 }: MenuItemProps) {
@@ -70,7 +79,8 @@ function MenuItem({
 			role='menuitem'
 			tabIndex={-1}
 			aria-disabled={disabled || undefined}
-			className={cn(styles.item, className)}
+			aria-current={current ? 'page' : undefined}
+			className={cn(styles.item, menu.isBar ? styles.inBar : styles.inList, className)}
 			onClick={select}
 			onAuxClick={({ button }) => {
 				// средняя кнопка открывает ссылку в новой вкладке, это тоже выбор
@@ -91,7 +101,11 @@ function MenuItem({
 				}
 			}}
 			onPointerMove={(event) => {
-				menu.hover(null);
+				// палец открывает и закрывает меню только касанием
+				if (event.pointerType !== 'touch') {
+					menu.hover(null);
+				}
+
 				focusItem(event);
 			}}
 			onPointerLeave={blurItem}
@@ -120,6 +134,8 @@ function MenuSub({
 	const menu = useMenu('Menu.Sub');
 	const id = useId();
 	const ref = useRef<HTMLButtonElement>(null);
+	const isTouchRef = useRef(false);
+	const { isBar = false } = menu;
 	const isOpen = menu.sub?.id === id;
 	const opened = !disabled && isOpen ? menu.sub : null;
 
@@ -131,8 +147,7 @@ function MenuSub({
 	});
 
 	const back = () => {
-		ref.current?.focus({ preventScroll: true });
-		menu.closeSub();
+		menu.leaveSub(ref.current);
 	};
 
 	return (
@@ -146,23 +161,42 @@ function MenuSub({
 				aria-disabled={disabled || undefined}
 				aria-haspopup='menu'
 				aria-expanded={opened !== null}
-				className={styles.item}
+				className={cn(styles.item, isBar ? styles.inBar : styles.inList)}
+				onPointerDown={({ pointerType }) => {
+					isTouchRef.current = pointerType === 'touch';
+				}}
 				onClick={({ detail }) => {
 					// у клика с клавиатуры нет нажатий мыши
-					menu.openSub(id, detail === 0);
+					if (detail === 0) {
+						menu.openSub(id, MenuFocus.First);
+					}
+					// мышью кликают и тогда, когда меню уже открылось само, а пальцу закрыть его больше нечем
+					else if (isBar && isTouchRef.current && opened) {
+						back();
+					}
+					else if (!isBar || !opened) {
+						menu.openSub(id, MenuFocus.None);
+					}
 				}}
 				onKeyDown={(event) => {
 					if (event.key === 'Enter' && event.repeat) {
 						event.preventDefault();
 					}
 
-					if (event.key === 'ArrowRight') {
+					const focus = isBar
+						? { ArrowDown: MenuFocus.First, ArrowUp: MenuFocus.Last }[event.key]
+						: { ArrowRight: MenuFocus.First }[event.key];
+
+					if (focus && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
 						event.preventDefault();
-						menu.openSub(id, true);
+						menu.openSub(id, focus);
 					}
 				}}
 				onPointerMove={(event) => {
-					menu.hover(id);
+					if (event.pointerType !== 'touch') {
+						menu.hover(disabled ? null : id);
+					}
+
 					focusItem(event);
 				}}
 				onPointerLeave={(event) => {
@@ -176,23 +210,24 @@ function MenuSub({
 			>
 				{icon && <Icon icon={icon}/>}
 				<span className={styles.label}>{label}</span>
-				<Icon icon={chevronRightIcon} className={styles.arrow}/>
+				{!isBar && <Icon icon={chevronRightIcon} className={styles.arrow}/>}
 			</button>
 			{opened && (
 				<SubMenuPopup
 					key={opened.key}
 					anchor={ref}
-					focusFirst={opened.focusFirst}
+					isUnderBar={isBar}
+					focus={opened.focus}
 					aria-labelledby={id}
 					items={children}
 					close={menu.close}
-					onBack={back}
+					onBack={isBar ? undefined : back}
 					onHover={() => {
 						menu.hover(id);
 					}}
 					onClose={(reason) => {
-						// остальные причины закрывают и всё меню, фокус вернёт оно
-						if (reason === PopupCloseReason.Escape) {
+						// остальные причины закрывают и всё меню, фокус вернёт оно. Полоса остаётся, вернуть больше некому
+						if (isBar || reason === PopupCloseReason.Escape) {
 							back();
 						}
 						else {
@@ -209,7 +244,7 @@ function MenuSeparator() {
 	return <div role='separator' className={styles.separator}/>;
 }
 
-/** Пункты меню. Само меню открывают `DropDownButton` и `ContextMenu`. */
+/** Пункты меню. Стоят в `MainMenu` или в меню, которое открывают `DropDownButton` и `ContextMenu`. */
 export const Menu = {
 	Item: MenuItem,
 	Sub: MenuSub,

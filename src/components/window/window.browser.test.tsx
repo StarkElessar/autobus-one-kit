@@ -72,7 +72,7 @@ test('WN-1: окно на месте, даже если страница про�
 	await render(<div style={{ height: 5000 }}>{example()}</div>);
 	window.scrollTo(0, 1000);
 
-	expect(getCenter()).toEqual([500, 350]);
+	expect(getCenter()).toEqual([document.documentElement.clientWidth / 2, 350]);
 	window.scrollTo(0, 0);
 });
 
@@ -448,7 +448,7 @@ test('WN-5: передвинутое окно растёт вместе с со�
 test.each([
 	['правый край', [698, 350], [750, 350], [300, 200, 452, 300]],
 	['левый верхний угол', [302, 202], [252, 152], [250, 150, 450, 350]],
-	['правый нижний угол', [698, 498], [10, 10], [300, 200, 120, 100]]
+	['правый нижний угол', [698, 498], [10, 10], [300, 200, 120, 97]]
 ] as const)('WN-6: %s меняет размер', async (_, from, to, expected) => {
 	await render(movable());
 	await drag([...from], [...to]);
@@ -467,7 +467,49 @@ test('WN-5: окно, сжатое за видимый край, не пряче
 	expect(getRect().right).toBeGreaterThanOrEqual(120);
 });
 
-test('WN-6: в самом маленьком окне до кнопок можно прокрутить', async () => {
+test.each([
+	['снизу', [500, 498], [500, 10]],
+	['сверху', [500, 202], [500, 690]],
+	['за угол, кнопки встают в два ряда', [698, 498], [10, 10]]
+] as const)('WN-6: окно сжали %s: видны шапка, кнопки и часть содержимого, прокручивается только оно', async (_, from, to) => {
+	await render(movable({
+		children: (
+			<>
+				<Window.Content data-testid='content'><div style={{ height: 900 }}>Текст</div></Window.Content>
+				<Window.Actions><Button>Отмена</Button><Button>Сохранить</Button></Window.Actions>
+			</>
+		)
+	}));
+
+	const { bottom: startBottom } = getRect();
+
+	await drag([...from], [...to]);
+
+	const dialog = windowOf('Рейс').element();
+	const { top, bottom, height } = getRect();
+
+	expect(height).toBeLessThan(300);
+	expect([dialog.scrollHeight, dialog.scrollWidth]).toEqual([dialog.clientHeight, dialog.clientWidth]);
+	// у шапки высота дробная
+	expect(Math.abs(page.getByTestId('content').element().clientHeight - 48)).toBeLessThanOrEqual(1);
+
+	for (const name of ['Закрыть', 'Отмена', 'Сохранить']) {
+		const button = buttonOf(name).element().getBoundingClientRect();
+
+		expect(button.top).toBeGreaterThan(top);
+		expect(button.bottom).toBeLessThan(bottom);
+	}
+
+	// тянули верх, низ на месте
+	if (from[1] === 202) {
+		expect(bottom).toBe(startBottom);
+	}
+});
+
+test.each([
+	['рывком до самого узкого, кнопки в два ряда', () => 120, true],
+	['кнопки помещаются впритык, ряд один', (row: number) => row, false]
+])('WN-6: высота подходит новой ширине: %s', async (_, getWidth, isWrapped) => {
 	await render(movable({
 		children: (
 			<>
@@ -476,13 +518,38 @@ test('WN-6: в самом маленьком окне до кнопок можн
 			</>
 		)
 	}));
-	await drag([698, 498], [10, 10]);
 
-	const save = buttonOf('Сохранить').element();
+	const dialog = windowOf('Рейс').element();
+	const corner = dialog.querySelector('[data-edge="se"]');
+	const rectOf = (name: string) => buttonOf(name).element().getBoundingClientRect();
+	// отступы кнопок и рамка
+	const row = Math.ceil(rectOf('Сохранить').right - rectOf('Отмена').left) + 26;
+	const fire = (type: string, clientX: number, clientY: number) => {
+		corner?.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1, clientX, clientY }));
+	};
 
-	expect(getBox().slice(2)).toEqual([120, 100]);
-	save.scrollIntoView();
-	expect(save.getBoundingClientRect().bottom).toBeLessThanOrEqual(getRect().bottom);
+	vi.spyOn(Element.prototype, 'setPointerCapture').mockReturnValue();
+	fire('pointerdown', 700, 500);
+	fire('pointermove', 300 + getWidth(row), 0);
+
+	await expect.poll(() => getRect().width).toBe(getWidth(row));
+	expect(rectOf('Сохранить').top > rectOf('Отмена').top).toBe(isWrapped);
+	expect(dialog.scrollHeight).toBe(dialog.clientHeight);
+	// лишней высоты тоже нет
+	expect(getRect().bottom - rectOf('Сохранить').bottom).toBeLessThanOrEqual(14);
+	expect(getRect().height).toBeLessThan(isWrapped ? 190 : 150);
+});
+
+test('WN-6: окно меняет размер, прокрутка содержимого на месте', async () => {
+	await render(movable({
+		children: <Window.Content data-testid='content'><div style={{ height: 900 }}>Текст</div></Window.Content>
+	}));
+
+	const content = page.getByTestId('content').element();
+
+	content.scrollTop = 200;
+	await drag([500, 498], [500, 448]);
+	expect([content.scrollTop, getBox()[3]]).toEqual([200, 250]);
 });
 
 test('WN-6: без resizable размер не меняется, двигать можно', async () => {
@@ -525,6 +592,32 @@ test('WN-7: кнопка разворачивает, повторно возвр
 
 	await buttonOf('Вернуть размер').click();
 	expect(getBox()).toEqual([400, 300, 400, 300]);
+});
+
+test.each([
+	['развёрнутое', {}, true],
+	['шире и выше экрана', { width: 3000, height: 3000 }, false]
+])('WN-7: у страницы видны полосы прокрутки, окно %s не заходит под них', async (_, props, isMaximized) => {
+	await render(
+		<>
+			{/* без этого Chromium в тестах полосы прячет */}
+			<style>{'::-webkit-scrollbar { width: 20px; height: 20px; }'}</style>
+			<div style={{ width: 2000, height: 2000 }}/>
+			<Window.Root title='Рейс' maximizable onClose={vi.fn()} {...props}>
+				<Window.Content>Текст</Window.Content>
+			</Window.Root>
+		</>
+	);
+
+	const { clientWidth, clientHeight } = document.documentElement;
+
+	expect([clientWidth, clientHeight]).toEqual([980, 680]);
+
+	if (isMaximized) {
+		await buttonOf('Развернуть').click();
+	}
+
+	expect(getBox()).toEqual([0, 0, 980, 680]);
 });
 
 test('WN-7: двойной клик по шапке делает то же, по кнопке и без resizable нет', async () => {

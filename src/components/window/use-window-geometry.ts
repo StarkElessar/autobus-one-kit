@@ -20,6 +20,21 @@ const getRect = (element: Element): Rect => {
 	return { x, y, width, height };
 };
 
+/** Высота, при которой шапка, кнопки и немного содержимого видны без прокрутки всего окна. */
+const getMinHeight = (dialog: HTMLDialogElement, width: number) => {
+	const { style, offsetHeight, clientHeight } = dialog;
+	const previous = { width: style.width, height: style.height, overflow: style.overflow };
+
+	// своя полоса прокрутки сузила бы окно, и кнопки заняли бы лишний ряд
+	Object.assign(style, { width: `${String(width)}px`, height: '0', overflow: 'hidden' });
+
+	const height = dialog.scrollHeight + offsetHeight - clientHeight;
+
+	Object.assign(style, previous);
+
+	return height;
+};
+
 /** Место и размер окна. Пока его не трогали, место задаёт CSS: по центру. */
 export function useWindowGeometry(ref: RefObject<HTMLDialogElement | null>) {
 	const dragRef = useRef<Drag | null>(null);
@@ -64,8 +79,9 @@ export function useWindowGeometry(ref: RefObject<HTMLDialogElement | null>) {
 		},
 		onPointerMove: ({ clientX, clientY, isPrimary }: PointerEvent) => {
 			const drag = dragRef.current;
+			const dialog = ref.current;
 
-			if (!drag || !isPrimary) {
+			if (!drag || !dialog || !isPrimary) {
 				return;
 			}
 
@@ -73,7 +89,13 @@ export function useWindowGeometry(ref: RefObject<HTMLDialogElement | null>) {
 			const delta = { x: clientX - from.x, y: clientY - from.y };
 
 			if (drag.edge) {
-				const { x, y, width, height } = resizeWindow(start, drag.edge, delta, getScreen());
+				const { x, y, width, height } = resizeWindow(
+					start,
+					drag.edge,
+					delta,
+					getScreen(),
+					(newWidth) => getMinHeight(dialog, newWidth)
+				);
 
 				setPosition(keepReachable({ x, y }, { width, height }, getScreen()));
 				setSize({ width, height });
