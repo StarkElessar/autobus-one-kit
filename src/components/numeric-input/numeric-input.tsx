@@ -87,7 +87,7 @@ export function NumericInput({
 	// формат в разметке это новый объект на каждом рендере, поэтому сравниваем содержимое
 	const format = useMemo(() => ({ group, decimal }), [group, decimal]);
 
-	const show = (shown: number) => formatNumber(shown, { minFraction: decimals, grouping, format });
+	const show = (shown: number) => formatNumber(shown, { decimals, grouping, numberFormat: format });
 	const typed = draft ? draft.number : number;
 	// пока набирали, страница могла сменить знаки или suffix: прежний текст в них не прочитать
 	const isDraftShown = draft?.format === format && draft.suffix === suffix;

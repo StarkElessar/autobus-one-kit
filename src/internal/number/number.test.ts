@@ -150,18 +150,18 @@ test.each([
 	[1e-21, 0, '0,000000000000000000001'],
 	[1.5e21, 0, '1\u00a0500\u00a0000\u00a0000\u00a0000\u00a0000\u00a0000\u00a0000']
 ])('показ %d, знаков не меньше %d: %j', (value, minFraction, expected) => {
-	expect(formatNumber(value, { minFraction, grouping: true, format: defaultNumberFormat })).toBe(expected);
+	expect(formatNumber(value, { decimals: minFraction })).toBe(expected);
 });
 
 test('показ без пробелов между тысячами', () => {
-	expect(formatNumber(1234567.5, { minFraction: 2, grouping: false, format: defaultNumberFormat })).toBe('1234567,50');
+	expect(formatNumber(1234567.5, { decimals: 2, grouping: false })).toBe('1234567,50');
 });
 
 test.each([
 	[{ group: ',', decimal: '.' }, '1,234,567.50'],
 	[{ group: '$&', decimal: '.' }, '1$&234$&567.50']
 ])('показ со знаками приложения %o: %s', (format, expected) => {
-	expect(formatNumber(1234567.5, { minFraction: 2, grouping: true, format })).toBe(expected);
+	expect(formatNumber(1234567.5, { decimals: 2, numberFormat: format })).toBe(expected);
 });
 
 test.each([

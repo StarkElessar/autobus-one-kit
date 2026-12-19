@@ -2,13 +2,17 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ComponentProps, useState } from 'react';
 import { expect } from 'storybook/test';
 
+import { Button } from '#components/button';
 import { Input } from '#components/input';
+import { formatNumber, NumericInput } from '#components/numeric-input';
+import { PhoneInput } from '#components/phone-input';
+import { formatPhone } from '#phone';
 
 import { Field } from './index';
 
 const meta = {
 	component: Field.Root,
-	subcomponents: { Label: Field.Label, Control: Field.Control, Error: Field.Error },
+	subcomponents: { Label: Field.Label, Value: Field.Value, Control: Field.Control, Error: Field.Error, Mode: Field.Mode },
 	args: {
 		children: (
 			<>
@@ -88,5 +92,52 @@ export const WithoutLabel: Story = {
 				<Field.Error/>
 			</>
 		)
+	}
+};
+
+function PersonCard() {
+	const [isEditing, setIsEditing] = useState(false);
+	const [name, setName] = useState('Анна Иванова');
+	const [phone, setPhone] = useState('+79123456789');
+	const [limit, setLimit] = useState<number | null>(15000);
+
+	return (
+		<Field.Mode editing={isEditing}>
+			<Field.Root required>
+				<Field.Label>Ответственный</Field.Label>
+				<Field.Value><a href='#person'>{name}</a></Field.Value>
+				<Field.Control><Input value={name} onValueChange={setName}/></Field.Control>
+			</Field.Root>
+			<Field.Root>
+				<Field.Label>Телефон</Field.Label>
+				<Field.Value>{formatPhone(phone)}</Field.Value>
+				<Field.Control><PhoneInput value={phone} onValueChange={setPhone}/></Field.Control>
+			</Field.Root>
+			<Field.Root>
+				<Field.Label>Лимит, ₽</Field.Label>
+				<Field.Value>{limit === null ? 'Нет' : formatNumber(limit)}</Field.Value>
+				<Field.Control><NumericInput value={limit} onValueChange={setLimit}/></Field.Control>
+			</Field.Root>
+			<Button
+				style={{ justifySelf: 'start' }}
+				onClick={() => {
+					setIsEditing(!isEditing);
+				}}
+			>
+				{isEditing ? 'Готово' : 'Править'}
+			</Button>
+		</Field.Mode>
+	);
+}
+
+/** Страница открывается для чтения, `Field.Mode` меняет все значения на контролы. Строки при этом не прыгают. */
+export const ViewMode: Story = {
+	render: () => <PersonCard/>,
+	play: async ({ canvas, userEvent }) => {
+		await expect(canvas.queryByRole('textbox')).toBeNull();
+		await userEvent.click(canvas.getByRole('button', { name: 'Править' }));
+		await userEvent.type(canvas.getByRole('textbox', { name: 'Ответственный' }), ' 2');
+		await userEvent.click(canvas.getByRole('button', { name: 'Готово' }));
+		await expect(canvas.getByText('Анна Иванова 2')).toBeVisible();
 	}
 };
