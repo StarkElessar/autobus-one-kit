@@ -1,1 +1,9 @@
-export { Field, type FieldControlProps, type FieldErrorProps, type FieldLabelProps, type FieldRootProps } from './field';
+export {
+	Field,
+	type FieldControlProps,
+	type FieldErrorProps,
+	type FieldLabelProps,
+	type FieldModeProps,
+	type FieldRootProps,
+	type FieldValueProps
+} from './field';

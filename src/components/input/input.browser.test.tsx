@@ -258,6 +258,17 @@ const compose = (text: string) =>
 	cdp().send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length });
 const finishComposition = (text: string) => cdp().send('Input.insertText', { text });
 
+test('IN-1: незаконченное слово уходит сразу: поиск по нему работает и с allow', async () => {
+	const onValueChange = vi.fn();
+
+	await render(<Input data-testid='input' allow={/[a-z]/} onValueChange={onValueChange}/>);
+	(page.getByTestId('input').element() as HTMLElement).focus();
+	await compose('b');
+	await compose('bu');
+
+	expect(onValueChange.mock.calls).toEqual([['b'], ['bu']]);
+});
+
 test('IN-4: набор с экранной клавиатуры отбирается, когда слово закончено', async () => {
 	const onValueChange = vi.fn();
 

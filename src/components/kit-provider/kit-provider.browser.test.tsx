@@ -57,3 +57,13 @@ test.for([
 	await screen.rerender(<KitProvider {...settings}>{probe}</KitProvider>);
 	expect(onRender).not.toHaveBeenCalled();
 });
+
+test('знаки чисел, созданные в разметке, не трогают компоненты внутри', async () => {
+	const onRender = vi.fn();
+	const probe = <Probe onRender={onRender}/>;
+	const screen = await render(<KitProvider numberFormat={{ group: ',', decimal: '.' }}>{probe}</KitProvider>);
+	onRender.mockClear();
+
+	await screen.rerender(<KitProvider numberFormat={{ group: ',', decimal: '.' }}>{probe}</KitProvider>);
+	expect(onRender).not.toHaveBeenCalled();
+});

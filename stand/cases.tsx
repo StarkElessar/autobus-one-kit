@@ -1,5 +1,9 @@
 import { Button, ButtonVariant } from '#components/button';
+import { ButtonGroup } from '#components/button-group';
+import { Checkbox } from '#components/checkbox';
 import { Input } from '#components/input';
+import { NumericInput } from '#components/numeric-input';
+import { RadioGroup } from '#components/radio-group';
 import { TextArea } from '#components/text-area';
 import { saveIcon } from '#icons';
 
@@ -28,6 +32,12 @@ const inputHtml = (className = '', attributes = '') => [
 	'</span>'
 ].join('');
 
+const numericHtml = [
+	'<span class="k-input k-numerictextbox" style="width: 200px">',
+	'<input class="k-input-inner" value="1\u00a0234">',
+	'</span>'
+].join('');
+
 const textAreaHtml = (className = '', attributes = '') => [
 	`<span class="k-input k-textarea ${className}" style="width: 200px">`,
 	`<textarea class="k-input-inner k-resize-y" rows="3" ${attributes}>Иван</textarea>`,
@@ -42,6 +52,41 @@ const squareButton = {
 	width: { kit: '30px', reason: 'Ширина равна высоте' },
 	paddingInline: { kit: '0px', reason: 'Размер задан шириной, а не отступами' },
 	gap: { kit: '6px', reason: 'Внутри один элемент, промежуток не виден' }
+};
+
+const groupHtml = [
+	'<div class="k-button-group">',
+	`<button class="k-button">${textHtml}</button>`,
+	`<button class="k-button k-selected">${textHtml}</button>`,
+	'<button class="k-button">Отмена</button>',
+	'</div>'
+].join('');
+
+const groupButton = (position: number) => {
+	const selector = `button:nth-of-type(${String(position)})`;
+
+	return { reference: selector, kit: selector };
+};
+
+const renderGroup = () => (
+	<ButtonGroup.Root defaultValue={2}>
+		<ButtonGroup.Item value={1}>Сохранить</ButtonGroup.Item>
+		<ButtonGroup.Item value={2}>Сохранить</ButtonGroup.Item>
+		<ButtonGroup.Item value={3}>Отмена</ButtonGroup.Item>
+	</ButtonGroup.Root>
+);
+
+const checkHtml = (type: string, className = '', attributes = '') =>
+	`<input type="${type}" class="k-${type} ${className}" aria-label="Фото" ${attributes}>`;
+
+/** Квадрат флажка и круг радио. */
+const mark = { reference: 'input', kit: 'input' };
+
+const noText = 'Текста внутри нет, по шрифту подписи квадрат встаёт у первой строки';
+const checkFont = {
+	fontFamily: { kit: '"MS Sans Serif", arial, serif', reason: noText },
+	fontSize: { kit: '12px', reason: noText },
+	lineHeight: { kit: '18px', reason: noText }
 };
 
 export const cases: readonly StandCase[] = [
@@ -118,6 +163,22 @@ export const cases: readonly StandCase[] = [
 		accepted: { height }
 	},
 	{
+		name: 'numeric-input',
+		referenceHtml: numericHtml,
+		render: () => <NumericInput className='input' defaultValue={1234}/>,
+		target: field,
+		states: fieldStates,
+		accepted: { height }
+	},
+	{
+		name: 'numeric-input-text',
+		referenceHtml: numericHtml,
+		render: () => <NumericInput className='input' defaultValue={1234}/>,
+		target: fieldText,
+		states: fieldStates,
+		accepted: { height: { kit: '28px', reason: 'Поле выше на 1px, рамка та же' } }
+	},
+	{
 		name: 'text-area',
 		referenceHtml: textAreaHtml(),
 		render: () => <TextArea className='input' defaultValue='Иван'/>,
@@ -148,5 +209,77 @@ export const cases: readonly StandCase[] = [
 		target: field,
 		states: [StandState.Normal],
 		accepted: {}
+	},
+	{
+		name: 'checkbox',
+		referenceHtml: checkHtml('checkbox'),
+		render: () => <Checkbox aria-label='Фото'/>,
+		target: mark,
+		states: fieldStates,
+		accepted: checkFont
+	},
+	{
+		name: 'checkbox-checked',
+		referenceHtml: checkHtml('checkbox', '', 'checked'),
+		render: () => <Checkbox aria-label='Фото' defaultChecked/>,
+		target: mark,
+		states: fieldStates,
+		accepted: checkFont
+	},
+	{
+		name: 'checkbox-invalid',
+		referenceHtml: checkHtml('checkbox', 'k-invalid'),
+		render: () => <Checkbox aria-label='Фото' invalid/>,
+		target: mark,
+		states: fieldStates,
+		accepted: checkFont
+	},
+	{
+		name: 'radio',
+		referenceHtml: checkHtml('radio'),
+		render: () => <RadioGroup.Root><RadioGroup.Item value='photo' aria-label='Фото'/></RadioGroup.Root>,
+		target: mark,
+		states: fieldStates,
+		accepted: checkFont
+	},
+	{
+		name: 'radio-checked',
+		referenceHtml: checkHtml('radio', '', 'checked'),
+		render: () => <RadioGroup.Root defaultValue='photo'><RadioGroup.Item value='photo' aria-label='Фото'/></RadioGroup.Root>,
+		target: mark,
+		states: fieldStates,
+		accepted: checkFont
+	},
+	{
+		name: 'radio-invalid',
+		referenceHtml: checkHtml('radio', 'k-invalid'),
+		render: () => <RadioGroup.Root invalid><RadioGroup.Item value='photo' aria-label='Фото'/></RadioGroup.Root>,
+		target: mark,
+		states: fieldStates,
+		accepted: checkFont
+	},
+	{
+		name: 'button-group-first',
+		referenceHtml: groupHtml,
+		render: renderGroup,
+		target: groupButton(1),
+		states: [StandState.Normal, StandState.Hover, StandState.Active],
+		accepted: { height }
+	},
+	{
+		name: 'button-group-selected',
+		referenceHtml: groupHtml,
+		render: renderGroup,
+		target: groupButton(2),
+		states: [StandState.Normal, StandState.Hover, StandState.Active],
+		accepted: { height }
+	},
+	{
+		name: 'button-group-last',
+		referenceHtml: groupHtml,
+		render: renderGroup,
+		target: groupButton(3),
+		states: [StandState.Normal, StandState.Hover, StandState.Active],
+		accepted: { height }
 	}
 ];

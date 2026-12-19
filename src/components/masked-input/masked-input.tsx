@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import type { InputProps } from '#components/input';
-import { InputBase } from '#internal/input-base';
+import { InputBase } from '#internal';
 import { fitsMask, looseMask, patternMask } from '#internal/masks';
 import { useTextValue } from '#internal/use-controllable-value';
 import type { Mask } from '#internal/use-mask';
@@ -47,6 +47,7 @@ export function MaskedInput({
 			{...rest}
 			type='text'
 			mask={activeMask}
+			holdComposition
 			text={text}
 			onTextChange={setText}
 			onCompositionStart={(event) => {

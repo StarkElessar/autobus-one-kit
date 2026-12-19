@@ -1,0 +1,69 @@
+/** Все контролы первого этапа. Загружается отдельно от кнопки: по ней видно, что кит не тянет лишнего. */
+import { Button } from '@stark/autobus-one-kit/button';
+import { ButtonGroup } from '@stark/autobus-one-kit/button-group';
+import { Checkbox } from '@stark/autobus-one-kit/checkbox';
+import { Field } from '@stark/autobus-one-kit/field';
+import { Input } from '@stark/autobus-one-kit/input';
+import { KitProvider } from '@stark/autobus-one-kit/kit-provider';
+import { MaskedInput } from '@stark/autobus-one-kit/masked-input';
+import { formatNumber, NumericInput } from '@stark/autobus-one-kit/numeric-input';
+import { PasswordInput } from '@stark/autobus-one-kit/password-input';
+import { type PhoneCountry, PhoneInput } from '@stark/autobus-one-kit/phone-input';
+import { RadioGroup } from '@stark/autobus-one-kit/radio-group';
+import { TextArea } from '@stark/autobus-one-kit/text-area';
+import { useState } from 'react';
+
+const country: PhoneCountry = 'ru';
+
+export default function Form() {
+	const [phone, setPhone] = useState('');
+	const [sent, setSent] = useState('');
+	const [price, setPrice] = useState<number | null>(1500);
+	const [kind, setKind] = useState<'group' | 'personal' | null>('group');
+	const [days, setDays] = useState<readonly number[]>([1]);
+	const [isPublic, setIsPublic] = useState(false);
+
+	return (
+		<KitProvider labelTag='label' numberFormat={{ group: ' ', decimal: ',' }}>
+			<form
+				onSubmit={(event) => {
+					event.preventDefault();
+					void import('@stark/autobus-one-kit/phone').then(({ parsePhone }) => {
+						setSent(parsePhone(phone, country)?.number ?? 'нет');
+					});
+				}}
+			>
+				<Field.Root required>
+					<Field.Label>Телефон</Field.Label>
+					<Field.Control><PhoneInput defaultCountry={country} value={phone} onValueChange={setPhone}/></Field.Control>
+					<Field.Error/>
+				</Field.Root>
+				<Field.Root><Field.Label>Название</Field.Label><Field.Control><Input/></Field.Control></Field.Root>
+				<Field.Root><Field.Label>Пароль</Field.Label><Field.Control><PasswordInput/></Field.Control></Field.Root>
+				<Field.Root><Field.Label>Договор</Field.Label><Field.Control><MaskedInput mask='00-000/A'/></Field.Control></Field.Root>
+				<Field.Root><Field.Label>Комментарий</Field.Label><Field.Control><TextArea/></Field.Control></Field.Root>
+				<Field.Root>
+					<Field.Label>Цена</Field.Label>
+					<Field.Control><NumericInput decimals={2} value={price} onValueChange={setPrice}/></Field.Control>
+				</Field.Root>
+				<Field.Mode editing={false}>
+					<Field.Root>
+						<Field.Label>Итого</Field.Label>
+						<Field.Value>{formatNumber(price ?? 0, { decimals: 2 })}</Field.Value>
+					</Field.Root>
+				</Field.Mode>
+				<RadioGroup.Root value={kind} onValueChange={setKind}>
+					<RadioGroup.Item value='group'>Групповая</RadioGroup.Item>
+					<RadioGroup.Item value='personal'>Личная</RadioGroup.Item>
+				</RadioGroup.Root>
+				<ButtonGroup.Root multiple value={days} onValueChange={setDays}>
+					<ButtonGroup.Item value={1}>Пн</ButtonGroup.Item>
+					<ButtonGroup.Item value={2}>Вт</ButtonGroup.Item>
+				</ButtonGroup.Root>
+				<Checkbox checked={isPublic} onCheckedChange={setIsPublic}>Показывать на сайте</Checkbox>
+				<Button type='submit'>Отправить</Button>
+				<output>{sent}</output>
+			</form>
+		</KitProvider>
+	);
+}

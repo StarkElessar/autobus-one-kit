@@ -10,7 +10,7 @@ import { Input } from '#components/input';
 import { KitProvider, type LabelTag } from '#components/kit-provider';
 import { applyTheme } from '#storybook/themes';
 
-import { Field } from './index';
+import { Field, type FieldRootProps } from './index';
 
 const errorColor = 'rgb(220, 53, 69)';
 const borderColor = 'rgb(163, 208, 228)';
@@ -318,6 +318,91 @@ test('FD-6: без подписи контрол на всю ширину', asyn
 	);
 
 	expect([width(frame('input')), width(byId('error'))]).toEqual([600, 600]);
+});
+
+const row = (props: Partial<FieldRootProps> = {}) => (
+	<Field.Root data-testid='row' {...props}>
+		<Field.Label>Ответственный</Field.Label>
+		<Field.Value data-testid='value'><a href='#person'>Анна Иванова</a>, с мая</Field.Value>
+		<Field.Control><Input data-testid='input' defaultValue='Анна Иванова'/></Field.Control>
+		<Field.Error/>
+	</Field.Root>
+);
+
+const hasValue = () => page.getByTestId('value').query() !== null;
+const hasControl = () => page.getByTestId('input').query() !== null;
+
+test('FD-7: в просмотре на странице только значение, в правке только контрол', async () => {
+	const screen = await render(<Field.Mode editing={false}>{row()}</Field.Mode>);
+
+	expect([hasValue(), hasControl()]).toEqual([true, false]);
+
+	await screen.rerender(<Field.Mode editing>{row()}</Field.Mode>);
+	expect([hasValue(), hasControl()]).toEqual([false, true]);
+});
+
+test('FD-8: editing у строки важнее общего, без него правка', async () => {
+	const screen = await render(row());
+
+	expect([hasValue(), hasControl()]).toEqual([false, true]);
+
+	await screen.rerender(<Field.Mode editing>{row({ editing: false })}</Field.Mode>);
+	expect([hasValue(), hasControl()]).toEqual([true, false]);
+
+	await screen.rerender(<Field.Mode editing={false}>{row({ editing: true })}</Field.Mode>);
+	expect([hasValue(), hasControl()]).toEqual([false, true]);
+});
+
+test.each([['classic', 30], ['probe', 48]] as const)('FD-9: в теме %s высота строки не меняется', async (theme, expected) => {
+	applyTheme(theme);
+
+	const height = () => byId('row').getBoundingClientRect().height;
+	const screen = await render(row({ editing: false }));
+
+	expect(height()).toBe(expected);
+
+	// и текст стоит на одной линии с подписью
+	const lineTop = (element: Element) => {
+		const range = document.createRange();
+
+		range.selectNodeContents(element);
+
+		return range.getBoundingClientRect().top;
+	};
+
+	expect(lineTop(byId('value'))).toBe(lineTop(page.getByText('Ответственный').element()));
+
+	await screen.rerender(row({ editing: true }));
+	expect(height()).toBe(expected);
+
+	// значение ещё не заполнено
+	await screen.rerender(
+		<Field.Root data-testid='row' editing={false}><Field.Label>Ответственный</Field.Label><Field.Value/></Field.Root>
+	);
+	expect(height()).toBe(expected);
+});
+
+test('FD-9: длинное значение переносится', async () => {
+	await render(
+		<div style={{ width: 200 }}>
+			<Field.Root editing={false}><Field.Value data-testid='value'>{'оченьдлинноезначение'.repeat(5)}</Field.Value></Field.Root>
+		</div>
+	);
+
+	expect(width(byId('value'))).toBe(200);
+	expect(byId('value').scrollWidth).toBe(200);
+	expect(byId('value').getBoundingClientRect().height).toBeGreaterThan(30);
+});
+
+test('FD-10: звёздочка и ошибка видны только при правке', async () => {
+	const props = { required: true, error: 'Нужен ответственный' };
+	const marks = () => [page.getByText('*').query(), page.getByText('Нужен ответственный').query()].map((mark) => mark !== null);
+	const screen = await render(row({ ...props, editing: false }));
+
+	expect(marks()).toEqual([false, false]);
+
+	await screen.rerender(row({ ...props, editing: true }));
+	expect(marks()).toEqual([true, true]);
 });
 
 test('имя контрола берётся из подписи, свои aria-label и aria-labelledby важнее', async () => {

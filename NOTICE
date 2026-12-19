@@ -2,9 +2,10 @@
 Copyright (c) 2026 StarkElessar
 
 This product is licensed under the MIT License (see LICENSE), except for the
-material listed below, which is derived from third-party packages licensed
-under the Apache License, Version 2.0 (see LICENSE-APACHE or
-http://www.apache.org/licenses/LICENSE-2.0).
+material listed below, which is derived from third-party packages. Items 1 and
+2 are licensed under the Apache License, Version 2.0 (see LICENSE-APACHE or
+http://www.apache.org/licenses/LICENSE-2.0), item 3 under the license quoted
+in it.
 
 1. Values of the "classic" theme (src/styles/themes/classic.css)
    Source: @progress/kendo-theme-bootstrap 14.5.0
@@ -15,3 +16,30 @@ http://www.apache.org/licenses/LICENSE-2.0).
    Source: @progress/kendo-svg-icons 4.12.0
    Copyright (c) Progress Software Corporation and/or its subsidiaries or
    affiliates. Outlines were converted to TypeScript modules.
+
+3. Country flags (src/components/phone-input: flags.webp, flags@2x.webp and
+   flags.module.scss)
+   Source: intl-tel-input 29.5.13
+   Images were copied unchanged, flag positions were converted to SCSS.
+
+   The MIT License (MIT)
+
+   Copyright (c) 2014-2016 Jack O'Connor
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.

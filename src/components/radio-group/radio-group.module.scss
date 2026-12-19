@@ -1,0 +1,6 @@
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--autobus-space);
+    align-items: flex-start;
+}

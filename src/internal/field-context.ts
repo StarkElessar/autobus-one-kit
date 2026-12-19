@@ -5,6 +5,8 @@ export interface FieldContextValue {
 	/** Текст ошибки, пустая строка значит «ошибки нет». */
 	error: string;
 	required: boolean;
+	/** Правка: видны контролы. Иначе просмотр: видны значения. */
+	editing: boolean;
 	/** Место контролов: сюда переводит фокус клик по подписи. */
 	controlRef: RefObject<HTMLDivElement | null>;
 	/** Публичное значение контрола изменилось. */
@@ -13,6 +15,9 @@ export interface FieldContextValue {
 
 /** Связь частей `Field` между собой и с контролами. Вне поля `null`. */
 export const FieldContext = createContext<FieldContextValue | null>(null);
+
+/** Режим строк, которые не задали свой. */
+export const FieldModeContext = createContext(true);
 
 interface FieldControlProps {
 	'invalid'?: boolean | undefined;

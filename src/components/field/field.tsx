@@ -1,10 +1,21 @@
 import styles from './field.module.scss';
 
 import cn from 'classnames';
-import { type ComponentPropsWithRef, type CSSProperties, type ElementType, useContext, useId, useRef } from 'react';
+import { type ComponentPropsWithRef, type CSSProperties, type ElementType, type ReactNode, useContext, useId, useRef } from 'react';
 
-import { FieldContext } from '#internal/field-context';
+import { FieldContext, FieldModeContext } from '#internal/field-context';
 import { useLabelTag } from '#internal/kit-context';
+
+export interface FieldModeProps {
+	/** `true` это правка, `false` просмотр. */
+	editing: boolean;
+	children: ReactNode;
+}
+
+/** Режим всех полей внутри: при правке у них видны `Field.Control`, при просмотре `Field.Value`. */
+function FieldMode({ editing, children }: FieldModeProps) {
+	return <FieldModeContext value={editing}>{children}</FieldModeContext>;
+}
 
 /** Готовый HTML части поля не принимают: содержимое собирают они сами. */
 export interface FieldRootProps extends Omit<ComponentPropsWithRef<'div'>, 'dangerouslySetInnerHTML'> {
@@ -14,6 +25,8 @@ export interface FieldRootProps extends Omit<ComponentPropsWithRef<'div'>, 'dang
 	required?: boolean | undefined;
 	/** Пользователь исправил значение, пока была ошибка: пора убрать её из `error`. */
 	onErrorClear?: (() => void) | undefined;
+	/** Режим этой строки, важнее общего из `Field.Mode`. По умолчанию правка. */
+	editing?: boolean | undefined;
 	/** Ширина подписи в колонках из 12 для этой строки. Для всей формы её задаёт `--autobus-field-label-width`. */
 	labelColumns?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | undefined;
 }
@@ -22,6 +35,7 @@ function FieldRoot({
 	error,
 	required = false,
 	onErrorClear,
+	editing: ownEditing,
 	labelColumns,
 	className,
 	style,
@@ -30,6 +44,8 @@ function FieldRoot({
 }: FieldRootProps) {
 	const labelId = useId();
 	const controlRef = useRef<HTMLDivElement>(null);
+	const commonEditing = useContext(FieldModeContext);
+	const editing = ownEditing ?? commonEditing;
 
 	const labelWidth = labelColumns && {
 		'--autobus-field-label-width': `calc(100% * ${String(labelColumns)} / 12)`
@@ -43,18 +59,35 @@ function FieldRoot({
 
 	return (
 		<div {...rest} className={cn(styles.root, className)} style={{ ...labelWidth, ...style }}>
-			<FieldContext value={{ labelId, error: error ?? '', required, controlRef, onEdit }}>
+			<FieldContext
+				value={{
+					labelId,
+					error: editing && error ? error : '',
+					required: editing && required,
+					editing,
+					controlRef,
+					onEdit
+				}}
+			>
 				{children}
 			</FieldContext>
 		</div>
 	);
 }
 
-/** Скрытый и недоступный контрол фокус не примет, тогда очередь следующего. */
+/**
+ * Скрытый и недоступный контрол фокус не примет, тогда очередь следующего. В группе вариантов первыми идут выбранные.
+ * `data-affix` стоит на кнопке внутри рамки поля: подпись ведёт в само поле.
+ */
 const focusFirst = (place: Element | null | undefined) => {
-	const controls = place?.querySelectorAll<HTMLElement>('input, textarea, button') ?? [];
+	const controls = [...place?.querySelectorAll<HTMLElement>('input, textarea, button:not([data-affix])') ?? []];
+	const findSelected = (control: Element) => {
+		const group = control.matches('[type="radio"], [aria-pressed]') ? control.closest('[role="radiogroup"], [role="group"]') : null;
 
-	for (const control of controls) {
+		return group?.querySelectorAll<HTMLElement>('[type="radio"]:checked, [aria-pressed="true"]') ?? [];
+	};
+
+	for (const control of controls.flatMap((item) => [...findSelected(item), item])) {
 		control.focus();
 
 		if (document.activeElement === control) {
@@ -101,12 +134,21 @@ function FieldLabel({
 	);
 }
 
+export type FieldValueProps = ComponentPropsWithRef<'div'>;
+
+/** Значение для просмотра: текст, ссылка, что угодно. Число и телефон как в поле пишут `formatNumber` и `formatPhone`. */
+function FieldValue({ className, ...rest }: FieldValueProps) {
+	const field = useContext(FieldContext);
+
+	return field?.editing === false ? <div {...rest} className={cn(styles.value, className)}/> : null;
+}
+
 export type FieldControlProps = Omit<ComponentPropsWithRef<'div'>, 'ref'>;
 
 function FieldControl({ className, ...rest }: FieldControlProps) {
 	const field = useContext(FieldContext);
 
-	return <div {...rest} ref={field?.controlRef} className={cn(styles.control, className)}/>;
+	return field?.editing === false ? null : <div {...rest} ref={field?.controlRef} className={cn(styles.control, className)}/>;
 }
 
 /** Текст берётся из `error` у `Field.Root`. */
@@ -118,10 +160,12 @@ function FieldError({ className, ...rest }: FieldErrorProps) {
 	return field?.error ? <div {...rest} className={cn(styles.error, className)}>{field.error}</div> : null;
 }
 
-/** Строка формы: подпись слева, контрол справа, под ним текст ошибки. Связывает их между собой. */
+/** Строка формы: подпись слева, контрол или значение справа, под ним текст ошибки. Связывает их между собой. */
 export const Field = {
+	Mode: FieldMode,
 	Root: FieldRoot,
 	Label: FieldLabel,
+	Value: FieldValue,
 	Control: FieldControl,
 	Error: FieldError
 };

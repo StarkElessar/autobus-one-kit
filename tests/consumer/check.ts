@@ -110,14 +110,20 @@ const checkTypes = async (): Promise<void> => {
 const checkBuild = async (): Promise<void> => {
 	await node('vite/bin/vite.js', 'build');
 
-	const modules = readJson(join(consumer, 'dist/modules.json')) as string[];
-	const count = (part: string) => modules.filter((id) => id.includes(part)).length;
+	const modules = readJson(join(consumer, 'dist/modules.json')) as { id: string; file: string }[];
+	/** В каких файлах сборки лежит модуль, без повторов. `index` это главный. */
+	const filesOf = (part: string) => [...new Set(modules.filter(({ id }) => id.includes(part)).map(({ file }) => file))].join(', ');
+	const count = (part: string) => modules.filter(({ id }) => id.includes(part)).length;
 
 	expect(count('/react/cjs/react.production.js') === 1, `React в сборке: ${String(count('/react/cjs/react.production.js'))}`);
-	expect(count('/icons/save-icon') === 1, 'В сборке нет нужной иконки');
+	expect(filesOf('/icons/save-icon') === 'index', 'В главном файле нет нужной иконки');
 	expect(count('/icons/calendar-icon') === 0, 'В сборку попала лишняя иконка');
-	expect(count('/kit-provider/') === 0, 'Кнопка тянет за собой KitProvider');
-	expect(count('/@maskito/') === 0, 'Кнопка тянет за собой Maskito');
+
+	for (const part of ['/kit-provider/', '/@maskito/', '/@floating-ui/']) {
+		expect(filesOf(part) === 'form', `${part} нужен только форме, а лежит в ${filesOf(part)}`);
+	}
+
+	expect(filesOf('/libphonenumber-js/') === 'phone', `Правила номеров лежат не в отдельном файле, а в ${filesOf('/libphonenumber-js/')}`);
 };
 
 const checkPage = async (url: string | undefined): Promise<void> => {
@@ -128,6 +134,12 @@ const checkPage = async (url: string | undefined): Promise<void> => {
 		const errors: string[] = [];
 
 		page.on('pageerror', (error) => errors.push(error.message));
+		// стили, картинка флагов, правила номеров
+		page.on('response', (response) => {
+			if (!response.ok() && response.status() !== 304) {
+				errors.push(`${String(response.status())} ${response.url()}`);
+			}
+		});
 		await page.goto(url ?? '');
 
 		const styles = await page.getByRole('button', { name: 'Сохранить' }).evaluate((button) => {
@@ -137,6 +149,19 @@ const checkPage = async (url: string | undefined): Promise<void> => {
 		});
 
 		expect(styles === 'rgb(217, 236, 245) | 30px | 1px | 2px', `Вид кнопки: ${styles}`);
+
+		await page.getByRole('textbox', { name: 'Телефон' }).pressSequentially('89123456789');
+		await page.getByRole('button', { name: 'Отправить' }).click();
+		await page.locator('output', { hasText: /./ }).waitFor();
+
+		const sent = await page.locator('output').textContent();
+
+		const flagsUrl = await page.locator('[data-country="ru"]').first()
+			.evaluate((flag) => /url\("(.*?)"\)/.exec(getComputedStyle(flag).backgroundImage)?.[1] ?? '');
+		const flags = await page.request.get(flagsUrl);
+
+		expect(flags.headers()['content-type'] === 'image/webp', `Картинка флагов: ${flagsUrl}`);
+		expect(sent === '+79123456789', `Телефон на странице: ${String(sent)}`);
 		expect(errors.length === 0, `Ошибки на странице: ${errors.join('; ')}`);
 	}
 	finally {

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Icon } from '#components/icon';
 import type { InputProps } from '#components/input';
 import { eyeIcon, eyeSlashIcon } from '#icons';
-import { InputBase } from '#internal/input-base';
+import { InputBase } from '#internal';
 import { useTranslate } from '#internal/kit-context';
 import { useTextValue } from '#internal/use-controllable-value';
 

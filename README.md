@@ -42,6 +42,101 @@ UI-кит на React 19: исходники без сборки, темы на C
 
 Всё это на каждом изменении проверяет CI командой `pnpm test:consumer`.
 
+## Что есть
+
+| Импорт | Что это |
+|---|---|
+| `/button` | Кнопка и ссылка с видом кнопки, иконка |
+| `/button-group` | Выбор одной или нескольких кнопок |
+| `/input`, `/text-area` | Текст в одну и в несколько строк |
+| `/password-input` | Пароль с кнопкой «показать» |
+| `/masked-input` | Текст по маске: `00-000/A` |
+| `/numeric-input` | Число с тысячами, границами и шагом, функция `formatNumber` |
+| `/phone-input` | Телефон с выбором страны |
+| `/checkbox`, `/radio-group` | Флажок и выбор одного варианта |
+| `/field` | Строка формы: подпись, контрол, ошибка, режим просмотра |
+| `/kit-provider` | Язык, тексты, знаки в числах и тег подписей на всё приложение |
+| `/phone` | `parsePhone` и `formatPhone` |
+| `/icon`, `/icons` | Иконка и набор контуров |
+
+Как ведёт себя каждый контрол, записано в [реестрах](docs/behavior).
+
+## Форма
+
+Значение хранит страница, ошибки тоже. `Field` связывает подпись с контролом, подсвечивает его и сообщает, что значение исправили:
+
+```tsx
+<Field.Root required error={errors.price} onErrorClear={() => clearError('price')}>
+    <Field.Label>Цена</Field.Label>
+    <Field.Control><NumericInput decimals={2} value={price} onValueChange={setPrice}/></Field.Control>
+    <Field.Error/>
+</Field.Root>
+```
+
+Подпись занимает 3 колонки из 12. Для всей формы ширину меняет переменная, для одной строки проп `labelColumns`:
+
+```css
+.form {
+    --autobus-field-label-width: calc(100% * 4 / 12);
+}
+```
+
+Если страница открывается для чтения, рядом с контролом ставится значение, а режим переключает `Field.Mode`:
+
+```tsx
+<Field.Mode editing={isEditing}>
+    <Field.Root>
+        <Field.Label>Цена</Field.Label>
+        <Field.Value>{price === null ? 'Нет' : formatNumber(price, { decimals: 2 })}</Field.Value>
+        <Field.Control><NumericInput decimals={2} value={price} onValueChange={setPrice}/></Field.Control>
+    </Field.Root>
+</Field.Mode>
+```
+
+Вся форма целиком есть в [Storybook](https://starkelessar.github.io/autobus-one-kit/), раздел «Форма».
+
+## Настройки на всё приложение
+
+Без `KitProvider` кит говорит по-русски и пишет числа как `1 234,50`. Другое задают один раз:
+
+```tsx
+<KitProvider
+    locale='en'
+    messages={messages}
+    numberFormat={{ group: ',', decimal: '.' }}
+    labelTag='label'
+>
+    <App/>
+</KitProvider>
+```
+
+- `messages` это переводы: `{ noData: { en: 'No data' } }`. Объект держат вне рендера.
+- `labelTag` это тег подписей: `span` (по умолчанию), `div` или `label`.
+- `formatNumber` этих настроек не видит, знаки ей передают вторым аргументом: `formatNumber(price, { numberFormat })`.
+
+## Телефонные номера
+
+Наружу поле отдаёт номер с плюсом и одними цифрами: `+79123456789`. Правила номеров весят больше самого кита, поэтому приходят отдельным файлом. Перед сохранением номер проверяют функцией из `/phone`, её тоже загружают через `import()`: сохранение верно, даже если нажали раньше, чем файл пришёл.
+
+```ts
+const { parsePhone } = await import('@stark/autobus-one-kit/phone');
+const parsed = phone ? parsePhone(phone) : undefined;
+
+if (parsed === null) {
+    errors.phone = 'Некорректно введён номер телефона';
+}
+
+// на сервер уходит parsed?.number ?? ''
+```
+
+```ts
+parsePhone('8 (912) 345-67-89'); // { number: '+79123456789', country: 'ru' }
+parsePhone('912'); // null: длина не подходит стране
+formatPhone('79123456789'); // '+7 912 345-67-89'
+```
+
+Номер без плюса относится к России, другую страну передают вторым аргументом: `parsePhone(phone, 'ae')`.
+
 ## Разработка
 
 Нужны Node 24 и pnpm 11.
@@ -59,5 +154,6 @@ UI-кит на React 19: исходники без сборки, темы на C
 | `pnpm stand:check` | Сравнить стили обеих сторон во всех состояниях, пары снимков лежат в `stand/shots` |
 | `pnpm storybook` | Каталог компонентов на порту 6006 |
 | `pnpm icons:import save trash` | Добавить иконки в `src/icons` |
+| `pnpm flags:import` | Перенести флаги стран для `PhoneInput` после обновления `intl-tel-input` |
 
-Значения темы `classic` и контуры иконок взяты из открытых пакетов под Apache 2.0, подробности в [NOTICE](NOTICE).
+Значения темы `classic` и контуры иконок взяты из открытых пакетов под Apache 2.0, флаги стран из пакета под MIT, подробности в [NOTICE](NOTICE).

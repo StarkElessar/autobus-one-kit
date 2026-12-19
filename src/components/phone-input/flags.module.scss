@@ -1,0 +1,991 @@
+/* Создан командой `pnpm flags:import`, руками не править. Источник и лицензия картинок в NOTICE. */
+/* stylelint-disable declaration-property-unit-disallowed-list -- размер флага задаёт картинка */
+.flag {
+    flex-shrink: 0;
+
+    /* У страны без флага место остаётся пустым */
+    inline-size: 20px;
+    block-size: 15px;
+
+    background-image: image-set(url("./flags.webp") 1x, url("./flags@2x.webp") 2x);
+    background-repeat: no-repeat;
+    background-position: calc(var(--flag-index, -1) * -20px) 0;
+    background-size: 4880px 15px;
+    box-shadow: 0 0 1px var(--autobus-color-on-surface);
+
+    &[data-country="ac"] {
+        --flag-index: 0;
+    }
+
+    &[data-country="ad"] {
+        --flag-index: 1;
+    }
+
+    &[data-country="ae"] {
+        --flag-index: 2;
+    }
+
+    &[data-country="af"] {
+        --flag-index: 3;
+    }
+
+    &[data-country="ag"] {
+        --flag-index: 4;
+    }
+
+    &[data-country="ai"] {
+        --flag-index: 5;
+    }
+
+    &[data-country="al"] {
+        --flag-index: 6;
+    }
+
+    &[data-country="am"] {
+        --flag-index: 7;
+    }
+
+    &[data-country="ao"] {
+        --flag-index: 8;
+    }
+
+    &[data-country="ar"] {
+        --flag-index: 9;
+    }
+
+    &[data-country="as"] {
+        --flag-index: 10;
+    }
+
+    &[data-country="at"] {
+        --flag-index: 11;
+    }
+
+    &[data-country="au"] {
+        --flag-index: 12;
+    }
+
+    &[data-country="aw"] {
+        --flag-index: 13;
+    }
+
+    &[data-country="ax"] {
+        --flag-index: 14;
+    }
+
+    &[data-country="az"] {
+        --flag-index: 15;
+    }
+
+    &[data-country="ba"] {
+        --flag-index: 16;
+    }
+
+    &[data-country="bb"] {
+        --flag-index: 17;
+    }
+
+    &[data-country="bd"] {
+        --flag-index: 18;
+    }
+
+    &[data-country="be"] {
+        --flag-index: 19;
+    }
+
+    &[data-country="bf"] {
+        --flag-index: 20;
+    }
+
+    &[data-country="bg"] {
+        --flag-index: 21;
+    }
+
+    &[data-country="bh"] {
+        --flag-index: 22;
+    }
+
+    &[data-country="bi"] {
+        --flag-index: 23;
+    }
+
+    &[data-country="bj"] {
+        --flag-index: 24;
+    }
+
+    &[data-country="bl"] {
+        --flag-index: 25;
+    }
+
+    &[data-country="bm"] {
+        --flag-index: 26;
+    }
+
+    &[data-country="bn"] {
+        --flag-index: 27;
+    }
+
+    &[data-country="bo"] {
+        --flag-index: 28;
+    }
+
+    &[data-country="bq"] {
+        --flag-index: 29;
+    }
+
+    &[data-country="br"] {
+        --flag-index: 30;
+    }
+
+    &[data-country="bs"] {
+        --flag-index: 31;
+    }
+
+    &[data-country="bt"] {
+        --flag-index: 32;
+    }
+
+    &[data-country="bw"] {
+        --flag-index: 33;
+    }
+
+    &[data-country="by"] {
+        --flag-index: 34;
+    }
+
+    &[data-country="bz"] {
+        --flag-index: 35;
+    }
+
+    &[data-country="ca"] {
+        --flag-index: 36;
+    }
+
+    &[data-country="cc"] {
+        --flag-index: 37;
+    }
+
+    &[data-country="cd"] {
+        --flag-index: 38;
+    }
+
+    &[data-country="cf"] {
+        --flag-index: 39;
+    }
+
+    &[data-country="cg"] {
+        --flag-index: 40;
+    }
+
+    &[data-country="ch"] {
+        --flag-index: 41;
+    }
+
+    &[data-country="ci"] {
+        --flag-index: 42;
+    }
+
+    &[data-country="ck"] {
+        --flag-index: 43;
+    }
+
+    &[data-country="cl"] {
+        --flag-index: 44;
+    }
+
+    &[data-country="cm"] {
+        --flag-index: 45;
+    }
+
+    &[data-country="cn"] {
+        --flag-index: 46;
+    }
+
+    &[data-country="co"] {
+        --flag-index: 47;
+    }
+
+    &[data-country="cr"] {
+        --flag-index: 48;
+    }
+
+    &[data-country="cu"] {
+        --flag-index: 49;
+    }
+
+    &[data-country="cv"] {
+        --flag-index: 50;
+    }
+
+    &[data-country="cw"] {
+        --flag-index: 51;
+    }
+
+    &[data-country="cx"] {
+        --flag-index: 52;
+    }
+
+    &[data-country="cy"] {
+        --flag-index: 53;
+    }
+
+    &[data-country="cz"] {
+        --flag-index: 54;
+    }
+
+    &[data-country="de"] {
+        --flag-index: 55;
+    }
+
+    &[data-country="dj"] {
+        --flag-index: 56;
+    }
+
+    &[data-country="dk"] {
+        --flag-index: 57;
+    }
+
+    &[data-country="dm"] {
+        --flag-index: 58;
+    }
+
+    &[data-country="do"] {
+        --flag-index: 59;
+    }
+
+    &[data-country="dz"] {
+        --flag-index: 60;
+    }
+
+    &[data-country="ec"] {
+        --flag-index: 61;
+    }
+
+    &[data-country="ee"] {
+        --flag-index: 62;
+    }
+
+    &[data-country="eg"] {
+        --flag-index: 63;
+    }
+
+    &[data-country="eh"] {
+        --flag-index: 64;
+    }
+
+    &[data-country="er"] {
+        --flag-index: 65;
+    }
+
+    &[data-country="es"] {
+        --flag-index: 66;
+    }
+
+    &[data-country="et"] {
+        --flag-index: 67;
+    }
+
+    &[data-country="fi"] {
+        --flag-index: 68;
+    }
+
+    &[data-country="fj"] {
+        --flag-index: 69;
+    }
+
+    &[data-country="fk"] {
+        --flag-index: 70;
+    }
+
+    &[data-country="fm"] {
+        --flag-index: 71;
+    }
+
+    &[data-country="fo"] {
+        --flag-index: 72;
+    }
+
+    &[data-country="fr"] {
+        --flag-index: 73;
+    }
+
+    &[data-country="ga"] {
+        --flag-index: 74;
+    }
+
+    &[data-country="gb"] {
+        --flag-index: 75;
+    }
+
+    &[data-country="gd"] {
+        --flag-index: 76;
+    }
+
+    &[data-country="ge"] {
+        --flag-index: 77;
+    }
+
+    &[data-country="gf"] {
+        --flag-index: 78;
+    }
+
+    &[data-country="gg"] {
+        --flag-index: 79;
+    }
+
+    &[data-country="gh"] {
+        --flag-index: 80;
+    }
+
+    &[data-country="gi"] {
+        --flag-index: 81;
+    }
+
+    &[data-country="gl"] {
+        --flag-index: 82;
+    }
+
+    &[data-country="gm"] {
+        --flag-index: 83;
+    }
+
+    &[data-country="gn"] {
+        --flag-index: 84;
+    }
+
+    &[data-country="gp"] {
+        --flag-index: 85;
+    }
+
+    &[data-country="gq"] {
+        --flag-index: 86;
+    }
+
+    &[data-country="gr"] {
+        --flag-index: 87;
+    }
+
+    &[data-country="gt"] {
+        --flag-index: 88;
+    }
+
+    &[data-country="gu"] {
+        --flag-index: 89;
+    }
+
+    &[data-country="gw"] {
+        --flag-index: 90;
+    }
+
+    &[data-country="gy"] {
+        --flag-index: 91;
+    }
+
+    &[data-country="hk"] {
+        --flag-index: 92;
+    }
+
+    &[data-country="hn"] {
+        --flag-index: 93;
+    }
+
+    &[data-country="hr"] {
+        --flag-index: 94;
+    }
+
+    &[data-country="ht"] {
+        --flag-index: 95;
+    }
+
+    &[data-country="hu"] {
+        --flag-index: 96;
+    }
+
+    &[data-country="id"] {
+        --flag-index: 97;
+    }
+
+    &[data-country="ie"] {
+        --flag-index: 98;
+    }
+
+    &[data-country="il"] {
+        --flag-index: 99;
+    }
+
+    &[data-country="im"] {
+        --flag-index: 100;
+    }
+
+    &[data-country="in"] {
+        --flag-index: 101;
+    }
+
+    &[data-country="io"] {
+        --flag-index: 102;
+    }
+
+    &[data-country="iq"] {
+        --flag-index: 103;
+    }
+
+    &[data-country="ir"] {
+        --flag-index: 104;
+    }
+
+    &[data-country="is"] {
+        --flag-index: 105;
+    }
+
+    &[data-country="it"] {
+        --flag-index: 106;
+    }
+
+    &[data-country="je"] {
+        --flag-index: 107;
+    }
+
+    &[data-country="jm"] {
+        --flag-index: 108;
+    }
+
+    &[data-country="jo"] {
+        --flag-index: 109;
+    }
+
+    &[data-country="jp"] {
+        --flag-index: 110;
+    }
+
+    &[data-country="ke"] {
+        --flag-index: 111;
+    }
+
+    &[data-country="kg"] {
+        --flag-index: 112;
+    }
+
+    &[data-country="kh"] {
+        --flag-index: 113;
+    }
+
+    &[data-country="ki"] {
+        --flag-index: 114;
+    }
+
+    &[data-country="km"] {
+        --flag-index: 115;
+    }
+
+    &[data-country="kn"] {
+        --flag-index: 116;
+    }
+
+    &[data-country="kp"] {
+        --flag-index: 117;
+    }
+
+    &[data-country="kr"] {
+        --flag-index: 118;
+    }
+
+    &[data-country="kw"] {
+        --flag-index: 119;
+    }
+
+    &[data-country="ky"] {
+        --flag-index: 120;
+    }
+
+    &[data-country="kz"] {
+        --flag-index: 121;
+    }
+
+    &[data-country="la"] {
+        --flag-index: 122;
+    }
+
+    &[data-country="lb"] {
+        --flag-index: 123;
+    }
+
+    &[data-country="lc"] {
+        --flag-index: 124;
+    }
+
+    &[data-country="li"] {
+        --flag-index: 125;
+    }
+
+    &[data-country="lk"] {
+        --flag-index: 126;
+    }
+
+    &[data-country="lr"] {
+        --flag-index: 127;
+    }
+
+    &[data-country="ls"] {
+        --flag-index: 128;
+    }
+
+    &[data-country="lt"] {
+        --flag-index: 129;
+    }
+
+    &[data-country="lu"] {
+        --flag-index: 130;
+    }
+
+    &[data-country="lv"] {
+        --flag-index: 131;
+    }
+
+    &[data-country="ly"] {
+        --flag-index: 132;
+    }
+
+    &[data-country="ma"] {
+        --flag-index: 133;
+    }
+
+    &[data-country="mc"] {
+        --flag-index: 134;
+    }
+
+    &[data-country="md"] {
+        --flag-index: 135;
+    }
+
+    &[data-country="me"] {
+        --flag-index: 136;
+    }
+
+    &[data-country="mf"] {
+        --flag-index: 137;
+    }
+
+    &[data-country="mg"] {
+        --flag-index: 138;
+    }
+
+    &[data-country="mh"] {
+        --flag-index: 139;
+    }
+
+    &[data-country="mk"] {
+        --flag-index: 140;
+    }
+
+    &[data-country="ml"] {
+        --flag-index: 141;
+    }
+
+    &[data-country="mm"] {
+        --flag-index: 142;
+    }
+
+    &[data-country="mn"] {
+        --flag-index: 143;
+    }
+
+    &[data-country="mo"] {
+        --flag-index: 144;
+    }
+
+    &[data-country="mp"] {
+        --flag-index: 145;
+    }
+
+    &[data-country="mq"] {
+        --flag-index: 146;
+    }
+
+    &[data-country="mr"] {
+        --flag-index: 147;
+    }
+
+    &[data-country="ms"] {
+        --flag-index: 148;
+    }
+
+    &[data-country="mt"] {
+        --flag-index: 149;
+    }
+
+    &[data-country="mu"] {
+        --flag-index: 150;
+    }
+
+    &[data-country="mv"] {
+        --flag-index: 151;
+    }
+
+    &[data-country="mw"] {
+        --flag-index: 152;
+    }
+
+    &[data-country="mx"] {
+        --flag-index: 153;
+    }
+
+    &[data-country="my"] {
+        --flag-index: 154;
+    }
+
+    &[data-country="mz"] {
+        --flag-index: 155;
+    }
+
+    &[data-country="na"] {
+        --flag-index: 156;
+    }
+
+    &[data-country="nc"] {
+        --flag-index: 157;
+    }
+
+    &[data-country="ne"] {
+        --flag-index: 158;
+    }
+
+    &[data-country="nf"] {
+        --flag-index: 159;
+    }
+
+    &[data-country="ng"] {
+        --flag-index: 160;
+    }
+
+    &[data-country="ni"] {
+        --flag-index: 161;
+    }
+
+    &[data-country="nl"] {
+        --flag-index: 162;
+    }
+
+    &[data-country="no"] {
+        --flag-index: 163;
+    }
+
+    &[data-country="np"] {
+        --flag-index: 164;
+    }
+
+    &[data-country="nr"] {
+        --flag-index: 165;
+    }
+
+    &[data-country="nu"] {
+        --flag-index: 166;
+    }
+
+    &[data-country="nz"] {
+        --flag-index: 167;
+    }
+
+    &[data-country="om"] {
+        --flag-index: 168;
+    }
+
+    &[data-country="pa"] {
+        --flag-index: 169;
+    }
+
+    &[data-country="pe"] {
+        --flag-index: 170;
+    }
+
+    &[data-country="pf"] {
+        --flag-index: 171;
+    }
+
+    &[data-country="pg"] {
+        --flag-index: 172;
+    }
+
+    &[data-country="ph"] {
+        --flag-index: 173;
+    }
+
+    &[data-country="pk"] {
+        --flag-index: 174;
+    }
+
+    &[data-country="pl"] {
+        --flag-index: 175;
+    }
+
+    &[data-country="pm"] {
+        --flag-index: 176;
+    }
+
+    &[data-country="pr"] {
+        --flag-index: 177;
+    }
+
+    &[data-country="ps"] {
+        --flag-index: 178;
+    }
+
+    &[data-country="pt"] {
+        --flag-index: 179;
+    }
+
+    &[data-country="pw"] {
+        --flag-index: 180;
+    }
+
+    &[data-country="py"] {
+        --flag-index: 181;
+    }
+
+    &[data-country="qa"] {
+        --flag-index: 182;
+    }
+
+    &[data-country="re"] {
+        --flag-index: 183;
+    }
+
+    &[data-country="ro"] {
+        --flag-index: 184;
+    }
+
+    &[data-country="rs"] {
+        --flag-index: 185;
+    }
+
+    &[data-country="ru"] {
+        --flag-index: 186;
+    }
+
+    &[data-country="rw"] {
+        --flag-index: 187;
+    }
+
+    &[data-country="sa"] {
+        --flag-index: 188;
+    }
+
+    &[data-country="sb"] {
+        --flag-index: 189;
+    }
+
+    &[data-country="sc"] {
+        --flag-index: 190;
+    }
+
+    &[data-country="sd"] {
+        --flag-index: 191;
+    }
+
+    &[data-country="se"] {
+        --flag-index: 192;
+    }
+
+    &[data-country="sg"] {
+        --flag-index: 193;
+    }
+
+    &[data-country="sh"] {
+        --flag-index: 194;
+    }
+
+    &[data-country="si"] {
+        --flag-index: 195;
+    }
+
+    &[data-country="sj"] {
+        --flag-index: 196;
+    }
+
+    &[data-country="sk"] {
+        --flag-index: 197;
+    }
+
+    &[data-country="sl"] {
+        --flag-index: 198;
+    }
+
+    &[data-country="sm"] {
+        --flag-index: 199;
+    }
+
+    &[data-country="sn"] {
+        --flag-index: 200;
+    }
+
+    &[data-country="so"] {
+        --flag-index: 201;
+    }
+
+    &[data-country="sr"] {
+        --flag-index: 202;
+    }
+
+    &[data-country="ss"] {
+        --flag-index: 203;
+    }
+
+    &[data-country="st"] {
+        --flag-index: 204;
+    }
+
+    &[data-country="sv"] {
+        --flag-index: 205;
+    }
+
+    &[data-country="sx"] {
+        --flag-index: 206;
+    }
+
+    &[data-country="sy"] {
+        --flag-index: 207;
+    }
+
+    &[data-country="sz"] {
+        --flag-index: 208;
+    }
+
+    &[data-country="tc"] {
+        --flag-index: 209;
+    }
+
+    &[data-country="td"] {
+        --flag-index: 210;
+    }
+
+    &[data-country="tg"] {
+        --flag-index: 211;
+    }
+
+    &[data-country="th"] {
+        --flag-index: 212;
+    }
+
+    &[data-country="tj"] {
+        --flag-index: 213;
+    }
+
+    &[data-country="tk"] {
+        --flag-index: 214;
+    }
+
+    &[data-country="tl"] {
+        --flag-index: 215;
+    }
+
+    &[data-country="tm"] {
+        --flag-index: 216;
+    }
+
+    &[data-country="tn"] {
+        --flag-index: 217;
+    }
+
+    &[data-country="to"] {
+        --flag-index: 218;
+    }
+
+    &[data-country="tr"] {
+        --flag-index: 219;
+    }
+
+    &[data-country="tt"] {
+        --flag-index: 220;
+    }
+
+    &[data-country="tv"] {
+        --flag-index: 221;
+    }
+
+    &[data-country="tw"] {
+        --flag-index: 222;
+    }
+
+    &[data-country="tz"] {
+        --flag-index: 223;
+    }
+
+    &[data-country="ua"] {
+        --flag-index: 224;
+    }
+
+    &[data-country="ug"] {
+        --flag-index: 225;
+    }
+
+    &[data-country="us"] {
+        --flag-index: 226;
+    }
+
+    &[data-country="uy"] {
+        --flag-index: 227;
+    }
+
+    &[data-country="uz"] {
+        --flag-index: 228;
+    }
+
+    &[data-country="va"] {
+        --flag-index: 229;
+    }
+
+    &[data-country="vc"] {
+        --flag-index: 230;
+    }
+
+    &[data-country="ve"] {
+        --flag-index: 231;
+    }
+
+    &[data-country="vg"] {
+        --flag-index: 232;
+    }
+
+    &[data-country="vi"] {
+        --flag-index: 233;
+    }
+
+    &[data-country="vn"] {
+        --flag-index: 234;
+    }
+
+    &[data-country="vu"] {
+        --flag-index: 235;
+    }
+
+    &[data-country="wf"] {
+        --flag-index: 236;
+    }
+
+    &[data-country="ws"] {
+        --flag-index: 237;
+    }
+
+    &[data-country="xk"] {
+        --flag-index: 238;
+    }
+
+    &[data-country="ye"] {
+        --flag-index: 239;
+    }
+
+    &[data-country="yt"] {
+        --flag-index: 240;
+    }
+
+    &[data-country="za"] {
+        --flag-index: 241;
+    }
+
+    &[data-country="zm"] {
+        --flag-index: 242;
+    }
+
+    &[data-country="zw"] {
+        --flag-index: 243;
+    }
+}

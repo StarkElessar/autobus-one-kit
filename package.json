@@ -23,7 +23,9 @@
 	"imports": {
 		"#components/*": "./src/components/*/index.ts",
 		"#icons": "./src/icons/index.ts",
-		"#internal/input-base": "./src/internal/input-base.tsx",
+		"#phone": "./src/phone/index.ts",
+		"#phone/text": "./src/phone/phone-text.ts",
+		"#internal": "./src/internal/index.ts",
 		"#internal/*.scss": "./src/internal/*.scss",
 		"#internal/*": "./src/internal/*.ts",
 		"#messages/*": "./src/messages/*.ts",
@@ -34,6 +36,7 @@
 		"./tokens.css": "./src/styles/tokens.css",
 		"./themes/*.css": "./src/styles/themes/*.css",
 		"./icons": "./src/icons/index.ts",
+		"./phone": "./src/phone/index.ts",
 		"./package.json": "./package.json",
 		"./*": "./src/components/*/index.ts"
 	},
@@ -49,7 +52,8 @@
 		"stand:check": "node stand/compare.ts",
 		"storybook": "storybook dev -p 6006",
 		"storybook:build": "storybook build -o storybook-static",
-		"icons:import": "node scripts/import-icons.ts"
+		"icons:import": "node scripts/import-icons.ts",
+		"flags:import": "node scripts/import-flags.ts"
 	},
 	"peerDependencies": {
 		"react": "^19.0.0",
@@ -57,10 +61,12 @@
 	},
 	"packageManager": "pnpm@11.29.1",
 	"dependencies": {
+		"@floating-ui/dom": "^1.8.0",
 		"@maskito/core": "^5.7.0",
 		"@maskito/kit": "^5.7.0",
 		"@maskito/react": "^5.7.0",
-		"classnames": "^2.5.1"
+		"classnames": "^2.5.1",
+		"libphonenumber-js": "^1.13.19"
 	},
 	"devDependencies": {
 		"@progress/kendo-svg-icons": "4.12.0",
@@ -78,6 +84,7 @@
 		"eslint": "^10.17.0",
 		"eslint-plugin-react-hooks": "7.1.1",
 		"globals": "^17.15.0",
+		"intl-tel-input": "29.5.13",
 		"playwright": "1.66.0",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",

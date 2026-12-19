@@ -1,3 +1,6 @@
+/** Столько цифр JavaScript хранит без искажений. */
+export const maxDigits = 15;
+
 /** Пробелы всех видов, кроме табуляции и перевода строки: те разделяют ячейки таблицы, а не тысячи. */
 const spaces = /[^\S\t\r\n]+/g;
 
@@ -95,14 +98,21 @@ export interface NumberFormat {
 /** Тысячи разделяет неразрывный пробел. */
 export const defaultNumberFormat: NumberFormat = { group: '\u00a0', decimal: ',' };
 
+/** Называются так же, как пропсы `NumericInput`, и значат то же. */
 export interface FormatNumberOptions {
-	minFraction: number;
-	grouping: boolean;
-	format: NumberFormat;
+	/** @default 0 */
+	decimals?: number | undefined;
+	/** @default true */
+	grouping?: boolean | undefined;
+	/** Настройку `KitProvider` функция не видит. По умолчанию `1 234,50`. */
+	numberFormat?: NumberFormat | undefined;
 }
 
-/** Показ числа. Дробных знаков не меньше `minFraction`, а лишние знаки значения видны все. */
-export function formatNumber(value: number, { minFraction, grouping, format }: FormatNumberOptions): string {
+/** Число так, как его показывает `NumericInput`. Дробных знаков не меньше `decimals`, а лишние знаки значения видны все. */
+export function formatNumber(
+	value: number,
+	{ decimals = 0, grouping = true, numberFormat = defaultNumberFormat }: FormatNumberOptions = {}
+): string {
 	const [mantissa, exponent] = splitExponent(Math.abs(value));
 	const [whole = '', fraction = ''] = mantissa.split('.');
 	const fractionLength = countFraction(value);
@@ -111,8 +121,18 @@ export function formatNumber(value: number, { minFraction, grouping, format }: F
 	const digits = `${whole}${fraction}`.padEnd(whole.length + exponent, '0').padStart(fractionLength + 1, '0');
 	const wholeLength = digits.length - fractionLength;
 
-	const shownWhole = digits.slice(0, wholeLength).replace(/\B(?=(?:\d{3})+$)/g, () => grouping ? format.group : '');
-	const shownFraction = digits.slice(wholeLength).padEnd(minFraction, '0');
+	const shownWhole = digits.slice(0, wholeLength).replace(/\B(?=(?:\d{3})+$)/g, () => grouping ? numberFormat.group : '');
+	const shownFraction = digits.slice(wholeLength).padEnd(decimals, '0');
 
-	return `${value < 0 ? '-' : ''}${shownWhole}${shownFraction && format.decimal}${shownFraction}`;
+	return `${value < 0 ? '-' : ''}${shownWhole}${shownFraction && numberFormat.decimal}${shownFraction}`;
+}
+
+/** Обратно к `formatNumber`: число из текста поля. null, если цифр в нём нет. */
+export function parseShownNumber(text: string, { group, decimal }: NumberFormat): number | null {
+	if (!/\d/.test(text)) {
+		return null;
+	}
+
+	// прибавленный ноль превращает -0 в 0
+	return Number(text.split(group).join('').replace(decimal, '.')) + 0;
 }

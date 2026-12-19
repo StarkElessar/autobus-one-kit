@@ -1,11 +1,12 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
-/** Список всех модулей сборки: по нему check.ts видит, что лишнего не попало. */
+/** Список всех модулей сборки и файлов, в которые они попали: по нему check.ts видит, что лишнего нет. */
 const modulesReport: Plugin = {
 	name: 'modules-report',
 	generateBundle(_, bundle) {
-		const modules = Object.values(bundle).flatMap((file) => file.type === 'chunk' ? file.moduleIds : []);
+		const modules = Object.values(bundle).flatMap((file) =>
+			file.type === 'chunk' ? file.moduleIds.map((id) => ({ id, file: file.name })) : []);
 
 		this.emitFile({ type: 'asset', fileName: 'modules.json', source: JSON.stringify(modules) });
 	}

@@ -1,6 +1,7 @@
 import { type ReactNode, useMemo } from 'react';
 
 import { defaultLabelTag, KitContext, type LabelTag } from '#internal/kit-context';
+import { defaultNumberFormat, type NumberFormat } from '#internal/number/number';
 import { createTranslate } from '#messages/create-translate';
 import type { KitMessages } from '#messages/kit-messages';
 
@@ -14,17 +15,23 @@ export interface KitProviderProps {
 	 * @default 'span'
 	 */
 	labelTag?: LabelTag | undefined;
+	/** Знаки тысяч и дробной части. От языка не зависят, по умолчанию `1 234,50`. */
+	numberFormat?: NumberFormat | undefined;
 	children: ReactNode;
 }
 
 export function KitProvider({
-	locale,
+	locale = 'ru',
 	messages,
 	labelTag = defaultLabelTag,
+	numberFormat: { group, decimal } = defaultNumberFormat,
 	children
 }: KitProviderProps) {
 	const translate = useMemo(() => createTranslate(locale, messages), [locale, messages]);
-	const context = useMemo(() => ({ translate, labelTag }), [translate, labelTag]);
+	const context = useMemo(
+		() => ({ locale, translate, labelTag, numberFormat: { group, decimal } }),
+		[locale, translate, labelTag, group, decimal]
+	);
 
 	return <KitContext value={context}>{children}</KitContext>;
 }

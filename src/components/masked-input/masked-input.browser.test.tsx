@@ -27,6 +27,33 @@ const compose = (text: string) =>
 	cdp().send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length });
 const finishComposition = (text: string) => cdp().send('Input.insertText', { text });
 
+test('MI-1: незаконченное слово наружу не уходит, законченное уходит один раз', async () => {
+	const onValueChange = vi.fn();
+
+	await render(<MaskedInput data-testid='input' mask='0000' defaultValue='1234' onValueChange={onValueChange}/>);
+	input().focus();
+	input().select();
+	await compose('n');
+	expect(input().value).toBe('n');
+	expect(onValueChange).not.toHaveBeenCalled();
+
+	await compose('56');
+	await finishComposition('56');
+	await expect.poll(() => onValueChange.mock.calls).toEqual([['56']]);
+	expect(input().value).toBe('56');
+});
+
+test('MI-6: без маски незаконченное слово уходит сразу', async () => {
+	const onValueChange = vi.fn();
+
+	await render(<MaskedInput data-testid='input' onValueChange={onValueChange}/>);
+	input().focus();
+	await compose('b');
+	await compose('bu');
+
+	expect(onValueChange.mock.calls).toEqual([['b'], ['bu']]);
+});
+
 test('MI-1: лишнее не вводится', async () => {
 	const onValueChange = vi.fn();
 

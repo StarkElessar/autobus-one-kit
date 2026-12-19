@@ -39,6 +39,16 @@
         color: var(--autobus-color-error);
     }
 
+    /* Одна строка занимает столько же, сколько поле: при переходе к правке форма не прыгает */
+    .value {
+        box-sizing: border-box;
+        min-inline-size: 0;
+        min-block-size: var(--autobus-control-height);
+        padding-block: calc((var(--autobus-control-height) - 1lh) / 2);
+
+        overflow-wrap: anywhere;
+    }
+
     .control {
         display: flex;
         gap: calc(var(--autobus-space) * 2);

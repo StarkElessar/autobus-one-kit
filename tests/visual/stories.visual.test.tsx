@@ -2,13 +2,23 @@ import '#styles/tokens.css';
 
 import { composeStories } from '@storybook/react-vite';
 import type { ComponentType } from 'react';
-import { expect, test } from 'vitest';
+import { userEvent, within } from 'storybook/test';
+import { beforeAll, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import { applyTheme, themeNames } from '#storybook/themes';
 
+import flagsUrl from '../../src/components/phone-input/flags.webp';
+import largeFlagsUrl from '../../src/components/phone-input/flags@2x.webp';
+
 type StoryModule = Parameters<typeof composeStories>[0];
+
+type Story = ComponentType & {
+	/** `screenshot.play`: снять после `play`. У остальных он кликает по контролу и испортил бы снимок. */
+	parameters?: { screenshot?: { play?: boolean } };
+	play?: (context: object) => Promise<void>;
+};
 
 const modules = import.meta.glob<StoryModule>('../../src/**/*.stories.tsx', { eager: true });
 
@@ -18,10 +28,22 @@ const toKebabCase = (name: string) => name.replace(/([a-z\d])([A-Z])/g, '$1-$2')
 const shots = Object.entries(modules).flatMap(([path, module]) => {
 	const component = path.replace(/^.*\/|\.stories\.tsx$/g, '');
 	// При разборе через glob типы историй теряются
-	const stories = composeStories(module) as Record<string, ComponentType>;
+	const stories = composeStories(module) as Record<string, Story>;
 
 	return Object.entries(stories).flatMap(([story, Story]) =>
 		themeNames.map((theme) => ({ name: `${component}-${toKebabCase(story)}-${theme}`, Story, theme })));
+});
+
+// иначе в кадр попал бы номер до загрузки правил и страна без флага
+beforeAll(async () => {
+	await import('#phone');
+
+	for (const url of [flagsUrl, largeFlagsUrl]) {
+		const image = new Image();
+
+		image.src = url;
+		await image.decode();
+	}
 });
 
 test.for(shots)('$name', async ({ name, Story, theme }) => {
@@ -35,5 +57,11 @@ test.for(shots)('$name', async ({ name, Story, theme }) => {
 		</div>
 	);
 
-	await expect.element(page.getByTestId('frame')).toMatchScreenshot(name);
+	const frame = page.getByTestId('frame');
+
+	if (Story.parameters?.screenshot?.play) {
+		await Story.play?.({ canvas: within(frame.element() as HTMLElement), userEvent });
+	}
+
+	await expect.element(frame).toMatchScreenshot(name);
 });
