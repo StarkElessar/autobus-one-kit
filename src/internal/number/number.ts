@@ -1,3 +1,6 @@
+/** Столько цифр JavaScript хранит без искажений. */
+export const maxDigits = 15;
+
 /** Пробелы всех видов, кроме табуляции и перевода строки: те разделяют ячейки таблицы, а не тысячи. */
 const spaces = /[^\S\t\r\n]+/g;
 
@@ -115,4 +118,14 @@ export function formatNumber(value: number, { minFraction, grouping, format }: F
 	const shownFraction = digits.slice(wholeLength).padEnd(minFraction, '0');
 
 	return `${value < 0 ? '-' : ''}${shownWhole}${shownFraction && format.decimal}${shownFraction}`;
+}
+
+/** Обратно к `formatNumber`: число из текста поля. null, если цифр в нём нет. */
+export function parseShownNumber(text: string, { group, decimal }: NumberFormat): number | null {
+	if (!/\d/.test(text)) {
+		return null;
+	}
+
+	// прибавленный ноль превращает -0 в 0
+	return Number(text.split(group).join('').replace(decimal, '.')) + 0;
 }

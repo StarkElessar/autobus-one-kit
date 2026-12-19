@@ -48,8 +48,9 @@ export function InputBase({
 				placeholder={placeholder ?? translate('enterData')}
 				value={text}
 				onInput={(event) => {
-					onInput?.(event);
+					// до обработчика страницы: он может увести фокус, а при уходе поле фиксирует набранное
 					onTextChange(event.currentTarget.value);
+					onInput?.(event);
 				}}
 			/>
 			{after}

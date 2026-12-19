@@ -6,6 +6,7 @@ import {
 	defaultNumberFormat,
 	formatNumber,
 	parsePastedNumber,
+	parseShownNumber,
 	roundNumber,
 	stepNumber
 } from './number';
@@ -161,4 +162,21 @@ test.each([
 	[{ group: '$&', decimal: '.' }, '1$&234$&567.50']
 ])('показ со знаками приложения %o: %s', (format, expected) => {
 	expect(formatNumber(1234567.5, { minFraction: 2, grouping: true, format })).toBe(expected);
+});
+
+test.each([
+	['1\u00a0234,50', 1234.5],
+	['-12', -12],
+	['0,', 0],
+	[',5', 0.5],
+	['-0', 0],
+	['', null],
+	['-', null],
+	['-,', null]
+])('текст поля %j это число %j', (text, expected) => {
+	expect(parseShownNumber(text, defaultNumberFormat)).toBe(expected);
+});
+
+test('текст поля со знаками приложения', () => {
+	expect(parseShownNumber('1,234,567.5', { group: ',', decimal: '.' })).toBe(1234567.5);
 });

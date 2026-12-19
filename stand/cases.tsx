@@ -1,5 +1,6 @@
 import { Button, ButtonVariant } from '#components/button';
 import { Input } from '#components/input';
+import { NumericInput } from '#components/numeric-input';
 import { TextArea } from '#components/text-area';
 import { saveIcon } from '#icons';
 
@@ -25,6 +26,12 @@ const fieldStates = [StandState.Normal, StandState.Focus];
 const inputHtml = (className = '', attributes = '') => [
 	`<span class="k-input k-textbox ${className}" style="width: 200px">`,
 	`<input class="k-input-inner" value="Иван" ${attributes}>`,
+	'</span>'
+].join('');
+
+const numericHtml = [
+	'<span class="k-input k-numerictextbox" style="width: 200px">',
+	'<input class="k-input-inner" value="1\u00a0234">',
 	'</span>'
 ].join('');
 
@@ -116,6 +123,22 @@ export const cases: readonly StandCase[] = [
 		target: field,
 		states: [StandState.Normal],
 		accepted: { height }
+	},
+	{
+		name: 'numeric-input',
+		referenceHtml: numericHtml,
+		render: () => <NumericInput className='input' defaultValue={1234}/>,
+		target: field,
+		states: fieldStates,
+		accepted: { height }
+	},
+	{
+		name: 'numeric-input-text',
+		referenceHtml: numericHtml,
+		render: () => <NumericInput className='input' defaultValue={1234}/>,
+		target: fieldText,
+		states: fieldStates,
+		accepted: { height: { kit: '28px', reason: 'Поле выше на 1px, рамка та же' } }
 	},
 	{
 		name: 'text-area',
