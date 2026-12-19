@@ -1,0 +1,59 @@
+/* Обёртка ничего не занимает: элемент остаётся участником раскладки страницы */
+.anchor {
+    display: contents;
+}
+
+.tooltip {
+    inset: 0 auto auto 0;
+
+    overflow: visible;
+
+    box-sizing: border-box;
+    inline-size: max-content;
+    max-inline-size: min(calc(var(--autobus-space) * 120), 100vi);
+    margin: 0;
+    padding-block: var(--autobus-space);
+    padding-inline: calc(var(--autobus-space) * 2);
+    border: 0;
+    border-radius: var(--autobus-radius);
+
+    font-family: var(--autobus-font-family);
+    font-size: calc(var(--autobus-font-size) * 11 / 12);
+    font-weight: 400;
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-on-base);
+    text-align: start;
+    overflow-wrap: break-word;
+    white-space: normal;
+
+    background-color: var(--autobus-color-base);
+    box-shadow: var(--autobus-shadow-panel);
+
+    /* Квадрат вплотную к подсказке, от которого виден треугольник глубиной в половину стороны */
+    .arrow {
+        position: absolute;
+        inline-size: calc(var(--autobus-space) * 3);
+        block-size: calc(var(--autobus-space) * 3);
+        background-color: inherit;
+    }
+
+    &[data-side="bottom"] .arrow {
+        inset-block-end: 100%;
+        clip-path: polygon(50% 50%, 100% 100%, 0 100%);
+    }
+
+    &[data-side="top"] .arrow {
+        inset-block-start: 100%;
+        clip-path: polygon(0 0, 100% 0, 50% 50%);
+    }
+
+    &[data-side="left"] .arrow {
+        inset-inline-start: 100%;
+        clip-path: polygon(0 0, 50% 50%, 0 100%);
+    }
+
+    &[data-side="right"] .arrow {
+        inset-inline-end: 100%;
+        clip-path: polygon(50% 50%, 100% 0, 100% 100%);
+    }
+}

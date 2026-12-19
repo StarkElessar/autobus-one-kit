@@ -1,0 +1,12 @@
+.popup {
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.root {
+    min-inline-size: var(--popup-anchor-width);
+}
+
+.menu {
+    outline: none;
+}

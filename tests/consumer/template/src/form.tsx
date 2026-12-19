@@ -1,16 +1,23 @@
-/** Все контролы первого этапа. Загружается отдельно от кнопки: по ней видно, что кит не тянет лишнего. */
+/** Все контролы, меню, окно, сообщение и уведомление. Загружается отдельно от кнопки: по ней видно, что кит не тянет лишнего. */
 import { Button } from '@stark/autobus-one-kit/button';
 import { ButtonGroup } from '@stark/autobus-one-kit/button-group';
 import { Checkbox } from '@stark/autobus-one-kit/checkbox';
+import { ContextMenu } from '@stark/autobus-one-kit/context-menu';
+import { showConfirm } from '@stark/autobus-one-kit/dialog';
+import { DropDownButton } from '@stark/autobus-one-kit/drop-down-button';
 import { Field } from '@stark/autobus-one-kit/field';
 import { Input } from '@stark/autobus-one-kit/input';
 import { KitProvider } from '@stark/autobus-one-kit/kit-provider';
 import { MaskedInput } from '@stark/autobus-one-kit/masked-input';
+import { Menu } from '@stark/autobus-one-kit/menu';
 import { formatNumber, NumericInput } from '@stark/autobus-one-kit/numeric-input';
 import { PasswordInput } from '@stark/autobus-one-kit/password-input';
 import { type PhoneCountry, PhoneInput } from '@stark/autobus-one-kit/phone-input';
 import { RadioGroup } from '@stark/autobus-one-kit/radio-group';
 import { TextArea } from '@stark/autobus-one-kit/text-area';
+import { showToast } from '@stark/autobus-one-kit/toast';
+import { Tooltip } from '@stark/autobus-one-kit/tooltip';
+import { Window } from '@stark/autobus-one-kit/window';
 import { useState } from 'react';
 
 const country: PhoneCountry = 'ru';
@@ -22,6 +29,24 @@ export default function Form() {
 	const [kind, setKind] = useState<'group' | 'personal' | null>('group');
 	const [days, setDays] = useState<readonly number[]>([1]);
 	const [isPublic, setIsPublic] = useState(false);
+	const [isOpen, setIsOpen] = useState(false);
+
+	const items = (
+		<Menu.Item
+			onSelect={() => {
+				setIsOpen(true);
+			}}
+		>
+			Править
+		</Menu.Item>
+	);
+
+	const close = async () => {
+		if (await showConfirm({ title: 'Закрыть окно?' })) {
+			setIsOpen(false);
+			showToast({ kind: 'success', content: 'Окно закрыто' });
+		}
+	};
 
 	return (
 		<KitProvider labelTag='label' numberFormat={{ group: ' ', decimal: ',' }}>
@@ -64,6 +89,14 @@ export default function Form() {
 				<Button type='submit'>Отправить</Button>
 				<output>{sent}</output>
 			</form>
+			<ContextMenu items={items}><p>Правая кнопка</p></ContextMenu>
+			<Tooltip content='Подсказка'><span>Слово</span></Tooltip>
+			<DropDownButton items={items}>Действия</DropDownButton>
+			{isOpen && (
+				<Window.Root title='Окно' modal onClose={() => void close()}>
+					<Window.Content>Текст окна</Window.Content>
+				</Window.Root>
+			)}
 		</KitProvider>
 	);
 }

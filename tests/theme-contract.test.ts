@@ -24,8 +24,10 @@ const baseTokens = [
 	'--autobus-color-error',
 	'--autobus-color-success',
 	'--autobus-color-warning',
+	'--autobus-color-info',
 	'--autobus-color-panel',
 	'--autobus-color-panel-hover',
+	'--autobus-color-backdrop',
 	'--autobus-font-family',
 	'--autobus-font-size',
 	'--autobus-line-height',
@@ -35,7 +37,8 @@ const baseTokens = [
 	'--autobus-check-size',
 	'--autobus-check-radius',
 	'--autobus-field-label-width',
-	'--autobus-shadow-panel'
+	'--autobus-shadow-panel',
+	'--autobus-window-layer'
 ];
 
 /** Имена токенов, которые файл объявляет. Использования внутри var() сюда не попадают. */

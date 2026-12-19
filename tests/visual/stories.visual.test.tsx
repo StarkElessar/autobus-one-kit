@@ -15,8 +15,11 @@ import largeFlagsUrl from '../../src/components/phone-input/flags@2x.webp';
 type StoryModule = Parameters<typeof composeStories>[0];
 
 type Story = ComponentType & {
-	/** `screenshot.play`: снять после `play`. У остальных он кликает по контролу и испортил бы снимок. */
-	parameters?: { screenshot?: { play?: boolean } };
+	/**
+	 * `screenshot.play`: снять после `play`. У остальных он кликает по контролу и испортил бы снимок.
+	 * `screenshot.selector`: снять этот элемент. Окно и уведомления лежат в `body`, а не в кадре истории.
+	 */
+	parameters?: { screenshot?: { play?: boolean; selector?: string } };
 	play?: (context: object) => Promise<void>;
 };
 
@@ -46,6 +49,16 @@ beforeAll(async () => {
 	}
 });
 
+const getElement = (selector: string) => {
+	const element = document.querySelector(selector);
+
+	if (!element) {
+		throw new Error(`Снимать нечего: нет ${selector}`);
+	}
+
+	return element;
+};
+
 test.for(shots)('$name', async ({ name, Story, theme }) => {
 	applyTheme(theme);
 	await render(
@@ -63,5 +76,7 @@ test.for(shots)('$name', async ({ name, Story, theme }) => {
 		await Story.play?.({ canvas: within(frame.element() as HTMLElement), userEvent });
 	}
 
-	await expect.element(frame).toMatchScreenshot(name);
+	const { selector } = Story.parameters?.screenshot ?? {};
+
+	await expect.element(selector ? page.elementLocator(getElement(selector)) : frame).toMatchScreenshot(name);
 });

@@ -20,8 +20,10 @@
     --autobus-color-error: #dc3545;
     --autobus-color-success: #198754;
     --autobus-color-warning: #ffc107;
+    --autobus-color-info: #0dcaf0;
     --autobus-color-panel: #fff;
     --autobus-color-panel-hover: #e9ecef;
+    --autobus-color-backdrop: rgb(0 0 0 / 50%);
 
     /* Базовые: шрифт, форма, размер */
     --autobus-font-family: system-ui, sans-serif;
@@ -34,12 +36,20 @@
     --autobus-check-radius: 3px;
     --autobus-field-label-width: calc(100% * 3 / 12);
     --autobus-shadow-panel: 0 8px 16px rgb(0 0 0 / 15%);
+    --autobus-window-layer: 1000;
 
     /* Производные: наведение и нажатие */
     --autobus-color-base-hover: color-mix(in oklch, var(--autobus-color-base), var(--autobus-color-on-base) 10%);
     --autobus-color-base-active: color-mix(in oklch, var(--autobus-color-base), var(--autobus-color-on-base) 20%);
     --autobus-color-primary-hover: color-mix(in oklch, var(--autobus-color-primary), var(--autobus-color-on-primary) 10%);
     --autobus-color-primary-active: color-mix(in oklch, var(--autobus-color-primary), var(--autobus-color-on-primary) 20%);
+
+    /* Производные: уведомления */
+    --autobus-color-on-toast: #fff;
+    --autobus-color-toast-success: var(--autobus-color-success);
+    --autobus-color-toast-error: var(--autobus-color-error);
+    --autobus-color-toast-warning: var(--autobus-color-warning);
+    --autobus-color-toast-info: var(--autobus-color-info);
 
     /* Производные: кольцо фокуса */
     --autobus-focus-ring-width: 3px;

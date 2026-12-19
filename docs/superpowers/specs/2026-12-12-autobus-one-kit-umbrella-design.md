@@ -31,7 +31,7 @@ BackOffice и CMS построены на Razor и Kendo UI для jQuery. Ну�
 - Перенос самих страниц. Это работа в репозиториях-потребителях.
 - Готовая тёмная тема: в нынешнем интерфейсе её нет. Устройство токенов позволяет добавить её позже отдельным файлом темы. **[П]**
 - SSR.
-- Замена SweetAlert, тостов, Fancybox, карт и BPMN: это не Kendo. **[П]**
+- Замена Fancybox, карт и BPMN: это не Kendo. **[П]** Сообщения вместо SweetAlert и уведомления входят в этап 2. **[В]**
 
 **Провал, даже если всё работает**
 
@@ -451,7 +451,7 @@ Storybook публикуется на GitHub Pages **[В]**, чтобы его �
 |---|---|
 | 0. Основа | Репозиторий, пакет, токены, тема `classic` и проверочная тема, иконки, Storybook, тесты, CI, стенд сверки, шаблон реестра. Проверка установки в BackOffice |
 | 1. Простые контролы | Button (он же кнопка с одной иконкой), ButtonGroup, Input, PasswordInput, TextArea, NumericInput, MaskedInput, PhoneInput, Checkbox, RadioGroup, Field (подпись, обязательность, ошибка, режим просмотра) |
-| 2. Оверлеи | Панель, Tooltip, Window, Dialog, ContextMenu, DropDownButton |
+| 2. Оверлеи | Панель, Tooltip, Window, сообщения и вопросы, уведомления, ContextMenu, DropDownButton |
 | 3. Навигация | Tabs, Accordion, глобальное Menu |
 | 4. Списки | ListBox (внутренний), DropDownList, ComboBox, MultiSelect, AutoComplete |
 | 5. Даты | Calendar, DatePicker, TimePicker, DateTimePicker, Period, большой календарь выбора дней |

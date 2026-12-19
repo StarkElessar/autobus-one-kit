@@ -1,0 +1,119 @@
+.host {
+    pointer-events: none;
+
+    inset: 0 0 auto auto;
+
+    overflow: auto;
+
+    box-sizing: border-box;
+    inline-size: max-content;
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    background: none;
+
+    /* Пустое место не мешает странице, отступ вокруг нужен только уведомлениям */
+    &:not(:empty) {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--autobus-space) * 3);
+
+        /* Прокрутка обрезает всё за краем, поэтому слева и снизу есть место для тени */
+        padding-block: calc(var(--autobus-space) * 4) calc(var(--autobus-space) * 8);
+        padding-inline: calc(var(--autobus-space) * 8) calc(var(--autobus-space) * 4);
+    }
+}
+
+.toast {
+    pointer-events: auto;
+    cursor: pointer;
+
+    position: relative;
+
+    display: flex;
+    flex-shrink: 0;
+    gap: calc(var(--autobus-space) * 11 / 3);
+    align-items: center;
+
+    box-sizing: border-box;
+    inline-size: calc(var(--autobus-space) * 100);
+    max-inline-size: 100%;
+    padding: calc(var(--autobus-space) * 5);
+    border-radius: var(--autobus-radius);
+
+    font-family: var(--autobus-font-family);
+    font-size: calc(var(--autobus-font-size) * 14 / 12);
+    font-weight: 400;
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-on-toast);
+
+    box-shadow: var(--autobus-shadow-panel);
+
+    &:not(:hover, :focus-within) {
+        opacity: 0.8;
+
+        .close {
+            opacity: 0;
+        }
+    }
+
+    &[data-kind="success"] {
+        background-color: var(--autobus-color-toast-success);
+    }
+
+    &[data-kind="error"] {
+        background-color: var(--autobus-color-toast-error);
+    }
+
+    &[data-kind="warning"] {
+        background-color: var(--autobus-color-toast-warning);
+    }
+
+    &[data-kind="info"] {
+        background-color: var(--autobus-color-toast-info);
+    }
+
+    a {
+        color: inherit;
+    }
+}
+
+.icon {
+    flex-shrink: 0;
+    inline-size: calc(var(--autobus-space) * 8);
+    block-size: calc(var(--autobus-space) * 8);
+}
+
+.content {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: break-word;
+}
+
+.close {
+    cursor: pointer;
+
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+
+    display: flex;
+
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--autobus-radius);
+
+    color: inherit;
+
+    appearance: none;
+    background: none;
+
+    &:focus-visible {
+        outline: 2px solid;
+        outline-offset: -2px;
+    }
+}

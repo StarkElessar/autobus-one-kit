@@ -19,8 +19,10 @@
     --autobus-color-error: #b45309;
     --autobus-color-success: #0f766e;
     --autobus-color-warning: #a16207;
+    --autobus-color-info: #1d4ed8;
     --autobus-color-panel: #ecfccb;
     --autobus-color-panel-hover: #bef264;
+    --autobus-color-backdrop: rgb(126 34 206 / 40%);
     --autobus-font-family: georgia, serif;
     --autobus-font-size: 18px;
     --autobus-line-height: 1.4;
@@ -31,4 +33,5 @@
     --autobus-check-radius: 9px;
     --autobus-field-label-width: 40%;
     --autobus-shadow-panel: 0 0 0 4px #7e22ce;
+    --autobus-window-layer: 5;
 }

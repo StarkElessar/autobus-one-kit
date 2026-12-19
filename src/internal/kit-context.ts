@@ -16,13 +16,15 @@ export interface KitContextValue {
 
 export const defaultLabelTag: LabelTag = 'span';
 
-/** Настройки кита. Значение по умолчанию работает без `KitProvider`. */
-export const KitContext = createContext<KitContextValue>({
+/** Настройки без `KitProvider`. */
+export const defaultKitContext: KitContextValue = {
 	locale: 'ru',
 	translate: createTranslate(),
 	labelTag: defaultLabelTag,
 	numberFormat: defaultNumberFormat
-});
+};
+
+export const KitContext = createContext(defaultKitContext);
 
 export function useTranslate() {
 	return useContext(KitContext).translate;

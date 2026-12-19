@@ -55,7 +55,12 @@ UI-кит на React 19: исходники без сборки, темы на C
 | `/phone-input` | Телефон с выбором страны |
 | `/checkbox`, `/radio-group` | Флажок и выбор одного варианта |
 | `/field` | Строка формы: подпись, контрол, ошибка, режим просмотра |
-| `/kit-provider` | Язык, тексты, знаки в числах и тег подписей на всё приложение |
+| `/tooltip` | Подсказка у элемента |
+| `/drop-down-button`, `/context-menu`, `/menu` | Меню у кнопки и по правой кнопке мыши, пункты к ним |
+| `/window` | Окно: двигается, меняет размер, разворачивается |
+| `/dialog` | Сообщения `showAlert`, `showConfirm`, `showChoice` |
+| `/toast` | Уведомления `showToast` |
+| `/kit-provider` | Язык, тексты, знаки в числах и тег подписей на всё приложение. Место для сообщений и уведомлений |
 | `/phone` | `parsePhone` и `formatPhone` |
 | `/icon`, `/icons` | Иконка и набор контуров |
 
@@ -94,6 +99,34 @@ UI-кит на React 19: исходники без сборки, темы на C
 ```
 
 Вся форма целиком есть в [Storybook](https://starkelessar.github.io/autobus-one-kit/), раздел «Форма».
+
+## Окна, сообщения, уведомления
+
+Окно рисует страница, пока оно нужно. Крестик и Esc зовут `onClose`:
+
+```tsx
+{isOpen && (
+    <Window.Root title='Заявка' modal onClose={() => setIsOpen(false)}>
+        <Window.Content>…</Window.Content>
+        <Window.Actions><Button onClick={save}>Сохранить</Button></Window.Actions>
+    </Window.Root>
+)}
+```
+
+Сообщения и уведомления это функции, их зовут откуда угодно. Рисует их `KitProvider`, он должен быть на странице:
+
+```ts
+if (await showConfirm({ title: 'Удалить заявку?', confirmText: 'Удалить', focusCancel: true })) {
+    await remove(id);
+    showToast({ kind: 'success', content: 'Заявка удалена' });
+}
+```
+
+Сообщения показываются по очереди, одинаковые сливаются в одно.
+
+Над чем стоят окна, решает переменная `--autobus-window-layer`: она должна быть больше `z-index` шапки сайта.
+
+Страница целиком есть в [Storybook](https://starkelessar.github.io/autobus-one-kit/), раздел «Страница».
 
 ## Настройки на всё приложение
 
