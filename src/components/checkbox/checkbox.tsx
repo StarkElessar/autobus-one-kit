@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { CheckBase, type CheckBaseProps } from '#internal/check-base';
+import { CheckBase, type CheckBaseProps } from '#internal';
 import { useControllableValue } from '#internal/use-controllable-value';
 
 export interface CheckboxProps extends Omit<CheckBaseProps, 'type'> {

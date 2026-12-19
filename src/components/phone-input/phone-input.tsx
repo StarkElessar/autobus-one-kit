@@ -6,9 +6,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { Icon } from '#components/icon';
 import type { InputProps } from '#components/input';
 import { caretAltDownIcon } from '#icons';
-import { InputBase } from '#internal/input-base';
+import { InputBase, Popup, PopupCloseReason } from '#internal';
 import { useLocale, useTranslate } from '#internal/kit-context';
-import { Popup, PopupCloseReason } from '#internal/popup';
 import { useTextValue } from '#internal/use-controllable-value';
 import type { PhoneCountry } from '#phone';
 import { cleanPhone } from '#phone/text';

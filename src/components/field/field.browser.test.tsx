@@ -361,6 +361,17 @@ test.each([['classic', 30], ['probe', 48]] as const)('FD-9: в теме %s вы�
 
 	expect(height()).toBe(expected);
 
+	// и текст стоит на одной линии с подписью
+	const lineTop = (element: Element) => {
+		const range = document.createRange();
+
+		range.selectNodeContents(element);
+
+		return range.getBoundingClientRect().top;
+	};
+
+	expect(lineTop(byId('value'))).toBe(lineTop(page.getByText('Ответственный').element()));
+
 	await screen.rerender(row({ editing: true }));
 	expect(height()).toBe(expected);
 

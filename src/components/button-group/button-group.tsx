@@ -32,7 +32,8 @@ interface SingleProps<T extends ButtonValue> {
 	/** Начальный выбор, если им управляет сам компонент. */
 	defaultValue?: T | null | undefined;
 	/** Срабатывает, когда пользователь выбрал другую кнопку. */
-	onValueChange?: ((value: T) => void) | undefined;
+	// NoInfer: без strictFunctionTypes TypeScript взял бы тип ещё и из setState
+	onValueChange?: ((value: NoInfer<T>) => void) | undefined;
 }
 
 interface MultipleProps<T extends ButtonValue> {
@@ -41,7 +42,7 @@ interface MultipleProps<T extends ButtonValue> {
 	value?: readonly T[] | undefined;
 	defaultValue?: readonly T[] | undefined;
 	/** Значения идут в порядке кнопок, а не кликов. */
-	onValueChange?: ((value: T[]) => void) | undefined;
+	onValueChange?: ((value: NoInfer<T>[]) => void) | undefined;
 }
 
 export type ButtonGroupRootProps<T extends ButtonValue> = ButtonGroupOwnProps & (SingleProps<T> | MultipleProps<T>);

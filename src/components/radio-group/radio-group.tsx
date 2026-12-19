@@ -3,7 +3,7 @@ import styles from './radio-group.module.scss';
 import cn from 'classnames';
 import { type ComponentPropsWithRef, createContext, type ReactNode, useContext, useId } from 'react';
 
-import { CheckBase, type CheckBaseProps } from '#internal/check-base';
+import { CheckBase, type CheckBaseProps } from '#internal';
 import { useFieldControl } from '#internal/field-context';
 import { useControllableValue } from '#internal/use-controllable-value';
 
@@ -27,7 +27,8 @@ export interface RadioGroupRootProps<T extends RadioValue>
 	/** Начальный выбор, если им управляет сам компонент. */
 	defaultValue?: T | null | undefined;
 	/** Срабатывает, когда пользователь выбрал другой вариант. */
-	onValueChange?: ((value: T) => void) | undefined;
+	// NoInfer: без strictFunctionTypes TypeScript взял бы тип ещё и из setState
+	onValueChange?: ((value: NoInfer<T>) => void) | undefined;
 	/** Недоступна вся группа. */
 	disabled?: boolean | undefined;
 	/** Подсвечивает ошибку. Внутри `Field` её подсвечивает и `error` поля. */

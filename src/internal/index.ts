@@ -1,0 +1,7 @@
+/**
+ * Внутренние компоненты. Импортировать их только отсюда, через `#internal`: алиас, который ведёт прямо на `.tsx`,
+ * Vite не включает в предсборку, и в dev-режиме проекта такой модуль приходит сырым, со второй копией контекста.
+ */
+export { CheckBase, type CheckBaseProps } from './check-base';
+export { InputBase, type InputBaseProps } from './input-base';
+export { Popup, PopupCloseReason } from './popup';

@@ -1,6 +1,6 @@
 import { type ComponentPropsWithRef, type KeyboardEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { InputBase } from '#internal/input-base';
+import { InputBase } from '#internal';
 import { useNumberFormat } from '#internal/kit-context';
 import {
 	commitNumber,

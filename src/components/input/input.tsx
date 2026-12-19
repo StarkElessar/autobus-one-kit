@@ -1,6 +1,6 @@
 import { type ComponentPropsWithRef, useMemo } from 'react';
 
-import { InputBase } from '#internal/input-base';
+import { InputBase } from '#internal';
 import { allowMask } from '#internal/masks';
 import { useTextValue } from '#internal/use-controllable-value';
 
