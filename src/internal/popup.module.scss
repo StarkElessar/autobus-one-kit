@@ -1,0 +1,21 @@
+/* Общий вид всех выпадающих панелей. Своё содержимое и размеры задаёт тот, кто панель открыл. */
+.popup {
+    /* Отсюда отсчитывается положение, иначе ширина зависела бы от того, где панель стояла до него */
+    inset: 0 auto auto 0;
+
+    box-sizing: border-box;
+    inline-size: max-content;
+    margin: 0;
+    padding-block: calc(var(--autobus-space) * 2);
+    padding-inline: 0;
+    border: 1px solid var(--autobus-color-primary);
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    font-weight: 400;
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-on-surface);
+
+    background-color: var(--autobus-color-panel);
+    box-shadow: var(--autobus-shadow-panel);
+}

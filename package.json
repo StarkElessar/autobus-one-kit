@@ -26,6 +26,7 @@
 		"#phone": "./src/phone/index.ts",
 		"#internal/input-base": "./src/internal/input-base.tsx",
 		"#internal/check-base": "./src/internal/check-base.tsx",
+		"#internal/popup": "./src/internal/popup.tsx",
 		"#internal/*.scss": "./src/internal/*.scss",
 		"#internal/*": "./src/internal/*.ts",
 		"#messages/*": "./src/messages/*.ts",
@@ -60,6 +61,7 @@
 	},
 	"packageManager": "pnpm@11.29.1",
 	"dependencies": {
+		"@floating-ui/dom": "^1.8.0",
 		"@maskito/core": "^5.7.0",
 		"@maskito/kit": "^5.7.0",
 		"@maskito/react": "^5.7.0",
