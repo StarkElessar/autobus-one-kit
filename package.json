@@ -24,6 +24,7 @@
 		"#components/*": "./src/components/*/index.ts",
 		"#icons": "./src/icons/index.ts",
 		"#phone": "./src/phone/index.ts",
+		"#phone/text": "./src/phone/phone-text.ts",
 		"#internal/input-base": "./src/internal/input-base.tsx",
 		"#internal/check-base": "./src/internal/check-base.tsx",
 		"#internal/popup": "./src/internal/popup.tsx",
@@ -53,7 +54,8 @@
 		"stand:check": "node stand/compare.ts",
 		"storybook": "storybook dev -p 6006",
 		"storybook:build": "storybook build -o storybook-static",
-		"icons:import": "node scripts/import-icons.ts"
+		"icons:import": "node scripts/import-icons.ts",
+		"flags:import": "node scripts/import-flags.ts"
 	},
 	"peerDependencies": {
 		"react": "^19.0.0",
@@ -84,6 +86,7 @@
 		"eslint": "^10.17.0",
 		"eslint-plugin-react-hooks": "7.1.1",
 		"globals": "^17.15.0",
+		"intl-tel-input": "29.5.13",
 		"playwright": "1.66.0",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",

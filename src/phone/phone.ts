@@ -7,6 +7,8 @@ import {
 	parsePhoneNumberFromString
 } from 'libphonenumber-js/min';
 
+import { cleanPhone } from './phone-text';
+
 /** Код страны из двух букв: `ru`, `ae`. */
 export type PhoneCountry = Lowercase<CountryCode>;
 
@@ -20,9 +22,6 @@ export interface PhoneReading {
 
 const toLibrary = (country: PhoneCountry) => country.toUpperCase() as CountryCode;
 const fromLibrary = (country: CountryCode) => country.toLowerCase() as PhoneCountry;
-
-/** Цифры и плюс, если он стоит первым. */
-const clean = (text: string) => (/^\D*\+/.test(text) ? '+' : '') + text.replace(/\D/g, '');
 
 const isPossible = (number: string) => {
 	const parsed = parsePhoneNumberFromString(number);
@@ -38,21 +37,21 @@ const getCountry = (number: string, selected: PhoneCountry): PhoneCountry => {
 	typing.input(number);
 
 	const country = typing.getCountry();
-	const callingCode = typing.getCallingCode();
+	const code = typing.getCallingCode();
 
 	if (country) {
 		return fromLibrary(country);
 	}
 
 	// код общий для нескольких стран, а цифр пока мало
-	const [main] = callingCode ? metadata.country_calling_codes[callingCode] ?? [] : [];
+	const [main] = code ? metadata.country_calling_codes[code] ?? [] : [];
 
-	return main && callingCode !== getCountryCallingCode(toLibrary(selected)) ? fromLibrary(main) : selected;
+	return main && code !== getCountryCallingCode(toLibrary(selected)) ? fromLibrary(main) : selected;
 };
 
 /** Читает номер в любой записи, недописанный тоже. Номер без плюса относится к стране `selected`. */
 export function readPhone(text: string, selected: PhoneCountry): PhoneReading {
-	const typed = clean(text);
+	const typed = cleanPhone(text);
 
 	if (!/\d/.test(typed)) {
 		return { number: '', country: selected, possible: false };
@@ -76,7 +75,12 @@ export function readPhone(text: string, selected: PhoneCountry): PhoneReading {
 	// код страны набрали без плюса
 	const international = read(`+${typed}`);
 
-	return !national.possible && international.possible ? international : national;
+	if (national.possible || international.possible) {
+		return national.possible ? national : international;
+	}
+
+	// первые цифры похожи на чужой код: из-за «7» флаг на миг стал бы казахстанским
+	return { ...national, country: selected };
 }
 
 /** `null`, если длина не подходит стране. */
@@ -100,20 +104,20 @@ export function formatPhone(value: string): string {
 
 /** Текст по ходу набора, в той записи, в какой его набирают. */
 export function formatTyping(text: string, country: PhoneCountry): string {
-	return withDashes(new AsYouType(toLibrary(country)).input(clean(text)));
+	return withDashes(new AsYouType(toLibrary(country)).input(cleanPhone(text)));
 }
 
-/** Первый номер из вставленного текста: цифры и плюс. Пустая строка, если номера нет. */
-export function extractPhone(text: string): string {
-	return clean(/(?:\+[\s(]*)?\d[\d\s().\u2010-\u2014-]*/.exec(text)?.[0] ?? '');
+/** `+375` */
+export function callingCode(country: PhoneCountry): string {
+	return `+${getCountryCallingCode(toLibrary(country))}`;
 }
 
 /** Меняет код страны, остальные цифры оставляет. */
 export function changeCountry(text: string, from: PhoneCountry, to: PhoneCountry): string {
 	const { number, country } = readPhone(text, from);
-	const code = `+${getCountryCallingCode(toLibrary(country))}`;
+	const code = callingCode(country);
 
-	return number && `+${getCountryCallingCode(toLibrary(to))}${number.slice(number.startsWith(code) ? code.length : 1)}`;
+	return number && callingCode(to) + number.slice(number.startsWith(code) ? code.length : 1);
 }
 
 export interface PhoneCountryInfo {

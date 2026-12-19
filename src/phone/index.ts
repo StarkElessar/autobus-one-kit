@@ -1,6 +1,6 @@
 export {
+	callingCode,
 	changeCountry,
-	extractPhone,
 	formatPhone,
 	formatTyping,
 	parsePhone,

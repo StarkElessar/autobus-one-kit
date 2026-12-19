@@ -8,6 +8,7 @@ import { defaultNumberFormat, type NumberFormat } from './number/number';
 export type LabelTag = 'span' | 'div' | 'label';
 
 export interface KitContextValue {
+	locale: string;
 	translate: Translate;
 	labelTag: LabelTag;
 	numberFormat: NumberFormat;
@@ -17,6 +18,7 @@ export const defaultLabelTag: LabelTag = 'span';
 
 /** Настройки кита. Значение по умолчанию работает без `KitProvider`. */
 export const KitContext = createContext<KitContextValue>({
+	locale: 'ru',
 	translate: createTranslate(),
 	labelTag: defaultLabelTag,
 	numberFormat: defaultNumberFormat
@@ -24,6 +26,11 @@ export const KitContext = createContext<KitContextValue>({
 
 export function useTranslate() {
 	return useContext(KitContext).translate;
+}
+
+/** Язык приложения: на нём названия, которые даёт браузер. */
+export function useLocale() {
+	return useContext(KitContext).locale;
 }
 
 export function useLabelTag() {

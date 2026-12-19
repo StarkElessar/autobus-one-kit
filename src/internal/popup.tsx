@@ -4,6 +4,8 @@ import { autoUpdate, computePosition, flip, shift } from '@floating-ui/dom';
 import cn from 'classnames';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 
+import { FieldContext } from './field-context';
+
 export const PopupCloseReason = {
 	Escape: 'escape',
 	/** Клик мимо панели и якоря. */
@@ -18,7 +20,7 @@ interface PopupProps {
 	anchorRef: RefObject<HTMLElement | null>;
 	/** Пора закрыться. Убирает панель тот, кто её отрисовал. */
 	onClose: (reason: PopupCloseReason) => void;
-	className?: string;
+	className?: string | undefined;
 	children: ReactNode;
 }
 
@@ -97,5 +99,10 @@ export function Popup({
 		};
 	}, [anchorRef, onClose]);
 
-	return <div ref={popupRef} popover='manual' className={cn(styles.popup, className)}>{children}</div>;
+	return (
+		<div ref={popupRef} popover='manual' className={cn(styles.popup, className)}>
+			{/* поиск и список внутри панели это не контролы поля: его ошибка и подпись к ним не относятся */}
+			<FieldContext value={null}>{children}</FieldContext>
+		</div>
+	);
 }

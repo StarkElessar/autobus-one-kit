@@ -21,7 +21,7 @@ export interface KitProviderProps {
 }
 
 export function KitProvider({
-	locale,
+	locale = 'ru',
 	messages,
 	labelTag = defaultLabelTag,
 	numberFormat: { group, decimal } = defaultNumberFormat,
@@ -29,8 +29,8 @@ export function KitProvider({
 }: KitProviderProps) {
 	const translate = useMemo(() => createTranslate(locale, messages), [locale, messages]);
 	const context = useMemo(
-		() => ({ translate, labelTag, numberFormat: { group, decimal } }),
-		[translate, labelTag, group, decimal]
+		() => ({ locale, translate, labelTag, numberFormat: { group, decimal } }),
+		[locale, translate, labelTag, group, decimal]
 	);
 
 	return <KitContext value={context}>{children}</KitContext>;

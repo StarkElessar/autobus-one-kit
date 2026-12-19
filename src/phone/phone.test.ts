@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 
-import { changeCountry, extractPhone, formatPhone, formatTyping, parsePhone, phoneCountries, readPhone } from './index';
+import { changeCountry, formatPhone, formatTyping, parsePhone, phoneCountries, readPhone } from './index';
+import { extractPhone } from './phone-text';
 
 test.each([
 	['79123456789', 'ru', '+79123456789', 'ru'],
@@ -25,6 +26,8 @@ test.each([
 	['+7701', 'ru', '+7701', 'kz'],
 	['+375', 'ru', '+375', 'by'],
 	['912', 'ru', '+7912', 'ru'],
+	['7', 'ru', '+77', 'ru'],
+	['8701', 'ru', '+7701', 'ru'],
 	['8912', 'ru', '+7912', 'ru'],
 	['37529123456789012', 'ru', '+737529123456789012', 'ru'],
 	['+999123', 'ru', '+999123', 'ru'],

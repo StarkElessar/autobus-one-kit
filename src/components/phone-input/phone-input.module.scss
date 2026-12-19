@@ -1,0 +1,88 @@
+.country {
+    cursor: pointer;
+
+    display: flex;
+    flex-shrink: 0;
+    gap: var(--autobus-space);
+    align-items: center;
+
+    margin: 0;
+    padding-block: 0;
+    padding-inline: calc(var(--autobus-space) * 2);
+    border: 0;
+    border-radius: var(--autobus-radius);
+
+    color: inherit;
+
+    appearance: none;
+    outline: none;
+
+    &:disabled {
+        cursor: default;
+    }
+
+    &:not(:enabled:hover, :focus-visible, [aria-expanded="true"]) {
+        background: none;
+    }
+
+    &:enabled:hover,
+    &:focus-visible,
+    &[aria-expanded="true"] {
+        background-color: var(--autobus-color-base);
+    }
+}
+
+.popup {
+    display: flex;
+    flex-direction: column;
+
+    /* Не шире экрана телефона */
+    inline-size: min(calc(var(--autobus-space) * 80), 100vi);
+}
+
+.search {
+    padding-block-end: calc(var(--autobus-space) * 2);
+    padding-inline: calc(var(--autobus-space) * 2);
+}
+
+.list {
+    /* Отсюда считается место страны при прокрутке */
+    position: relative;
+
+    overflow: auto;
+    overscroll-behavior: contain;
+
+    max-block-size: calc(var(--autobus-space) * 60);
+    margin: 0;
+    padding: 0;
+
+    list-style: none;
+}
+
+.option {
+    cursor: pointer;
+
+    display: flex;
+    gap: calc(var(--autobus-space) * 2);
+    align-items: center;
+
+    padding-block: var(--autobus-space);
+    padding-inline: calc(var(--autobus-space) * 3);
+
+    &[aria-selected="true"] {
+        font-weight: 700;
+    }
+
+    &:hover,
+    &[data-active] {
+        background-color: var(--autobus-color-panel-hover);
+    }
+}
+
+.name {
+    flex: 1;
+}
+
+.empty {
+    padding-inline: calc(var(--autobus-space) * 3);
+}

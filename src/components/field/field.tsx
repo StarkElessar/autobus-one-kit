@@ -50,9 +50,12 @@ function FieldRoot({
 	);
 }
 
-/** Скрытый и недоступный контрол фокус не примет, тогда очередь следующего. В группе вариантов первым идёт выбранный. */
+/**
+ * Скрытый и недоступный контрол фокус не примет, тогда очередь следующего. В группе вариантов первым идёт выбранный.
+ * `data-affix` стоит на кнопке внутри рамки поля: подпись ведёт в само поле.
+ */
 const focusFirst = (place: Element | null | undefined) => {
-	const controls = [...place?.querySelectorAll<HTMLElement>('input, textarea, button') ?? []];
+	const controls = [...place?.querySelectorAll<HTMLElement>('input, textarea, button:not([data-affix])') ?? []];
 	const findSelected = (control: Element) => {
 		const group = control.matches('[type="radio"], [aria-pressed]') ? control.closest('[role="radiogroup"], [role="group"]') : null;
 

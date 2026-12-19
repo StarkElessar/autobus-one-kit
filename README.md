@@ -73,5 +73,6 @@ formatPhone('79123456789'); // '+7 912 345-67-89'
 | `pnpm stand:check` | Сравнить стили обеих сторон во всех состояниях, пары снимков лежат в `stand/shots` |
 | `pnpm storybook` | Каталог компонентов на порту 6006 |
 | `pnpm icons:import save trash` | Добавить иконки в `src/icons` |
+| `pnpm flags:import` | Перенести флаги стран для `PhoneInput` после обновления `intl-tel-input` |
 
-Значения темы `classic` и контуры иконок взяты из открытых пакетов под Apache 2.0, подробности в [NOTICE](NOTICE).
+Значения темы `classic` и контуры иконок взяты из открытых пакетов под Apache 2.0, флаги стран из пакета под MIT, подробности в [NOTICE](NOTICE).
