@@ -1,0 +1,94 @@
+.message {
+    inline-size: calc(var(--autobus-space) * 128);
+    block-size: fit-content;
+    padding-block: calc(var(--autobus-space) * 10) calc(var(--autobus-space) * 6);
+    padding-inline: calc(var(--autobus-space) * 7);
+
+    text-align: center;
+
+    /* display перекрыл бы display: none закрытого окна */
+    &[open] {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+}
+
+.icon {
+    --message-icon-size: calc(var(--autobus-space) * 22);
+
+    user-select: none;
+
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+
+    box-sizing: border-box;
+    inline-size: var(--message-icon-size);
+    block-size: var(--message-icon-size);
+    margin-block-end: calc(var(--autobus-space) * 8);
+    border: 3px solid;
+    border-radius: 50%;
+
+    font-size: calc(var(--message-icon-size) * 0.68);
+    line-height: 1;
+
+    &[data-icon="warning"] {
+        color: var(--autobus-color-warning);
+    }
+
+    &[data-icon="error"] {
+        color: var(--autobus-color-error);
+    }
+
+    &[data-icon="success"] {
+        color: var(--autobus-color-success);
+    }
+
+    &[data-icon="info"],
+    &[data-icon="question"] {
+        color: var(--autobus-color-info);
+    }
+
+    svg {
+        inline-size: 60%;
+        block-size: 60%;
+    }
+}
+
+.title {
+    flex-shrink: 0;
+
+    max-inline-size: 100%;
+
+    font-size: calc(var(--autobus-font-size) * 22.5 / 12);
+    font-weight: 600;
+    line-height: 1.2;
+    overflow-wrap: break-word;
+}
+
+.content {
+    overflow: auto;
+    overscroll-behavior: contain;
+
+    max-inline-size: 100%;
+    min-block-size: calc(var(--autobus-space) * 10);
+    margin-block-start: calc(var(--autobus-space) * 4);
+
+    font-size: calc(var(--autobus-font-size) * 13.5 / 12);
+    overflow-wrap: break-word;
+}
+
+.actions {
+    /* У обычной кнопки темы кольца может не быть, а здесь надо видеть, что нажмёт Enter */
+    --autobus-focus-ring-base: var(--autobus-focus-ring-primary);
+
+    display: flex;
+    flex-flow: row wrap;
+    flex-shrink: 0;
+    gap: calc(var(--autobus-space) * 2);
+    justify-content: center;
+
+    margin-block-start: calc(var(--autobus-space) * 6);
+}

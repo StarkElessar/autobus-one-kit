@@ -119,7 +119,7 @@ try {
 				const frame = page.locator(`[data-case="${name}"]`);
 
 				const element = frame.locator(target[side]);
-				const controls = page.locator('button, input, textarea');
+				const controls = page.locator('button, input, textarea, [tabindex]');
 
 				await enterState(page, element.and(controls).or(element.locator(controls)), state);
 				await frame.screenshot({ path: resolve(shotsDir, `${name}-${state}-${side}.png`) });

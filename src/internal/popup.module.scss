@@ -5,10 +5,11 @@
 
     box-sizing: border-box;
     inline-size: max-content;
+    max-inline-size: 100%;
     margin: 0;
-    padding-block: calc(var(--autobus-space) * 2);
     padding-inline: 0;
-    border: 1px solid var(--autobus-color-primary);
+    border-style: solid;
+    border-width: 1px;
 
     font-family: var(--autobus-font-family);
     font-size: var(--autobus-font-size);
@@ -16,6 +17,17 @@
     line-height: var(--autobus-line-height);
     color: var(--autobus-color-on-surface);
 
-    background-color: var(--autobus-color-panel);
     box-shadow: var(--autobus-shadow-panel);
+
+    &[data-look="list"] {
+        padding-block: calc(var(--autobus-space) * 2);
+        border-color: var(--autobus-color-primary);
+        background-color: var(--autobus-color-panel);
+    }
+
+    &[data-look="menu"] {
+        padding-block: 0;
+        border-color: var(--autobus-color-border);
+        background-color: var(--autobus-color-surface);
+    }
 }

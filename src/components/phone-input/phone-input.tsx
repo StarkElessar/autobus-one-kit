@@ -215,13 +215,14 @@ export function PhoneInputBase({
 					</button>
 					{rules && countries && (
 						<Popup
-							anchorRef={buttonRef}
+							anchor={buttonRef}
 							fitFrame
 							className={styles.popup}
 							onClose={(reason) => {
 								setIsOpen(false);
 
-								if (reason === PopupCloseReason.Escape) {
+								// окно, открытое поверх, вернёт фокус туда же
+								if (reason === PopupCloseReason.Escape || reason === PopupCloseReason.Covered) {
 									buttonRef.current?.focus();
 								}
 							}}

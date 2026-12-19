@@ -1,25 +1,36 @@
 import styles from './popup.module.scss';
 
-import { autoUpdate, computePosition, flip, shift } from '@floating-ui/dom';
+import type { Placement } from '@floating-ui/dom';
 import cn from 'classnames';
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { FieldContext } from './field-context';
+import { openLayer } from './layers';
+import { type PopoverAnchor, usePopover } from './use-popover';
 
 export const PopupCloseReason = {
 	Escape: 'escape',
 	/** Клик мимо панели и якоря. */
 	Outside: 'outside',
-	Tab: 'tab'
+	Tab: 'tab',
+	/** Поверх открылось окно или сообщение. */
+	Covered: 'covered'
 } as const;
 
 export type PopupCloseReason = typeof PopupCloseReason[keyof typeof PopupCloseReason];
 
 interface PopupProps {
-	/** Под чем стоит панель. Клик по нему панель не закрывает. */
-	anchorRef: RefObject<HTMLElement | null>;
+	/** У чего стоит панель. Клик по этому элементу её не закрывает. */
+	anchor: PopoverAnchor;
+	/** @default 'bottom-start' */
+	placement?: Placement | undefined;
 	/** Встать под рамкой, в которой лежит якорь, и занять всю её ширину. Нижнюю границу ширины задаёт `min-inline-size` в `className`. */
 	fitFrame?: boolean | undefined;
+	/**
+	 * Список полей или меню: у них разный фон и рамка.
+	 * @default 'list'
+	 */
+	look?: 'list' | 'menu' | undefined;
 	/** Пора закрыться. Убирает панель тот, кто её отрисовал. */
 	onClose: (reason: PopupCloseReason) => void;
 	className?: string | undefined;
@@ -31,74 +42,45 @@ interface PopupProps {
  * поэтому её не обрезает `overflow` родителя и не перекрывает диалог.
  */
 export function Popup({
-	anchorRef,
+	anchor,
+	placement = 'bottom-start',
 	fitFrame = false,
+	look = 'list',
 	onClose,
 	className,
 	children
 }: PopupProps) {
 	const popupRef = useRef<HTMLDivElement>(null);
-	const [isShown, setIsShown] = useState(false);
+	const onCloseRef = useRef(onClose);
+	const { isShown } = usePopover(popupRef, anchor, { placement, fitFrame });
 
 	useLayoutEffect(() => {
-		const anchor = anchorRef.current;
-		const popup = popupRef.current;
+		onCloseRef.current = onClose;
+	});
 
-		if (!anchor || !popup) {
-			return;
+	// слой открывается один раз: новый onClose не должен поднять панель над теми, что открылись после неё
+	useEffect(() => openLayer({
+		takesEscape: () => true,
+		onEscape: () => {
+			onCloseRef.current(PopupCloseReason.Escape);
+		},
+		onCovered: () => {
+			onCloseRef.current(PopupCloseReason.Covered);
 		}
-
-		const frame = fitFrame ? anchor.parentElement : null;
-		const place = frame ?? anchor;
-
-		popup.showPopover();
-		// только теперь: в скрытой панели список не прокрутить, а поиск не примет фокус
-		setIsShown(true);
-
-		const stopUpdates = autoUpdate(place, popup, () => {
-			if (frame) {
-				popup.style.inlineSize = `${String(frame.getBoundingClientRect().width)}px`;
-			}
-
-			void computePosition(place, popup, {
-				strategy: 'fixed',
-				placement: 'bottom-start',
-				middleware: [flip(), shift()]
-			}).then(({ x, y }) => {
-				popup.style.left = `${String(x)}px`;
-				popup.style.top = `${String(y)}px`;
-			});
-		});
-
-		return () => {
-			stopUpdates();
-			popup.hidePopover();
-		};
-	}, [anchorRef, fitFrame]);
+	}), []);
 
 	useEffect(() => {
 		const handlePointerDown = ({ target }: PointerEvent) => {
-			const isOutside = [anchorRef.current, popupRef.current].every((element) => !element?.contains(target as Node));
+			const elements = ['current' in anchor ? anchor.current : null, popupRef.current];
 
-			if (isOutside) {
-				onClose(PopupCloseReason.Outside);
+			if (elements.every((element) => !element?.contains(target as Node))) {
+				onCloseRef.current(PopupCloseReason.Outside);
 			}
 		};
 
 		const handleKeyDown = (event: KeyboardEvent) => {
-			if (event.isComposing) {
-				return;
-			}
-
-			if (event.key === 'Escape') {
-				// иначе вместе с панелью закрылся бы диалог, в котором она стоит
-				event.preventDefault();
-				event.stopPropagation();
-				onClose(PopupCloseReason.Escape);
-			}
-
-			if (event.key === 'Tab') {
-				onClose(PopupCloseReason.Tab);
+			if (event.key === 'Tab' && !event.isComposing) {
+				onCloseRef.current(PopupCloseReason.Tab);
 			}
 		};
 
@@ -110,10 +92,24 @@ export function Popup({
 			document.removeEventListener('pointerdown', handlePointerDown, { capture: true });
 			document.removeEventListener('keydown', handleKeyDown, { capture: true });
 		};
-	}, [anchorRef, onClose]);
+	}, [anchor]);
 
 	return (
-		<div ref={popupRef} popover='manual' className={cn(styles.popup, className)}>
+		<div
+			ref={popupRef}
+			popover='manual'
+			className={cn(styles.popup, className)}
+			data-look={look}
+			// панель лежит поверх страницы: клик в ней не выбирает строку, в которой стоит кнопка
+			onClick={(event) => {
+				event.stopPropagation();
+
+				// и не нажимает кнопку ещё раз, если та стоит в <label>
+				if (!(event.target as Element).closest('a, button, input')) {
+					event.preventDefault();
+				}
+			}}
+		>
 			{/* поиск и список внутри панели это не контролы поля: его ошибка и подпись к ним не относятся */}
 			<FieldContext value={null}>{isShown && children}</FieldContext>
 		</div>

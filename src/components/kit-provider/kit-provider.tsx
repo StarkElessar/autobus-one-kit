@@ -1,6 +1,7 @@
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useContext, useMemo } from 'react';
 
-import { defaultLabelTag, KitContext, type LabelTag } from '#internal/kit-context';
+import { MessageOutlet, ToastOutlet } from '#internal';
+import { defaultKitContext, defaultLabelTag, KitContext, type LabelTag } from '#internal/kit-context';
 import { defaultNumberFormat, type NumberFormat } from '#internal/number/number';
 import { createTranslate } from '#messages/create-translate';
 import type { KitMessages } from '#messages/kit-messages';
@@ -33,5 +34,18 @@ export function KitProvider({
 		[locale, translate, labelTag, group, decimal]
 	);
 
-	return <KitContext value={context}>{children}</KitContext>;
+	// сообщения и уведомления рисует внешний: его настройки относятся ко всему приложению
+	const isNested = useContext(KitContext) !== defaultKitContext;
+
+	return (
+		<KitContext value={context}>
+			{children}
+			{!isNested && (
+				<>
+					<MessageOutlet/>
+					<ToastOutlet/>
+				</>
+			)}
+		</KitContext>
+	);
 }

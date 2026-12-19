@@ -119,7 +119,12 @@ const checkBuild = async (): Promise<void> => {
 	expect(filesOf('/icons/save-icon') === 'index', 'В главном файле нет нужной иконки');
 	expect(count('/icons/calendar-icon') === 0, 'В сборку попала лишняя иконка');
 
-	for (const part of ['/kit-provider/', '/@maskito/', '/@floating-ui/', '/@tanstack/']) {
+	const formOnly = [
+		'/kit-provider/', '/window/', '/internal/message-outlet', '/internal/toast-outlet',
+		'/@maskito/', '/@floating-ui/', '/@tanstack/'
+	];
+
+	for (const part of formOnly) {
 		expect(filesOf(part) === 'form', `${part} нужен только форме, а лежит в ${filesOf(part)}`);
 	}
 
@@ -159,6 +164,15 @@ const checkPage = async (url: string | undefined): Promise<void> => {
 		const flagsUrl = await page.locator('[data-country="ru"]').first()
 			.evaluate((flag) => /url\("(.*?)"\)/.exec(getComputedStyle(flag).backgroundImage)?.[1] ?? '');
 		const flags = await page.request.get(flagsUrl);
+
+		await page.getByText('Правая кнопка').click({ button: 'right' });
+		await page.getByRole('menuitem', { name: 'Править' }).click();
+		await page.getByRole('dialog', { name: 'Окно' }).waitFor();
+		await page.keyboard.press('Escape');
+		await page.getByRole('alertdialog', { name: 'Закрыть окно?' }).waitFor();
+		await page.keyboard.press('Enter');
+		await page.getByText('Окно закрыто').waitFor();
+		expect(await page.getByRole('dialog').count() === 0, 'Окно не закрылось');
 
 		expect(flags.headers()['content-type'] === 'image/webp', `Картинка флагов: ${flagsUrl}`);
 		expect(sent === '+79123456789', `Телефон на странице: ${String(sent)}`);

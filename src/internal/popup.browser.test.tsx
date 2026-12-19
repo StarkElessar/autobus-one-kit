@@ -7,6 +7,7 @@ import { render } from 'vitest-browser-react';
 
 import { applyTheme } from '#storybook/themes';
 
+import { getTopModal, openLayer, subscribeLayers } from './layers';
 import { Popup, type PopupCloseReason } from './popup';
 
 const anchor = () => page.getByTestId('anchor').element() as HTMLButtonElement;
@@ -26,7 +27,7 @@ function Example({ onClose = () => undefined, width = 200, children }: ExamplePr
 	return (
 		<>
 			<button ref={anchorRef} type='button' data-testid='anchor' style={{ width: 80, height: 30 }}>Открыть</button>
-			<Popup anchorRef={anchorRef} onClose={onClose}>
+			<Popup anchor={anchorRef} onClose={onClose}>
 				<div data-testid='content' style={{ width, height: 100 }}>
 					<input/>
 					{children}
@@ -192,4 +193,134 @@ test('вид задают токены панели', async () => {
 
 	expect([backgroundColor, borderColor, color, margin]).toEqual(['rgb(236, 238, 243)', 'rgb(63, 126, 163)', 'rgb(0, 63, 89)', '0px']);
 	expect(boxShadow).toBe('rgba(0, 0, 0, 0.15) 0px 8px 16px 0px');
+});
+
+/** Окно, каким его видят слои: Esc берёт, только если в нём фокус. */
+const openWindow = (onEscape = vi.fn()) => ({ onEscape, close: openLayer({ takesEscape: () => false, onEscape }) });
+
+test('Esc закрывает верхнюю панель, по одной за нажатие', async () => {
+	const onClose = vi.fn();
+
+	function Panels() {
+		const [names, setNames] = useState(['нижняя', 'верхняя']);
+
+		return names.map((name) => (
+			<Popup
+				key={name}
+				anchor={{ x: 10, y: 10 }}
+				onClose={(reason) => {
+					onClose(name, reason);
+					setNames((previous) => previous.filter((other) => other !== name));
+				}}
+			>
+				{name}
+			</Popup>
+		));
+	}
+
+	await render(<Panels/>);
+	await userEvent.keyboard('{Escape}');
+	expect(onClose.mock.calls).toEqual([['верхняя', 'escape']]);
+
+	await userEvent.keyboard('{Escape}');
+	expect(onClose.mock.calls).toEqual([['верхняя', 'escape'], ['нижняя', 'escape']]);
+});
+
+test('открытое окно закрывает панели под собой, другая панель нет', async () => {
+	const onClose = vi.fn();
+	const screen = await render(<Example onClose={onClose}/>);
+
+	await screen.rerender(<><Example onClose={onClose}/><Popup anchor={{ x: 0, y: 0 }} onClose={vi.fn()}>Другая</Popup></>);
+	expect(onClose).not.toHaveBeenCalled();
+
+	const { close } = openWindow();
+
+	expect(onClose.mock.calls).toEqual([['covered']]);
+	close();
+});
+
+test('окно без фокуса Esc не берёт: нажатие достаётся странице', async () => {
+	const onKeyDown = vi.fn();
+	const { onEscape, close } = openWindow();
+
+	document.addEventListener('keydown', onKeyDown, { once: true });
+	await userEvent.keyboard('{Escape}');
+	close();
+
+	expect(onEscape).not.toHaveBeenCalled();
+	expect(onKeyDown).toHaveBeenCalledOnce();
+});
+
+test('верхнее модальное окно: последнее из открытых', () => {
+	const open = (modal?: HTMLDialogElement) => openLayer({ takesEscape: () => true, onEscape: vi.fn(), modal });
+	const [first, second] = [document.createElement('dialog'), document.createElement('dialog')];
+	const changes = vi.fn();
+	const unsubscribe = subscribeLayers(changes);
+	const closers = [open(first), open(second), open()];
+
+	expect(getTopModal()).toBe(second);
+
+	closers[1]?.();
+	expect(getTopModal()).toBe(first);
+
+	closers[0]?.();
+	closers[2]?.();
+	unsubscribe();
+	expect(getTopModal()).toBeNull();
+	expect(changes).toHaveBeenCalledTimes(6);
+});
+
+test('у точки встаёт от неё вниз и вправо, у края окна разворачивается', async () => {
+	const content = <div data-testid='content' style={{ width: 100, height: 80 }}/>;
+	const corner = { x: window.innerWidth - 5, y: window.innerHeight - 5 };
+	const screen = await render(<Popup anchor={{ x: 30, y: 40 }} onClose={vi.fn()}>{content}</Popup>);
+
+	await expect.poll(() => popup().getBoundingClientRect().top).toBe(40);
+	expect(popup().getBoundingClientRect().left).toBe(30);
+
+	await screen.rerender(<Popup anchor={corner} onClose={vi.fn()}>{content}</Popup>);
+	await expect.poll(() => popup().getBoundingClientRect().bottom).toBe(corner.y);
+	expect(popup().getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
+});
+
+test('не выше места, которое осталось на экране', async () => {
+	await render(
+		<Popup anchor={{ x: 0, y: 100 }} onClose={vi.fn()}>
+			<div data-testid='content' style={{ width: 100, height: 5000 }}/>
+		</Popup>
+	);
+
+	await expect.poll(() => popup().getBoundingClientRect().bottom).toBe(window.innerHeight);
+	expect(popup().getBoundingClientRect().top).toBe(100);
+});
+
+test('панель из панели остаётся сверху, когда у нижней сменилась точка', async () => {
+	const panels = (x: number) => (
+		<Popup anchor={{ x, y: 0 }} onClose={vi.fn()}>
+			<div style={{ width: 200, height: 200 }}>Нижняя</div>
+			<Popup anchor={{ x: 50, y: 50 }} onClose={vi.fn()}>Верхняя</Popup>
+		</Popup>
+	);
+	const screen = await render(panels(0));
+
+	await expect.poll(() => document.elementFromPoint(60, 60)?.textContent).toBe('Верхняя');
+	await screen.rerender(panels(5));
+	await expect.poll(() => page.getByText('Нижняя').element().getBoundingClientRect().left).toBeGreaterThanOrEqual(5);
+
+	expect(document.elementFromPoint(60, 60)?.textContent).toBe('Верхняя');
+});
+
+test('клик внутри панели не доходит до того, в чём стоит кнопка', async () => {
+	const onRowClick = vi.fn();
+	const onClick = vi.fn();
+
+	await render(
+		<div onClick={onRowClick}>
+			<Example><button type='button' onClick={onClick}>Внутри</button></Example>
+		</div>
+	);
+	await page.getByText('Внутри').click();
+
+	expect(onClick).toHaveBeenCalledOnce();
+	expect(onRowClick).not.toHaveBeenCalled();
 });

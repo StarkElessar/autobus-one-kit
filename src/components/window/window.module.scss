@@ -1,0 +1,159 @@
+.root {
+    block-size: fit-content;
+    padding: 0;
+
+    /* display перекрыл бы display: none закрытого окна */
+    &[open] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &[data-maximized] {
+        inline-size: 100vi;
+        block-size: 100dvb;
+    }
+
+    &[data-dragging] {
+        user-select: none;
+
+        /* Иначе мышь, зайдя в <iframe>, пропала бы для окна */
+        iframe {
+            pointer-events: none;
+        }
+    }
+
+    /* Форма вокруг содержимого и кнопок не мешает им стоять по местам */
+    > form {
+        display: contents;
+    }
+}
+
+.header {
+    touch-action: none;
+
+    display: flex;
+    flex-shrink: 0;
+    gap: calc(var(--autobus-space) * 2);
+    align-items: center;
+
+    padding: calc(var(--autobus-space) * 4);
+
+    background-color: var(--autobus-color-base);
+}
+
+.title {
+    overflow: hidden;
+    flex: 1;
+
+    font-size: calc(var(--autobus-font-size) * 15 / 12);
+    color: var(--autobus-color-on-base);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.control {
+    cursor: pointer;
+
+    display: flex;
+    flex-shrink: 0;
+
+    margin: 0;
+    padding: calc(var(--autobus-space) * 2 / 3);
+    border: 0;
+    border-radius: var(--autobus-radius);
+
+    color: var(--autobus-color-on-base);
+
+    appearance: none;
+    background: none;
+    outline: none;
+
+    &:not(:hover, :focus-visible) {
+        opacity: 0.5;
+    }
+
+    &:hover:not(:focus-visible) {
+        opacity: 0.75;
+    }
+
+    &:focus-visible {
+        box-shadow: 0 0 0 var(--autobus-focus-ring-width) var(--autobus-focus-ring-primary);
+    }
+}
+
+.content {
+    overflow: auto;
+    overscroll-behavior: contain;
+    flex: 1 1 auto;
+
+    box-sizing: border-box;
+    min-block-size: calc(var(--autobus-space) * 16);
+    padding: calc(var(--autobus-space) * 4);
+}
+
+.actions {
+    display: flex;
+    flex-flow: row wrap;
+    flex-shrink: 0;
+    gap: calc(var(--autobus-space) * 2);
+    justify-content: flex-end;
+
+    padding-block: calc(var(--autobus-space) * 2) calc(var(--autobus-space) * 4);
+    padding-inline: calc(var(--autobus-space) * 4);
+}
+
+/* Полоса вдоль края, внутри окна: снаружи её обрезало бы вместе с углами */
+.edge {
+    --window-edge: calc(var(--autobus-space) * 1.5);
+
+    touch-action: none;
+    position: absolute;
+
+    &[data-edge="n"],
+    &[data-edge="s"] {
+        cursor: ns-resize;
+        inset-inline: 0;
+        block-size: var(--window-edge);
+    }
+
+    &[data-edge="e"],
+    &[data-edge="w"] {
+        cursor: ew-resize;
+        inset-block: 0;
+        inline-size: var(--window-edge);
+    }
+
+    &[data-edge="ne"],
+    &[data-edge="se"],
+    &[data-edge="sw"],
+    &[data-edge="nw"] {
+        inline-size: calc(var(--window-edge) * 2);
+        block-size: calc(var(--window-edge) * 2);
+    }
+
+    &[data-edge="ne"],
+    &[data-edge="sw"] {
+        cursor: nesw-resize;
+    }
+
+    &[data-edge="nw"],
+    &[data-edge="se"] {
+        cursor: nwse-resize;
+    }
+
+    &[data-edge^="n"] {
+        inset-block-start: 0;
+    }
+
+    &[data-edge^="s"] {
+        inset-block-end: 0;
+    }
+
+    &[data-edge$="e"] {
+        inset-inline-end: 0;
+    }
+
+    &[data-edge$="w"] {
+        inset-inline-start: 0;
+    }
+}

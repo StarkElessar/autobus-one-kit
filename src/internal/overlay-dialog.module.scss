@@ -1,0 +1,33 @@
+/* Общее у окна и сообщения: место на экране и шрифт. Размеры, отступы и вид задаёт тот, кто его открыл. */
+.dialog {
+    position: fixed;
+    inset: 0;
+
+    /* Прокручивается целиком, только если окно сжали меньше шапки с кнопками */
+    overflow: auto;
+
+    box-sizing: border-box;
+    max-inline-size: 100vi;
+    max-block-size: 100dvb;
+    margin: auto;
+    border: 1px solid var(--autobus-color-border);
+    border-radius: var(--autobus-radius);
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    font-weight: 400;
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-on-surface);
+
+    background-color: var(--autobus-color-surface);
+    outline: none;
+
+    &::backdrop {
+        background-color: var(--autobus-color-backdrop);
+    }
+
+    /* Сверху ещё одно модальное окно, страницу и это окно затемняет оно */
+    &[data-covered]::backdrop {
+        background: none;
+    }
+}

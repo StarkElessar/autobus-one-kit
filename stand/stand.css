@@ -18,3 +18,13 @@ body {
 .input {
     inline-size: 200px;
 }
+
+/* Пункт меню стоит без самого меню, шрифт и цвет ему даёт панель */
+.menu {
+    inline-size: 200px;
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-on-surface);
+}
