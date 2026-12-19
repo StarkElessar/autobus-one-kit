@@ -166,10 +166,6 @@ export function Tooltip({
 		setIsOpen(false);
 	}, []);
 
-	useEffect(() => () => {
-		window.clearTimeout(timerRef.current);
-	}, []);
-
 	/** Мышь ушла. Фокус с клавиатуры держит подсказку и без неё. */
 	const leave = () => {
 		if (!wrapperRef.current?.querySelector(':focus-visible')) {
@@ -178,6 +174,10 @@ export function Tooltip({
 	};
 
 	const isTouch = ({ pointerType }: PointerEvent) => pointerType === 'touch';
+
+	useEffect(() => () => {
+		window.clearTimeout(timerRef.current);
+	}, []);
 
 	return (
 		<>

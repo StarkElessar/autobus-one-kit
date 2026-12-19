@@ -60,45 +60,6 @@ function MenuList({
 	const hadFocusRef = useRef(false);
 	const moveBar = useContext(MenuContext)?.moveBar;
 
-	useEffect(() => {
-		const menu = ref.current;
-
-		if (menu && focus !== MenuFocus.None && !menu.contains(document.activeElement)) {
-			const items = getItems(menu);
-
-			onFocus?.(document.activeElement);
-			({
-				[MenuFocus.First]: items[0],
-				[MenuFocus.Last]: items[items.length - 1],
-				[MenuFocus.Menu]: menu
-			}[focus] ?? menu).focus({ preventScroll: focus !== MenuFocus.Last });
-		}
-	}, [focus, onFocus]);
-
-	useEffect(() => {
-		const menu = ref.current;
-
-		if (!menu) {
-			return;
-		}
-
-		// выделенный пункт исчез вместе с фокусом, а стрелки слушает меню
-		const observer = new MutationObserver((records) => {
-			const isOwn = records.some(({ target }) => getMenu(target as Element) === menu);
-
-			if (isOwn && hadFocusRef.current && document.activeElement === document.body) {
-				menu.focus({ preventScroll: true });
-			}
-		});
-
-		observer.observe(menu, { childList: true, subtree: true });
-
-		return () => {
-			observer.disconnect();
-			window.clearTimeout(timerRef.current);
-		};
-	}, []);
-
 	const change = (id: string | null, subFocus: MenuFocus = MenuFocus.None) => {
 		window.clearTimeout(timerRef.current);
 		wantedRef.current = id;
@@ -161,6 +122,45 @@ function MenuList({
 			items[next]?.focus();
 		}
 	};
+
+	useEffect(() => {
+		const menu = ref.current;
+
+		if (menu && focus !== MenuFocus.None && !menu.contains(document.activeElement)) {
+			const items = getItems(menu);
+
+			onFocus?.(document.activeElement);
+			({
+				[MenuFocus.First]: items[0],
+				[MenuFocus.Last]: items[items.length - 1],
+				[MenuFocus.Menu]: menu
+			}[focus] ?? menu).focus({ preventScroll: focus !== MenuFocus.Last });
+		}
+	}, [focus, onFocus]);
+
+	useEffect(() => {
+		const menu = ref.current;
+
+		if (!menu) {
+			return;
+		}
+
+		// выделенный пункт исчез вместе с фокусом, а стрелки слушает меню
+		const observer = new MutationObserver((records) => {
+			const isOwn = records.some(({ target }) => getMenu(target as Element) === menu);
+
+			if (isOwn && hadFocusRef.current && document.activeElement === document.body) {
+				menu.focus({ preventScroll: true });
+			}
+		});
+
+		observer.observe(menu, { childList: true, subtree: true });
+
+		return () => {
+			observer.disconnect();
+			window.clearTimeout(timerRef.current);
+		};
+	}, []);
 
 	return (
 		<div

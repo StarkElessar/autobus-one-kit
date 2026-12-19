@@ -80,6 +80,27 @@ export function ScrollStrip({
 		}
 	};
 
+	const renderArrow = (direction: -1 | 1) => hasArrows && (
+		<button
+			type='button'
+			// с клавиатуры полосу двигает сам фокус
+			tabIndex={-1}
+			aria-hidden
+			// не disabled: нажатие на такую кнопку забрало бы фокус, и остановить это нельзя
+			aria-disabled={position === (direction === -1 ? ScrollPosition.Start : ScrollPosition.End) || undefined}
+			className={styles.arrow}
+			onMouseDown={(event) => {
+				// фокус остаётся там, где был
+				event.preventDefault();
+			}}
+			onClick={() => {
+				scrollerRef.current?.scrollBy({ left: direction * scrollerRef.current.clientWidth * 0.8 });
+			}}
+		>
+			<Icon icon={direction === -1 ? chevronLeftIcon : chevronRightIcon}/>
+		</button>
+	);
+
 	useLayoutEffect(() => {
 		const strip = stripRef.current;
 		const scroller = scrollerRef.current;
@@ -125,27 +146,6 @@ export function ScrollStrip({
 			reveal(scrollerRef.current, activeRef.current);
 		}
 	}, [hasArrows]);
-
-	const renderArrow = (direction: -1 | 1) => hasArrows && (
-		<button
-			type='button'
-			// с клавиатуры полосу двигает сам фокус
-			tabIndex={-1}
-			aria-hidden
-			// не disabled: нажатие на такую кнопку забрало бы фокус, и остановить это нельзя
-			aria-disabled={position === (direction === -1 ? ScrollPosition.Start : ScrollPosition.End) || undefined}
-			className={styles.arrow}
-			onMouseDown={(event) => {
-				// фокус остаётся там, где был
-				event.preventDefault();
-			}}
-			onClick={() => {
-				scrollerRef.current?.scrollBy({ left: direction * scrollerRef.current.clientWidth * 0.8 });
-			}}
-		>
-			<Icon icon={direction === -1 ? chevronLeftIcon : chevronRightIcon}/>
-		</button>
-	);
 
 	return (
 		<div

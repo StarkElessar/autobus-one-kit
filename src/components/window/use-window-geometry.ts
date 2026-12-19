@@ -43,22 +43,6 @@ export function useWindowGeometry(ref: RefObject<HTMLDialogElement | null>) {
 	const [isMaximized, setIsMaximized] = useState(false);
 	const [isDragging, setIsDragging] = useState(false);
 
-	useEffect(() => {
-		const handleResize = () => {
-			const dialog = ref.current;
-
-			if (dialog) {
-				setPosition((previous) => previous && keepReachable(previous, getRect(dialog), getScreen()));
-			}
-		};
-
-		window.addEventListener('resize', handleResize);
-
-		return () => {
-			window.removeEventListener('resize', handleResize);
-		};
-	}, [ref]);
-
 	const stop = () => {
 		dragRef.current = null;
 		setIsDragging(false);
@@ -112,6 +96,22 @@ export function useWindowGeometry(ref: RefObject<HTMLDialogElement | null>) {
 		...position && { margin: 0, left: position.x, top: position.y },
 		...size
 	};
+
+	useEffect(() => {
+		const handleResize = () => {
+			const dialog = ref.current;
+
+			if (dialog) {
+				setPosition((previous) => previous && keepReachable(previous, getRect(dialog), getScreen()));
+			}
+		};
+
+		window.addEventListener('resize', handleResize);
+
+		return () => {
+			window.removeEventListener('resize', handleResize);
+		};
+	}, [ref]);
 
 	return {
 		isMaximized,

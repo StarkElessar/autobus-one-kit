@@ -120,16 +120,6 @@ export function AutoComplete<T>({
 	const isOwnChangeRef = useRef(false);
 	const shownTextRef = useRef(text);
 
-	useLayoutEffect(() => {
-		// страница поставила другой текст: подсказки к прежнему уже не нужны
-		if (shownTextRef.current !== text && !isOwnChangeRef.current) {
-			close();
-		}
-
-		shownTextRef.current = text;
-		isOwnChangeRef.current = false;
-	});
-
 	const change = (next: string) => {
 		isOwnChangeRef.current = true;
 		setText(next);
@@ -191,6 +181,16 @@ export function AutoComplete<T>({
 			list.handleKey(event);
 		}
 	};
+
+	useLayoutEffect(() => {
+		// страница поставила другой текст: подсказки к прежнему уже не нужны
+		if (shownTextRef.current !== text && !isOwnChangeRef.current) {
+			close();
+		}
+
+		shownTextRef.current = text;
+		isOwnChangeRef.current = false;
+	});
 
 	return (
 		<InputBase

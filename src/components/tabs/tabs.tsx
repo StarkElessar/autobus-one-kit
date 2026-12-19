@@ -81,6 +81,11 @@ function TabsRoot<T extends TabValue>({
 		onValueChange: onValueChange as ((value: T | null) => void) | undefined
 	});
 
+	const getKeptPanel = () => document.getElementById(keptRef.current?.getAttribute('aria-controls') ?? '');
+
+	// в списке id пробел разделяет имена
+	const getTabId = (tab: TabValue | null) => `${id}-tab-${encodeURIComponent(String(tab))}`;
+
 	// поле с autoFocus в новой панели забирает фокус при отрисовке. Когда она случится, решает страница
 	useLayoutEffect(() => {
 		const tab = keptRef.current;
@@ -93,11 +98,6 @@ function TabsRoot<T extends TabValue>({
 			tab?.focus();
 		}
 	}, [value]);
-
-	const getKeptPanel = () => document.getElementById(keptRef.current?.getAttribute('aria-controls') ?? '');
-
-	// в списке id пробел разделяет имена
-	const getTabId = (tab: TabValue | null) => `${id}-tab-${encodeURIComponent(String(tab))}`;
 
 	return (
 		<div
