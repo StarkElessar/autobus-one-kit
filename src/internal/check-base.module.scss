@@ -13,16 +13,17 @@
     color: var(--autobus-color-text);
     vertical-align: middle;
 
-    /* Смотрим на сам элемент: так подпись узнаёт и про <fieldset disabled> */
+    /* Смотрим на сам элемент: так подпись узнаёт и про <fieldset disabled>. Мышь оставляем: в подписи бывает ссылка */
     &:has(> .mark:disabled) {
-        pointer-events: none;
         opacity: var(--autobus-disabled-opacity);
         filter: var(--autobus-disabled-filter);
     }
 
-    .mark {
+    &:not(:has(> .mark:disabled)) > * {
         cursor: pointer;
+    }
 
+    .mark {
         flex: none;
 
         box-sizing: border-box;
@@ -104,8 +105,6 @@
 
     /* Вложенность делает правила сильнее общих стилей страницы на label */
     .caption {
-        cursor: pointer;
-
         display: block;
 
         margin: 0;

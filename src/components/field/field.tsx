@@ -50,11 +50,12 @@ function FieldRoot({
 	);
 }
 
-/** Скрытый и недоступный контрол фокус не примет, тогда очередь следующего. */
+/** Скрытый и недоступный контрол фокус не примет, тогда очередь следующего. В группе вариантов первым идёт выбранный. */
 const focusFirst = (place: Element | null | undefined) => {
-	const controls = place?.querySelectorAll<HTMLElement>('input, textarea, button') ?? [];
+	const controls = [...place?.querySelectorAll<HTMLElement>('input, textarea, button') ?? []];
+	const checked = controls[0]?.matches('[type="radio"]') ? controls.filter((control) => control.matches('[type="radio"]:checked')) : [];
 
-	for (const control of controls) {
+	for (const control of [...checked, ...controls]) {
 		control.focus();
 
 		if (document.activeElement === control) {

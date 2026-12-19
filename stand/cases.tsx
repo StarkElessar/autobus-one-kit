@@ -2,6 +2,7 @@ import { Button, ButtonVariant } from '#components/button';
 import { Checkbox } from '#components/checkbox';
 import { Input } from '#components/input';
 import { NumericInput } from '#components/numeric-input';
+import { RadioGroup } from '#components/radio-group';
 import { TextArea } from '#components/text-area';
 import { saveIcon } from '#icons';
 
@@ -206,6 +207,30 @@ export const cases: readonly StandCase[] = [
 		name: 'checkbox-invalid',
 		referenceHtml: checkHtml('checkbox', 'k-invalid'),
 		render: () => <Checkbox aria-label='Фото' invalid/>,
+		target: mark,
+		states: fieldStates,
+		accepted: checkFont
+	},
+	{
+		name: 'radio',
+		referenceHtml: checkHtml('radio'),
+		render: () => <RadioGroup.Root><RadioGroup.Item value='photo' aria-label='Фото'/></RadioGroup.Root>,
+		target: mark,
+		states: fieldStates,
+		accepted: checkFont
+	},
+	{
+		name: 'radio-checked',
+		referenceHtml: checkHtml('radio', '', 'checked'),
+		render: () => <RadioGroup.Root defaultValue='photo'><RadioGroup.Item value='photo' aria-label='Фото'/></RadioGroup.Root>,
+		target: mark,
+		states: fieldStates,
+		accepted: checkFont
+	},
+	{
+		name: 'radio-invalid',
+		referenceHtml: checkHtml('radio', 'k-invalid'),
+		render: () => <RadioGroup.Root invalid><RadioGroup.Item value='photo' aria-label='Фото'/></RadioGroup.Root>,
 		target: mark,
 		states: fieldStates,
 		accepted: checkFont

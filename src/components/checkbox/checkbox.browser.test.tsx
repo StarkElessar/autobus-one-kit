@@ -1,5 +1,6 @@
 import '#styles/tokens.css';
 
+import type { MouseEvent } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -86,12 +87,15 @@ test('CH-4: ссылка, кнопка и поле внутри подписи �
 			<Checkbox>
 				Согласен с <a href='#rules'>правилами</a> на <NumericInput data-testid='days' defaultValue={2}/> дня
 				<button type='button'>Подробнее</button>
+				<select><option>сразу</option></select>
 			</Checkbox>
 		</KitProvider>
 	);
 
 	await page.getByRole('link').click();
 	await page.getByRole('button').click();
+	await page.getByRole('combobox').click();
+	await userEvent.keyboard('{Escape}');
 	await page.getByTestId('days').click();
 	expect(box().checked).toBe(false);
 	expect(document.activeElement).toBe(page.getByTestId('days').element());
@@ -99,6 +103,18 @@ test('CH-4: ссылка, кнопка и поле внутри подписи �
 	await page.getByText('Согласен', { exact: false }).click({ position: { x: 10, y: 5 } });
 	expect(box().checked).toBe(true);
 	expect(document.activeElement).toBe(box());
+});
+
+test('CH-4: у недоступного флажка ссылка в подписи работает', async () => {
+	const onClick = vi.fn((event: MouseEvent) => {
+		event.preventDefault();
+	});
+
+	await render(<Checkbox disabled>Согласен с <a href='#rules' onClick={onClick}>правилами</a></Checkbox>);
+	await page.getByRole('link').click();
+
+	expect(onClick).toHaveBeenCalledOnce();
+	expect(getComputedStyle(box().nextElementSibling as Element).cursor).toBe('auto');
 });
 
 test('SC-2: ошибка красит рамку квадрата, в том числе отмеченного и в фокусе', async () => {

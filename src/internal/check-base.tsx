@@ -33,7 +33,7 @@ export function CheckBase({
 
 	// <input> стоит рядом с подписью, а не внутри: иначе с тегом label один клик переключил бы дважды
 	const handleClick = (event: MouseEvent<HTMLElement>) => {
-		if ((event.target as Element).closest('a, button, input, textarea')) {
+		if ((event.target as Element).closest('a, button, input, textarea, select')) {
 			return;
 		}
 
