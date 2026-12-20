@@ -57,6 +57,11 @@ UI-кит на React 19: исходники без сборки, темы на C
 | `/combo-box` | Выбор одного пункта с поиском, в том числе на сервере |
 | `/multi-select` | Выбор нескольких пунктов, строкой или плашками, пункт «Все» |
 | `/auto-complete` | Свободный текст с подсказками |
+| `/date-picker` | День, месяц или год, функция `formatDate` |
+| `/time-picker`, `/date-time-picker` | Время и дата со временем, функции `formatTime` и `formatDateTime` |
+| `/duration-input` | Длительность в часах и минутах: `25:30`, функция `formatDuration` |
+| `/period` | Начало и конец: дни, месяцы, годы, дата со временем или время |
+| `/calendar`, `/multi-calendar` | Календарь на странице: один день или несколько |
 | `/checkbox`, `/radio-group` | Флажок и выбор одного варианта |
 | `/field` | Строка формы: подпись, контрол, ошибка, режим просмотра |
 | `/tabs` | Вкладки. Неактивная удаляется, с `keepMounted` прячется |
@@ -130,6 +135,22 @@ UI-кит на React 19: исходники без сборки, темы на C
     onValueChange={setClientId}
 />
 ```
+
+## Даты и время
+
+Значение это местный `Date` или `null`, у длительности число минут. Страница получает его при выборе, по Enter и при уходе с поля, а не на каждой цифре:
+
+```tsx
+<DatePicker value={date} onValueChange={setDate}/>
+<DatePicker unit='month' value={month} onValueChange={setMonth}/>
+<DateTimePicker value={departure} onValueChange={setDeparture}/>
+<Period maxYears={1} value={period} onValueChange={setPeriod}/>
+<MultiCalendar value={days} onValueChange={setDays}/>
+```
+
+- У `Period` значение `{ from, to }`. Начало позже конца: второе поле подтягивается, страница получает оба сразу.
+- Неверный текст остаётся в поле с ошибкой, значение при этом `null`. Отличить его от пустого поля помогает `form.checkValidity()`. «Сбросить» в фильтре меняет у поля `key`: второй `null` текст не уберёт.
+- Красные дни во всех календарях приложение задаёт один раз: `<KitProvider isNonWorkingDay={isHoliday}>`.
 
 ## Окна, сообщения, уведомления
 

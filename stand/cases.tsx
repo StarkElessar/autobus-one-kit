@@ -1,7 +1,9 @@
 import { Button, ButtonVariant } from '#components/button';
 import { ButtonGroup } from '#components/button-group';
+import { Calendar } from '#components/calendar';
 import { Checkbox } from '#components/checkbox';
 import { ComboBox } from '#components/combo-box';
+import { DatePicker } from '#components/date-picker';
 import { DropDownList } from '#components/drop-down-list';
 import { ExpansionPanel } from '#components/expansion-panel';
 import { Input } from '#components/input';
@@ -11,7 +13,8 @@ import { NumericInput } from '#components/numeric-input';
 import { RadioGroup } from '#components/radio-group';
 import { Tabs } from '#components/tabs';
 import { TextArea } from '#components/text-area';
-import { caretAltDownIcon, saveIcon } from '#icons';
+import { calendarIcon, caretAltDownIcon, type IconDefinition, saveIcon } from '#icons';
+import { createDate } from '#internal/date/date';
 import { MenuContext } from '#internal/menu-context';
 
 import { type StandCase, StandState } from './stand-case';
@@ -27,6 +30,12 @@ const textHtml = '<span class="k-button-text">Сохранить</span>';
 const height = { kit: '30px', reason: 'Вместо 29px, решение владельца для всех контролов' };
 
 const button = { reference: 'button', kit: 'button' };
+/** Кнопка в конце поля. */
+const arrowAccepted = {
+	height: { kit: '28px', reason: 'Поле выше на 1px, рамка та же' },
+	gap: { kit: 'normal', reason: 'Внутри один элемент, промежуток не виден' },
+	borderRadius: { kit: '0px 3px 3px 0px', reason: 'В эталоне углы срезает сама рамка' }
+};
 /** Рамка поля. */
 const field = { reference: '.k-input', kit: 'span' };
 /** Текст внутри рамки. */
@@ -45,18 +54,48 @@ const numericHtml = [
 	'</span>'
 ].join('');
 
-const arrowHtml = [
+const openButtonHtml = (icon: IconDefinition) => [
 	'<button class="k-input-button k-button k-icon-button" tabindex="-1">',
 	'<span class="k-icon k-svg-icon k-button-icon">',
-	`<svg viewBox="${caretAltDownIcon.viewBox}"><path d="${caretAltDownIcon.path}"/></svg>`,
+	`<svg viewBox="${icon.viewBox}"><path d="${icon.path}"/></svg>`,
 	'</span></button>'
 ].join('');
+
+const arrowHtml = openButtonHtml(caretAltDownIcon);
 
 const comboBoxHtml = [
 	'<span class="k-input k-combobox" style="width: 200px">',
 	`<input class="k-input-inner" value="Иван">${arrowHtml}`,
 	'</span>'
 ].join('');
+
+const datePickerHtml = [
+	'<span class="k-input k-datepicker" style="width: 200px">',
+	`<input class="k-input-inner" value="18.12.2026">${openButtonHtml(calendarIcon)}`,
+	'</span>'
+].join('');
+
+/** Неделя с 14 декабря, выбрано 18-е. */
+const calendarHtml = [
+	'<div class="k-calendar"><div class="k-calendar-view k-calendar-monthview">',
+	'<table class="k-calendar-table"><tbody class="k-calendar-tbody"><tr class="k-calendar-tr">',
+	...[14, 15, 16, 17, 18, 19, 20].map((day) => [
+		`<td class="k-calendar-td${day === 18 ? ' k-selected' : ''}" role="gridcell">`,
+		`<span class="k-link" tabindex="-1">${String(day)}</span></td>`
+	].join('')),
+	'</tr></tbody></table></div></div>'
+].join('');
+
+const noBorder = 'Рамка нулевой толщины, видна только у MultiCalendar';
+const dayAccepted = (borderColor: string) => ({
+	width: { kit: '30px', reason: 'В проекте 28,7px, ячейка кита собрана из высоты контрола' },
+	height: { kit: '30px', reason: 'В проекте 32px, высота как у всех контролов' },
+	paddingInline: { kit: '0px', reason: 'Число стоит посередине, отступ не виден' },
+	borderStyle: { kit: 'solid', reason: noBorder },
+	borderColor: { kit: borderColor, reason: noBorder }
+});
+
+const renderCalendar = () => <Calendar defaultValue={createDate(2026, 11, 18)}/>;
 
 const people = [{ id: 1, text: 'Иван' }];
 
@@ -322,10 +361,49 @@ export const cases: readonly StandCase[] = [
 		render: () => <ComboBox className='input' items={people} defaultValue={1}/>,
 		target: button,
 		states: [StandState.Normal, StandState.Hover],
+		accepted: arrowAccepted
+	},
+	{
+		name: 'date-picker',
+		referenceHtml: datePickerHtml,
+		render: () => <DatePicker className='input' defaultValue={createDate(2026, 11, 18)}/>,
+		target: field,
+		states: fieldStates,
+		accepted: { height }
+	},
+	{
+		name: 'date-picker-button',
+		referenceHtml: datePickerHtml,
+		render: () => <DatePicker className='input' defaultValue={createDate(2026, 11, 18)}/>,
+		target: button,
+		states: [StandState.Normal, StandState.Hover],
+		accepted: arrowAccepted
+	},
+	{
+		name: 'calendar-day',
+		referenceHtml: calendarHtml,
+		render: renderCalendar,
+		target: { reference: '.k-calendar-td:nth-child(2) .k-link', kit: 'button[aria-label^="вторник, 15 "]' },
+		states: [StandState.Normal],
+		accepted: dayAccepted('163,208,228,255')
+	},
+	{
+		name: 'calendar-day-hover',
+		referenceHtml: calendarHtml,
+		render: renderCalendar,
+		target: { reference: '.k-calendar-td:nth-child(2) .k-link', kit: 'button[aria-label^="вторник, 15 "]' },
+		states: [StandState.Hover],
+		accepted: dayAccepted('0,0,0,0')
+	},
+	{
+		name: 'calendar-day-selected',
+		referenceHtml: calendarHtml,
+		render: renderCalendar,
+		target: { reference: '.k-selected .k-link', kit: '[aria-selected="true"] button' },
+		states: [StandState.Normal],
 		accepted: {
-			height: { kit: '28px', reason: 'Поле выше на 1px, рамка та же' },
-			gap: { kit: 'normal', reason: 'Внутри один элемент, промежуток не виден' },
-			borderRadius: { kit: '0px 3px 3px 0px', reason: 'В эталоне углы срезает сама рамка' }
+			...dayAccepted('0,0,0,0'),
+			fontWeight: { kit: '700', reason: 'Так в проекте' }
 		}
 	},
 	{

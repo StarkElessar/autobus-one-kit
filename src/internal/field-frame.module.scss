@@ -145,13 +145,17 @@
         border-style: solid;
         border-width: 0;
         border-inline-start-width: 1px;
-        border-start-end-radius: var(--field-inner-radius);
-        border-end-end-radius: var(--field-inner-radius);
 
         font: inherit;
         color: inherit;
 
         appearance: none;
+
+        /* Кнопок бывает две, углы рамки только у последней */
+        &:not(:has(+ .arrow)) {
+            border-start-end-radius: var(--field-inner-radius);
+            border-end-end-radius: var(--field-inner-radius);
+        }
 
         &:enabled {
             cursor: pointer;

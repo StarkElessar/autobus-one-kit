@@ -18,6 +18,8 @@ export interface KitProviderProps {
 	labelTag?: LabelTag | undefined;
 	/** Знаки тысяч и дробной части. От языка не зависят, по умолчанию `1 234,50`. */
 	numberFormat?: NumberFormat | undefined;
+	/** Выходные и праздники, они красные во всех календарях. Функцию держать вне рендера: новая перерисует все компоненты кита. */
+	isNonWorkingDay?: ((date: Date) => boolean) | undefined;
 	children: ReactNode;
 }
 
@@ -26,12 +28,13 @@ export function KitProvider({
 	messages,
 	labelTag = defaultLabelTag,
 	numberFormat: { group, decimal } = defaultNumberFormat,
+	isNonWorkingDay = defaultKitContext.isNonWorkingDay,
 	children
 }: KitProviderProps) {
 	const translate = useMemo(() => createTranslate(locale, messages), [locale, messages]);
 	const context = useMemo(
-		() => ({ locale, translate, labelTag, numberFormat: { group, decimal } }),
-		[locale, translate, labelTag, group, decimal]
+		() => ({ locale, translate, labelTag, numberFormat: { group, decimal }, isNonWorkingDay }),
+		[locale, translate, labelTag, group, decimal, isNonWorkingDay]
 	);
 
 	// сообщения и уведомления рисует внешний: его настройки относятся ко всему приложению

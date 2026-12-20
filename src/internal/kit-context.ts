@@ -12,6 +12,7 @@ export interface KitContextValue {
 	translate: Translate;
 	labelTag: LabelTag;
 	numberFormat: NumberFormat;
+	isNonWorkingDay: (date: Date) => boolean;
 }
 
 export const defaultLabelTag: LabelTag = 'span';
@@ -21,7 +22,8 @@ export const defaultKitContext: KitContextValue = {
 	locale: 'ru',
 	translate: createTranslate(),
 	labelTag: defaultLabelTag,
-	numberFormat: defaultNumberFormat
+	numberFormat: defaultNumberFormat,
+	isNonWorkingDay: () => false
 };
 
 export const KitContext = createContext(defaultKitContext);
@@ -41,4 +43,8 @@ export function useLabelTag() {
 
 export function useNumberFormat() {
 	return useContext(KitContext).numberFormat;
+}
+
+export function useNonWorkingDays() {
+	return useContext(KitContext).isNonWorkingDay;
 }

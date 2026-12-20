@@ -117,10 +117,11 @@ const checkBuild = async (): Promise<void> => {
 
 	expect(count('/react/cjs/react.production.js') === 1, `React в сборке: ${String(count('/react/cjs/react.production.js'))}`);
 	expect(filesOf('/icons/save-icon') === 'index', 'В главном файле нет нужной иконки');
-	expect(count('/icons/calendar-icon') === 0, 'В сборку попала лишняя иконка');
+	expect(count('/icons/trash-icon') === 0, 'В сборку попала лишняя иконка');
 
 	const formOnly = [
-		'/kit-provider/', '/window/', '/tabs/', '/expansion-panel/', '/main-menu/', '/internal/message-outlet', '/internal/toast-outlet',
+		'/kit-provider/', '/window/', '/tabs/', '/expansion-panel/', '/main-menu/', '/internal/calendar-base',
+		'/internal/date/', '/internal/message-outlet', '/internal/toast-outlet',
 		'/@maskito/', '/@floating-ui/', '/@tanstack/'
 	];
 
@@ -166,11 +167,19 @@ const checkPage = async (url: string | undefined): Promise<void> => {
 		const flags = await page.request.get(flagsUrl);
 
 		expect(await page.getByRole('menuitem').count() === 2, 'Пункты закрытого меню уже на странице');
+		await page.getByRole('textbox', { name: 'Дата' }).fill('1.2.26');
+		await page.getByRole('textbox', { name: 'Дата' }).press('Enter');
+		expect(await page.getByRole('textbox', { name: 'Выезд' }).inputValue() === '01.02.2026 00:00', 'Дата не дошла до страницы');
 		await page.getByRole('menuitem', { name: 'CRM' }).hover();
 		await page.getByRole('menuitem', { name: 'Клиенты' }).click();
 		await page.getByRole('tab', { name: 'Вторая' }).click();
 		await page.getByText('Внутри блока').waitFor();
 
+		// прокрутка закрывает меню, а место для него внизу страницы
+		await page.getByText('Правая кнопка').scrollIntoViewIfNeeded();
+		await page.evaluate(() => new Promise((resolve) => {
+			requestAnimationFrame(() => requestAnimationFrame(resolve));
+		}));
 		await page.getByText('Правая кнопка').click({ button: 'right' });
 		await page.getByRole('menuitem', { name: 'Править' }).click();
 		await page.getByRole('dialog', { name: 'Окно' }).waitFor();

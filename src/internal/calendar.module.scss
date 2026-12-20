@@ -1,0 +1,287 @@
+/*
+    Календарь на странице и в панели поля.
+    Условия состояний не пересекаются, поэтому ни одно свойство не переопределяется.
+*/
+.calendar {
+    box-sizing: border-box;
+    inline-size: fit-content;
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    font-weight: 400;
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-on-surface);
+
+    background-color: var(--autobus-color-surface);
+
+    &:has(.date:disabled) {
+        pointer-events: none;
+        opacity: var(--autobus-disabled-opacity);
+        filter: var(--autobus-disabled-filter);
+    }
+}
+
+.content {
+    inline-size: calc(var(--calendar-cell-width) * var(--calendar-columns) + var(--autobus-space) * 2);
+
+    /* Ячейка дня: кнопка высотой с контрол и отступы вокруг неё */
+    &:not([data-dense]) {
+        --calendar-columns: 7;
+        --calendar-day-height: var(--autobus-control-height);
+        --calendar-cell-width: calc(var(--calendar-day-height) + var(--autobus-space));
+        --calendar-cell-height: calc(var(--calendar-day-height) + var(--autobus-space) * 2);
+        --calendar-day-font-size: var(--autobus-font-size);
+        --calendar-day-border: 0;
+    }
+
+    /* Восьмой столбец это номера недель */
+    &[data-dense] {
+        --calendar-columns: 8;
+        --calendar-day-height: calc(var(--autobus-control-height) - var(--autobus-space));
+        --calendar-cell-width: calc(var(--calendar-day-height) + var(--autobus-space) / 2);
+        --calendar-cell-height: calc(var(--calendar-day-height) + var(--autobus-space));
+        --calendar-day-font-size: calc(var(--autobus-font-size) * 10 / 12);
+        --calendar-day-border: 1px;
+
+        padding-block-end: calc(var(--autobus-space) / 2);
+    }
+}
+
+.header {
+    display: flex;
+    align-items: center;
+
+    padding: var(--autobus-space);
+
+    color: var(--autobus-color-on-base);
+
+    background-color: var(--autobus-color-base);
+}
+
+/* Кнопка без своего фона: стрелки, заголовок и «сегодня» */
+.button {
+    cursor: pointer;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    box-sizing: border-box;
+    block-size: var(--autobus-control-height);
+    margin: 0;
+    padding-block: 0;
+    border: 0;
+    border-radius: var(--autobus-radius);
+
+    font: inherit;
+
+    appearance: none;
+    outline: none;
+
+    &:not(:hover),
+    &[aria-disabled] {
+        background: none;
+    }
+
+    &:hover:not([aria-disabled]) {
+        background-color: var(--autobus-color-base-active);
+    }
+
+    &:focus-visible {
+        box-shadow: 0 0 0 var(--autobus-focus-ring-width) var(--autobus-focus-ring-primary);
+    }
+}
+
+.arrow {
+    flex-shrink: 0;
+    inline-size: var(--autobus-control-height);
+    padding-inline: 0;
+    color: inherit;
+
+    &[aria-disabled] {
+        cursor: default;
+        opacity: var(--autobus-disabled-opacity);
+    }
+}
+
+.title {
+    flex: 1;
+    padding-inline: calc(var(--autobus-space) * 3);
+    color: inherit;
+
+    &[aria-disabled] {
+        cursor: default;
+    }
+}
+
+.grid {
+    table-layout: fixed;
+    border-spacing: 0;
+    border-collapse: separate;
+
+    inline-size: 100%;
+
+    /* Дни недели и шесть недель. Месяцы и годы делят ту же высоту, и кнопки не уезжают из-под мыши */
+    block-size: calc(var(--calendar-day-height) + var(--calendar-cell-height) * 6);
+    padding-inline: var(--autobus-space);
+}
+
+.weekday {
+    block-size: var(--calendar-day-height);
+    padding: 0;
+
+    font-size: calc(var(--autobus-font-size) * 11 / 12);
+    font-weight: 400;
+    text-align: center;
+    text-transform: uppercase;
+
+    opacity: 0.5;
+}
+
+.cell {
+    padding-block: calc((var(--calendar-cell-height) - var(--calendar-day-height)) / 2);
+    padding-inline: calc((var(--calendar-cell-width) - var(--calendar-day-height)) / 2);
+
+    &:has(> .day) {
+        font-size: var(--calendar-day-font-size);
+    }
+}
+
+.week {
+    padding: 0;
+
+    font-size: calc(var(--autobus-font-size) * 11 / 12);
+    font-weight: 400;
+    text-align: center;
+
+    opacity: 0.5;
+}
+
+/* Номер недели или день недели, который переключает весь ряд */
+.heading {
+    cursor: pointer;
+
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--autobus-radius);
+
+    font: inherit;
+    color: inherit;
+    text-transform: inherit;
+
+    appearance: none;
+
+    &:not(:hover) {
+        background: none;
+    }
+
+    &:hover {
+        background-color: var(--autobus-color-base-active);
+    }
+}
+
+.date {
+    user-select: none;
+
+    box-sizing: border-box;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border-style: solid;
+    border-radius: var(--autobus-radius);
+
+    font: inherit;
+    text-align: center;
+
+    appearance: none;
+
+    &:not([aria-disabled], [aria-readonly] *) {
+        cursor: pointer;
+    }
+
+    &[aria-disabled],
+    [aria-readonly] & {
+        cursor: default;
+    }
+
+    &[aria-disabled] {
+        opacity: var(--autobus-disabled-opacity);
+    }
+
+    &[data-outside]:not([data-non-working], [aria-disabled], :hover:not([aria-readonly] *), [aria-selected="true"] > *) {
+        opacity: 0.5;
+    }
+
+    /* Обведён сегодняшний день, внутри ячейки: так кольцо видно на любом фоне */
+    &[aria-current] {
+        outline: 1px solid currentcolor;
+        outline-offset: -3px;
+    }
+
+    &:not([aria-current]) {
+        outline: none;
+    }
+
+    &:focus-visible {
+        box-shadow: 0 0 0 var(--autobus-focus-ring-width) var(--autobus-focus-ring-primary);
+    }
+
+    [aria-selected="true"] > & {
+        border-color: transparent;
+        font-weight: 700;
+        color: var(--autobus-color-on-primary);
+        background-color: var(--autobus-color-primary);
+    }
+
+    &:not([data-non-working], :hover:not([aria-readonly] *), [aria-selected="true"] > *),
+    &[aria-disabled]:not([data-non-working], [aria-selected="true"] > *) {
+        border-color: var(--autobus-color-border);
+        color: inherit;
+        background: none;
+    }
+
+    &[data-non-working]:not(:hover:not([aria-readonly] *), [aria-selected="true"] > *),
+    &[data-non-working][aria-disabled]:not([aria-selected="true"] > *) {
+        border-color: transparent;
+        color: var(--autobus-color-on-non-working);
+        background-color: var(--autobus-color-non-working);
+    }
+
+    &:hover:not([aria-disabled], [aria-readonly] *, [aria-selected="true"] > *) {
+        border-color: transparent;
+        color: var(--autobus-color-on-surface);
+        background-color: var(--autobus-color-panel-hover);
+    }
+}
+
+.day {
+    /* Содержимое страницы может быть выше числа */
+    block-size: 100%;
+    min-block-size: var(--calendar-day-height);
+    border-width: var(--calendar-day-border);
+}
+
+/* Месяц или год занимает всю ячейку */
+.unit {
+    block-size: 100%;
+    border-width: 0;
+}
+
+.footer {
+    display: flex;
+    justify-content: center;
+    padding: calc(var(--autobus-space) * 2);
+}
+
+.today {
+    padding-inline: calc(var(--autobus-space) * 3);
+    color: var(--autobus-color-link);
+
+    &[aria-disabled] {
+        cursor: default;
+        opacity: var(--autobus-disabled-opacity);
+    }
+}

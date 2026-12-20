@@ -7,19 +7,22 @@ interface ControllableValueOptions<T> {
 	value: T | undefined;
 	defaultValue: T;
 	onValueChange: ((value: T) => void) | undefined;
+	/** Для дат: два объекта с одним днём это одно значение. */
+	isEqual?: ((first: T, second: T) => boolean) | undefined;
 }
 
 /** Состояние, которым управляет страница или сам компонент. То же самое второй раз наружу не уходит. */
 export function useControllableState<T>({
 	value,
 	defaultValue,
-	onValueChange
+	onValueChange,
+	isEqual = Object.is
 }: ControllableValueOptions<T>): [value: T, setValue: (next: T) => void] {
 	const [ownValue, setOwnValue] = useState(defaultValue);
 	const current = value === undefined ? ownValue : value;
 
 	const setValue = (next: T) => {
-		if (Object.is(next, current)) {
+		if (isEqual(next, current)) {
 			return;
 		}
 
