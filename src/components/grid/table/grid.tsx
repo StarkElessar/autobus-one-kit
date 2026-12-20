@@ -1,17 +1,28 @@
 import styles from './grid.module.scss';
 
 import cn from 'classnames';
-import { type ComponentPropsWithRef, type CSSProperties, Fragment, type ReactNode, useMemo } from 'react';
+import {
+	type ComponentPropsWithRef,
+	type CSSProperties,
+	Fragment,
+	type ReactNode,
+	type RefObject,
+	useLayoutEffect,
+	useMemo,
+	useRef
+} from 'react';
 
 import { useTranslate } from '#internal/kit-context';
 
 import type { GridColumn, RowKey } from './column';
 import type { GridFeature } from './feature';
+import { getRowEvents } from './get-row-events';
 import { GridLine } from './grid-line';
-import { GridRow } from './grid-row';
+import { getRowAttributes, GridRow } from './grid-row';
 import { getHeadRows } from './head-rows';
 import { getTableStyle, getWidthVar } from './layout';
 import { getPinProps, isPartStart } from './pin-props';
+import { type TableContent, TableContext } from './table-context';
 import { useFeatureColumns } from './use-feature-columns';
 import { useFeatureLines } from './use-feature-lines';
 import { useGridRows } from './use-grid-rows';
@@ -97,6 +108,16 @@ export function Grid<T>({
 		column.footer
 	));
 	const hasFoot = footers.some((footer) => footer !== undefined);
+	const getKey = (index: number) => {
+		const line = lines[index];
+
+		if (line === undefined) {
+			return index;
+		}
+
+		return line instanceof GridLine ? line.key : getRowKey(line);
+	};
+	const keepRow = features.find((feature) => feature.keepRow !== undefined)?.keepRow;
 	const {
 		scrollerRef,
 		headRef,
@@ -108,18 +129,12 @@ export function Grid<T>({
 		rest: restHeight
 	} = useRowWindow({
 		count: lines.length,
-		getKey: (index) => {
-			const line = lines[index];
-
-			if (line === undefined) {
-				return index;
-			}
-
-			return line instanceof GridLine ? line.key : getRowKey(line);
-		},
+		getKey,
+		keepIndex: keepRow === undefined ? -1 : lines.findIndex((_line, index) => getKey(index) === keepRow),
 		hasFoot,
-		scrollKey
+		scrollKey: [scrollKey, ...features.map((feature) => feature.scrollKey)].join(' ')
 	});
+	const tableRef = useRef<TableContent<T>>({ lines, columns });
 	const isCovered = loading && loadingView === 'overlay';
 	const bodyRef = useHeldFocus(isCovered);
 	const isCollapsed = !rows.length && !loading && !keepEmptyBody;
@@ -132,7 +147,7 @@ export function Grid<T>({
 
 	const renderHeadContent = (column: GridColumn<T>) => (
 		<>
-			{features.reduce((title, { renderTitle }) => renderTitle?.(column, title) ?? title, column.title)}
+			{features.reduce((title, { renderTitle }) => renderTitle?.(column, title, rows) ?? title, column.title)}
 			{features.map(({ renderHeadEnd }) => renderHeadEnd?.(column, columns))}
 		</>
 	);
@@ -143,14 +158,22 @@ export function Grid<T>({
 		</tr>
 	);
 
+	useLayoutEffect(
+		() => {
+			tableRef.current = { lines, columns };
+		},
+		[lines, columns]
+	);
+
 	return (
 		<div
 			{...rest}
+			data-grid
 			className={cn(styles.root, className)}
 			data-height={isCollapsed || typeof height === 'number' ? undefined : height}
 			style={isCollapsed ? style : { ...size, ...style }}
 		>
-			{features.map(({ renderTop }, index) => <Fragment key={index}>{renderTop?.(arranged, rows)}</Fragment>)}
+			{features.map(({ renderTop }, index) => <Fragment key={index}>{renderTop?.(arranged, rows, loading)}</Fragment>)}
 			<div className={styles.body}>
 				<div ref={scrollerRef} className={styles.scroller}>
 					<table
@@ -185,25 +208,32 @@ export function Grid<T>({
 								</tr>
 							))}
 						</thead>
-						<tbody ref={bodyRef} inert={isCovered}>
-							{renderSpace(before)}
-							{items.map(({ index, key }) => {
-								const line = lines[index];
+						<TableContext value={tableRef as RefObject<TableContent<unknown>>}>
+							<tbody ref={bodyRef} inert={isCovered} {...getRowEvents({ lines, columns, features })}>
+								{renderSpace(before)}
+								{items.map(({ index, key, start }, position) => {
+									const line = lines[index];
+									/** Пропуск бывает рядом со строкой, которую оставили за краем. */
+									const gap = position ? start - (items[position - 1]?.end ?? start) : 0;
 
-								return line !== undefined && (
-									<GridRow
-										key={key}
-										ref={measureRow}
-										line={line}
-										index={index}
-										headRows={headRows.length}
-										columns={columns}
-									/>
-								);
-							})}
-							{renderSpace(after)}
-							{!isCollapsed && renderSpace(spaceLeft, true)}
-						</tbody>
+									return line !== undefined && (
+										<Fragment key={key}>
+											{renderSpace(gap)}
+											<GridRow
+												ref={measureRow}
+												line={line}
+												index={index}
+												headRows={headRows.length}
+												columns={columns}
+												attributes={getRowAttributes(line, features)}
+											/>
+										</Fragment>
+									);
+								})}
+								{renderSpace(after)}
+								{!isCollapsed && renderSpace(spaceLeft, true)}
+							</tbody>
+						</TableContext>
 						{hasFoot && (
 							<tfoot ref={footRef} className={styles.foot}>
 								<tr aria-rowindex={headRows.length + lines.length + 1}>

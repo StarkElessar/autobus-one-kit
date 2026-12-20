@@ -7,7 +7,7 @@ import { render } from 'vitest-browser-react';
 
 import { applyTheme } from '#storybook/themes';
 
-import { Grid, type GridColumn } from '../index';
+import { Grid, type GridColumn, GridLine } from '../index';
 
 interface Order {
 	id: number;
@@ -57,6 +57,18 @@ const scrollToEnd = async () => {
 	for (let step = 0; step < 5; step++) {
 		await scrollTo(scroller().scrollHeight);
 	}
+};
+const firstVisibleRow = () => {
+	const top = rect(table().tHead).bottom;
+	const bottom = rect(scroller()).bottom;
+
+	return bodyRows()
+		.filter((line) => {
+			const box = rect(line);
+
+			return box.bottom > top && box.top < bottom;
+		})
+		.sort((first, second) => rect(first).top - rect(second).top)[0];
 };
 
 beforeEach(() => {
@@ -375,4 +387,395 @@ test('GT-12: спрятанный и снова показанный грид н
 	expect(scroller().scrollHeight).toBeCloseTo(scrollHeight, -1);
 	await expect.element(row('1 Клиент 1')).toBeInViewport();
 	await userEvent.hover(row('2 Клиент 2'));
+});
+
+test('GT-14: атрибуты строки перерисовывают только её', async () => {
+	const draw = vi.fn();
+	const counted: typeof columns = columns.map((column) => column.id === 'id' ? {
+		...column,
+		cell: ({ id }) => {
+			draw(id);
+
+			return id;
+		}
+	} : column);
+	const orders = createOrders(50);
+	const view = (picked: number) => (
+		<Grid
+			columns={counted}
+			rows={orders}
+			getRowKey={({ id }) => id}
+			height={300}
+			features={[
+				{ getRowAttributes: ({ id }) => ({ 'data-picked': id === picked || undefined, className: 'one' }) },
+				{ getRowAttributes: () => ({ className: 'two' }) }
+			]}
+		/>
+	);
+	const { rerender } = await render(view(2));
+
+	await frames();
+	draw.mockClear();
+	await rerender(view(3));
+	expect(draw.mock.calls).toEqual([[2], [3]]);
+	expect(row('1 Клиент 1').element().getAttribute('data-picked')).toBeNull();
+	expect(row('2 Клиент 2').element().getAttribute('data-picked')).toBeNull();
+	expect(row('3 Клиент 3').element().getAttribute('data-picked')).toBe('true');
+	expect(row('3 Клиент 3').element().classList.contains('one')).toBe(true);
+	expect(row('3 Клиент 3').element().classList.contains('two')).toBe(true);
+
+	draw.mockClear();
+	await rerender(view(3));
+	expect(draw).not.toHaveBeenCalled();
+});
+
+test('GT-15: клик, двойной и правый клик отдают строку и колонку', async () => {
+	const onRowClick = vi.fn();
+	const onRowDoubleClick = vi.fn();
+	const onRowContextMenu = vi.fn();
+	const onRowPointerDown = vi.fn();
+	const orders = createOrders(50);
+	const features = [{ onRowClick, onRowDoubleClick, onRowContextMenu, onRowPointerDown }];
+
+	await render(frame(grid({ rows: orders, features })));
+	const cell = row('2 Клиент 2').element().querySelectorAll('td')[1] as HTMLElement;
+
+	await userEvent.click(cell);
+	expect(onRowClick).toHaveBeenCalledWith(orders[1], expect.objectContaining({ id: 'client' }), expect.anything(), orders);
+	expect(onRowPointerDown).toHaveBeenCalledWith(orders[1], expect.objectContaining({ id: 'client' }), expect.anything(), orders);
+
+	onRowClick.mockClear();
+	onRowDoubleClick.mockClear();
+	onRowContextMenu.mockClear();
+	onRowPointerDown.mockClear();
+
+	await userEvent.dblClick(cell);
+	expect(onRowDoubleClick).toHaveBeenCalledWith(orders[1], expect.objectContaining({ id: 'client' }), expect.anything(), orders);
+
+	onRowClick.mockClear();
+	onRowDoubleClick.mockClear();
+	onRowContextMenu.mockClear();
+	onRowPointerDown.mockClear();
+
+	await userEvent.click(cell, { button: 'right' });
+	expect(onRowContextMenu).toHaveBeenCalledWith(orders[1], expect.objectContaining({ id: 'client' }), expect.anything(), orders);
+});
+
+test('GT-15: ссылки, кнопки и поля нажимаются сами по себе', async () => {
+	const onRowClick = vi.fn();
+	const onRowDoubleClick = vi.fn();
+	const onRowContextMenu = vi.fn();
+	const onRowPointerDown = vi.fn();
+	const controlsColumns: Array<GridColumn<Order>> = [{
+		id: 'client',
+		title: 'Клиент',
+		width: 400,
+		cell: () => (
+			<>
+				<a href='#'>Ссылка</a>
+				<button type='button'>Кнопка</button>
+				<input aria-label='Поле'/>
+			</>
+		)
+	}];
+
+	await render(frame(grid({
+		rows: createOrders(1),
+		columns: controlsColumns,
+		features: [{ onRowClick, onRowDoubleClick, onRowContextMenu, onRowPointerDown }]
+	})));
+	const controls = [
+		page.getByRole('link', { name: 'Ссылка' }),
+		page.getByRole('button', { name: 'Кнопка' }),
+		page.getByRole('textbox', { name: 'Поле' })
+	];
+
+	for (const control of controls) {
+		await userEvent.click(control);
+		await userEvent.dblClick(control);
+		expect(onRowClick).not.toHaveBeenCalled();
+		expect(onRowDoubleClick).not.toHaveBeenCalled();
+		expect(onRowPointerDown).not.toHaveBeenCalled();
+
+		await userEvent.click(control, { button: 'right' });
+		expect(onRowContextMenu).toHaveBeenCalledOnce();
+
+		onRowClick.mockClear();
+		onRowDoubleClick.mockClear();
+		onRowContextMenu.mockClear();
+		onRowPointerDown.mockClear();
+	}
+});
+
+test('GT-15: заголовок группы не строка данных', async () => {
+	const onRowClick = vi.fn();
+	const orders = createOrders(10);
+
+	await render(frame(grid({
+		rows: orders,
+		features: [{
+			onRowClick,
+			lines: (items) => [
+				new GridLine<Order>('group', (groupColumns) => <td colSpan={groupColumns.length}>Группа</td>),
+				...items
+			]
+		}]
+	})));
+
+	const groupCell = bodyRows()[0]?.querySelector('td') as HTMLElement;
+
+	await userEvent.click(groupCell);
+	expect(onRowClick).not.toHaveBeenCalled();
+
+	const clientCell = bodyRows()[1]?.querySelectorAll('td')[1] as HTMLElement;
+
+	await userEvent.click(clientCell);
+	expect(onRowClick).toHaveBeenCalledOnce();
+	expect(onRowClick).toHaveBeenCalledWith(
+		orders[0],
+		expect.objectContaining({ id: 'client' }),
+		expect.anything(),
+		[expect.any(GridLine), ...orders]
+	);
+});
+
+test('GT-15: грид внутри ячейки отвечает за себя сам', async () => {
+	const onOuterClick = vi.fn();
+	const onInnerClick = vi.fn();
+	const innerRows = createOrders(2);
+	const innerColumns: Array<GridColumn<Order>> = [
+		{ id: 'client', title: 'Клиент', width: 200, cell: ({ client }) => client }
+	];
+	const nestedColumns: typeof columns = columns.map((column) => column.id === 'client'
+		? {
+			...column,
+			width: 300,
+			cell: () => (
+				<Grid
+					aria-label='Внутренний'
+					columns={innerColumns}
+					rows={innerRows}
+					getRowKey={({ id }) => id}
+					height={120}
+					features={[{ onRowClick: onInnerClick }]}
+				/>
+			)
+		}
+		: column);
+
+	await render(frame(grid({
+		rows: createOrders(5),
+		columns: nestedColumns,
+		features: [{ onRowClick: onOuterClick }]
+	})));
+
+	const outerTable = document.querySelector('table') as HTMLTableElement;
+	const innerTable = outerTable.querySelector('table') as HTMLTableElement;
+	const innerCell = innerTable.querySelector('tr[data-index]')?.querySelectorAll('td')[0] as HTMLElement;
+
+	await userEvent.click(innerCell);
+	expect(onInnerClick).toHaveBeenCalledOnce();
+	expect(onInnerClick).toHaveBeenCalledWith(
+		innerRows[0],
+		expect.objectContaining({ id: 'client' }),
+		expect.anything(),
+		expect.anything()
+	);
+	expect(onOuterClick).not.toHaveBeenCalled();
+});
+
+test('GT-15: шапка, итог, низ и строка грида в ячейке не клик внешней строки', async () => {
+	const onRowClick = vi.fn();
+	const onRowContextMenu = vi.fn();
+	const innerRows = createOrders(1);
+	const innerColumns: Array<GridColumn<Order>> = [
+		{ id: 'client', title: 'Клиент', width: 200, cell: ({ client }) => client, footer: 'Итого' }
+	];
+	const nestedColumns: Array<GridColumn<Order>> = columns.map((column) => column.id === 'client'
+		? {
+			...column,
+			width: 320,
+			cell: () => (
+				<Grid
+					aria-label='Внутренний'
+					columns={innerColumns}
+					rows={innerRows}
+					getRowKey={({ id }) => id}
+					height='content'
+					bottom={<div>Нижняя полоса</div>}
+				/>
+			)
+		}
+		: column);
+
+	await render(frame(grid({
+		rows: createOrders(3),
+		columns: nestedColumns,
+		features: [{ onRowClick, onRowContextMenu }]
+	})));
+	const inner = page.getByRole('table', { name: 'Внутренний' }).first().element() as HTMLTableElement;
+	const targets = [
+		inner.querySelector('thead th') as HTMLElement,
+		inner.querySelector('tfoot td') as HTMLElement,
+		page.getByText('Нижняя полоса').first().element(),
+		inner.querySelector('tbody tr[data-index] td') as HTMLElement
+	];
+
+	for (const target of targets) {
+		await userEvent.click(target);
+		await userEvent.click(target, { button: 'right' });
+	}
+
+	expect(onRowClick).not.toHaveBeenCalled();
+	expect(onRowContextMenu).not.toHaveBeenCalled();
+});
+
+test('GT-15: обычная таблица в ячейке клик отдаёт строке', async () => {
+	const onRowClick = vi.fn();
+	const tableColumns: Array<GridColumn<Order>> = columns.map((column) => column.id === 'client'
+		? {
+			...column,
+			cell: () => (
+				<table>
+					<tbody>
+						<tr>
+							<td>Ячейка таблицы</td>
+						</tr>
+					</tbody>
+				</table>
+			)
+		}
+		: column);
+	const orders = createOrders(1);
+
+	await render(frame(grid({ rows: orders, columns: tableColumns, features: [{ onRowClick }] })));
+	await userEvent.click(page.getByText('Ячейка таблицы'));
+
+	expect(onRowClick).toHaveBeenCalledOnce();
+	expect(onRowClick).toHaveBeenCalledWith(orders[0], expect.objectContaining({ id: 'client' }), expect.anything(), orders);
+});
+
+test('GT-15: после прокрутки отдаётся нужная строка', async () => {
+	const onRowClick = vi.fn();
+	const orders = createOrders(1000);
+
+	await render(frame(grid({ rows: orders, features: [{ onRowClick }] })));
+	await scrollTo(31 * 499);
+	const cell = row('500 Клиент 500').element().querySelectorAll('td')[1] as HTMLElement;
+
+	await userEvent.click(cell);
+	expect(onRowClick).toHaveBeenCalledOnce();
+	expect(onRowClick).toHaveBeenCalledWith(orders[499], expect.objectContaining({ id: 'client' }), expect.anything(), orders);
+});
+
+test('GT-15: клик в открытой панели popover внутри ячейки не клик по строке', async () => {
+	const onRowClick = vi.fn();
+	const popoverColumns: Array<GridColumn<Order>> = columns.map((column) => column.id === 'client'
+		? {
+			...column,
+			cell: () => (
+				<div popover='manual'>
+					<span>Содержимое панели</span>
+				</div>
+			)
+		}
+		: column);
+
+	await render(frame(grid({
+		rows: createOrders(1),
+		columns: popoverColumns,
+		features: [{ onRowClick }]
+	})));
+	const panel = document.querySelector('[popover]') as HTMLElement;
+
+	panel.showPopover();
+	await userEvent.click(page.getByText('Содержимое панели'));
+	expect(onRowClick).not.toHaveBeenCalled();
+	panel.hidePopover();
+});
+
+test('GT-15: отменённый содержимым клик не отдаётся строке', async () => {
+	const onRowClick = vi.fn();
+	const cancelColumns: Array<GridColumn<Order>> = columns.map((column) => column.id === 'client'
+		? {
+			...column,
+			cell: () => (
+				<span
+					onClick={(event) => {
+						event.preventDefault();
+					}}
+				>
+					Содержимое
+				</span>
+			)
+		}
+		: column);
+
+	await render(frame(grid({
+		rows: createOrders(1),
+		columns: cancelColumns,
+		features: [{ onRowClick }]
+	})));
+
+	await userEvent.click(page.getByText('Содержимое'));
+	expect(onRowClick).not.toHaveBeenCalled();
+});
+
+test('GT-16: строка с keepRow остаётся в разметке, видимые строки и высота прокрутки на месте, без keepRow строка пропадает', async () => {
+	const orders = createOrders(500);
+	const view = (keep?: number) => frame(grid({
+		rows: orders,
+		features: keep === undefined ? [] : [{ keepRow: keep }]
+	}));
+	const { rerender } = await render(view());
+	const positions = [0, 31 * 120, 31 * 350];
+	const measure = async (keep: number | undefined, top: number) => {
+		await rerender(view(keep));
+		await scrollTo(top);
+		const first = firstVisibleRow();
+
+		return {
+			index: first ? Number((first as HTMLTableRowElement).dataset['index']) : -1,
+			top: rect(first).top,
+			scrollHeight: scroller().scrollHeight,
+			scrollTop: scroller().scrollTop,
+			kept: table().querySelector('tbody tr[data-index="0"]') !== null
+		};
+	};
+	const baselines = new Map<number, Awaited<ReturnType<typeof measure>>>();
+
+	for (const top of positions) {
+		baselines.set(top, await measure(undefined, top));
+	}
+
+	for (const top of positions) {
+		const baseline = baselines.get(top);
+		const kept = await measure(1, top);
+
+		expect(kept.kept).toBe(true);
+		expect(kept.index).toBe(baseline?.index);
+		expect(Math.abs(kept.top - (baseline?.top ?? 0))).toBeLessThanOrEqual(1);
+		expect(Math.abs(kept.scrollHeight - (baseline?.scrollHeight ?? 0))).toBeLessThanOrEqual(1);
+		expect(kept.scrollTop).toBe(baseline?.scrollTop);
+		expect(table().querySelector('tbody tr[data-index="0"]')?.textContent).toContain('Клиент 1');
+	}
+
+	const up = await measure(1, 31 * 120);
+	const upBaseline = baselines.get(31 * 120);
+
+	expect(up.index).toBe(upBaseline?.index);
+	expect(Math.abs(up.top - (upBaseline?.top ?? 0))).toBeLessThanOrEqual(1);
+	expect(up.kept).toBe(true);
+
+	const down = await measure(1, 31 * 350);
+	const downBaseline = baselines.get(31 * 350);
+
+	expect(down.index).toBe(downBaseline?.index);
+	expect(Math.abs(down.top - (downBaseline?.top ?? 0))).toBeLessThanOrEqual(1);
+	expect(down.kept).toBe(true);
+
+	const removed = await measure(undefined, 31 * 350);
+
+	expect(removed.kept).toBe(false);
+	expect(row('1 Клиент 1').query()).toBeNull();
 });

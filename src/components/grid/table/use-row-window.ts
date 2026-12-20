@@ -1,5 +1,5 @@
-import { useVirtualizer } from '@tanstack/react-virtual';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { defaultRangeExtractor, type Range, useVirtualizer } from '@tanstack/react-virtual';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import type { RowKey } from './column';
 import { viewWidthVar } from './layout';
@@ -10,6 +10,8 @@ const estimatedHeight = 31;
 interface RowWindowOptions {
 	count: number;
 	getKey: (index: number) => RowKey;
+	/** Номер строки, которая остаётся, даже когда её не видно. `-1`: такой нет. */
+	keepIndex: number;
 	hasFoot: boolean;
 	scrollKey: string | number | undefined;
 }
@@ -18,6 +20,7 @@ interface RowWindowOptions {
 export function useRowWindow({
 	count,
 	getKey,
+	keepIndex,
 	hasFoot,
 	scrollKey
 }: RowWindowOptions) {
@@ -32,6 +35,16 @@ export function useRowWindow({
 		getScrollElement: () => scrollerRef.current,
 		estimateSize: () => estimatedHeight,
 		getItemKey: getKey,
+		rangeExtractor: useCallback(
+			(range: Range) => {
+				const indexes = defaultRangeExtractor(range);
+
+				return keepIndex < 0 || indexes.includes(keepIndex)
+					? indexes
+					: [...indexes, keepIndex].sort((first, second) => first - second);
+			},
+			[keepIndex]
+		),
 		measureElement: (row, _entry, { measurementsCache }) =>
 			// у спрятанного грида высоты нулевые, поэтому остаются прежние
 			row.getBoundingClientRect().height || (measurementsCache[Number(row.dataset['index'])]?.size ?? estimatedHeight),
