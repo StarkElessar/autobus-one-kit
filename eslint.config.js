@@ -4,6 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 import { effectsLast } from './scripts/eslint-effects-last.ts';
+import { createLayerRules, gridLayers } from './scripts/eslint-grid-layers.ts';
 
 export default defineConfig([
 	globalIgnores(['.superpowers/**', 'storybook-static/**', 'tests/consumer/template/**']),
@@ -25,6 +26,7 @@ export default defineConfig([
 		plugins: { kit: { rules: { 'effects-last': effectsLast } } },
 		rules: { 'kit/effects-last': 'error' }
 	},
+	...createLayerRules(gridLayers),
 	{
 		// контур иконки это одна длинная строка
 		files: ['src/icons/*-icon.ts'],
