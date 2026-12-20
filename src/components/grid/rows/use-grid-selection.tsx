@@ -123,7 +123,7 @@ export function useGridSelection<T>({
 			}
 			: undefined,
 		renderTitle: (column, title, rows) => column.id === selectColumnId
-			? <SelectAll keys={rows.map(getRowKey)} selected={selected} onChange={changeAll}/>
+			? <SelectAll rows={rows} getRowKey={getRowKey} selected={selected} onChange={changeAll}/>
 			: title,
 		onRowClick: (row, _column, event) => {
 			const hasSelectedText = document.getSelection()?.isCollapsed === false;
@@ -154,7 +154,8 @@ export function useGridSelection<T>({
 		},
 		renderTop: (_columns, rows, isLoading) => (
 			<SelectionBar
-				rowKeys={rows.map(getRowKey)}
+				rows={rows}
+				getRowKey={getRowKey}
 				selectedKeys={selectedKeys}
 				isLoading={isLoading}
 				keep={multiple && keep}

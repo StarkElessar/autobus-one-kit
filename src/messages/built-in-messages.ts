@@ -152,6 +152,10 @@ export const builtInMessages = {
 		en: 'Next page',
 		ru: 'Следующая страница'
 	},
+	no: {
+		en: 'No',
+		ru: 'Нет'
+	},
 	noData: {
 		en: 'No data',
 		ru: 'Нет данных'

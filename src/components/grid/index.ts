@@ -1,5 +1,14 @@
 export { getVisibleColumnIds, type GridColumnsState } from './columns/columns-state';
 export { type GridColumnsOptions, useGridColumns } from './columns/use-grid-columns';
+export {
+	type ColumnTypeDefaults,
+	type DataColumn,
+	type DataColumnsOptions,
+	type DataColumnType
+} from './data/data-column';
+export { DataGrid, type DataGridProps } from './data/data-grid';
+export { toGridColumns } from './data/to-grid-columns';
+export { useDataColumns } from './data/use-data-columns';
 export type { RowChange } from './editing/cell-edit-store';
 export { type GridCellEditing, type GridCellEditingOptions, useGridCellEditing } from './editing/use-grid-cell-editing';
 export { type GridRowForm, type GridRowFormOptions, useGridRowForm } from './editing/use-grid-row-form';

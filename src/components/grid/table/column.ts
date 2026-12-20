@@ -48,6 +48,8 @@ export interface GridColumn<T> {
 	menu?: boolean | undefined;
 	cell: (row: T) => ReactNode;
 	cellClassName?: string | undefined;
+	/** Заливка ячейки, непрозрачный цвет CSS. Текст на тёмном станет белым, на светлом чёрным. */
+	cellColor?: ((row: T) => string | null | undefined) | undefined;
 	/** Контрол для правки в ячейке. Работает вместе с `useGridCellEditing`. */
 	edit?: ((editor: GridCellEditor<T>) => ReactNode) | undefined;
 	/** По колонке можно группировать, и вот по какому значению. Даты и объекты превратите в строку. */

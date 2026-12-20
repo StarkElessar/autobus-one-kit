@@ -7,9 +7,10 @@ import { useTranslate } from '#internal/kit-context';
 
 import type { RowKey } from '../table/column';
 
-interface SelectionBarProps {
-	/** Ключи строк на экране. */
-	rowKeys: readonly RowKey[];
+interface SelectionBarProps<T> {
+	/** Загруженные строки. */
+	rows: readonly T[];
+	getRowKey: (row: T) => RowKey;
 	selectedKeys: readonly RowKey[];
 	isLoading: boolean;
 	keep: boolean;
@@ -17,24 +18,25 @@ interface SelectionBarProps {
 }
 
 /** Полоса над таблицей: при `keep` показывает число отмеченных и сбрасывает лишние ключи. */
-export function SelectionBar({
-	rowKeys,
+export function SelectionBar<T>({
+	rows,
+	getRowKey,
 	selectedKeys,
 	isLoading,
 	keep,
 	onChange
-}: SelectionBarProps) {
+}: SelectionBarProps<T>) {
 	const translate = useTranslate();
 	const askedRef = useRef<string>(undefined);
 
 	useEffect(
 		() => {
-			if (keep || isLoading) {
+			if (keep || isLoading || !selectedKeys.length) {
 				askedRef.current = undefined;
 				return;
 			}
 
-			const shown = new Set(rowKeys);
+			const shown = new Set(rows.map(getRowKey));
 			const missing = selectedKeys.filter((key) => !shown.has(key));
 
 			if (!missing.length) {
@@ -51,7 +53,7 @@ export function SelectionBar({
 			askedRef.current = request;
 			onChange(selectedKeys.filter((key) => shown.has(key)));
 		},
-		[keep, isLoading, onChange, rowKeys, selectedKeys]
+		[keep, isLoading, onChange, rows, getRowKey, selectedKeys]
 	);
 
 	if (!keep) {

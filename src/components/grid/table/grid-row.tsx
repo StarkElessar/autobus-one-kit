@@ -52,7 +52,13 @@ function GridRowBase<T>({
 				: (
 					<RowContext value={attributes}>
 						{columns.map((column, columnIndex) => (
-							<GridCell key={column.id} columns={columns} index={columnIndex} className={column.cellClassName}>
+							<GridCell
+								key={column.id}
+								columns={columns}
+								index={columnIndex}
+								className={column.cellClassName}
+								color={column.cellColor?.(line)}
+							>
 								{column.cell(line)}
 							</GridCell>
 						))}
