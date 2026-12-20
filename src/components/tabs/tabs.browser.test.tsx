@@ -329,6 +329,8 @@ test('TB-6: список стран закрывается вместе с вк�
 			</Window.Root>
 		</StrictMode>
 	);
+	// пока правила номеров не загрузились, список стран не открывается
+	await expect.element(page.getByRole('textbox', { name: 'Телефон' })).toHaveValue('+7 912 345-67-89');
 	await userEvent.click(page.getByRole('button', { name: /Россия/ }));
 	await expect.element(page.getByRole('listbox')).toBeVisible();
 

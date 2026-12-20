@@ -16,7 +16,16 @@ type Story = StoryObj<typeof meta>;
 export const AllIcons: Story = {
 	name: 'Все иконки',
 	render: () => (
-		<ul style={{ display: 'grid', gap: 12, margin: 0, padding: 0, listStyle: 'none' }}>
+		<ul
+			style={{
+				display: 'grid',
+				gridTemplateColumns: 'repeat(3, max-content)',
+				gap: 12,
+				margin: 0,
+				padding: 0,
+				listStyle: 'none'
+			}}
+		>
 			{Object.entries(icons).map(([name, icon]) => (
 				<li key={name} style={{ display: 'flex', gap: 8 }}>
 					<Icon icon={icon}/>

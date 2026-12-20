@@ -20,6 +20,8 @@
 }
 
 .root {
+    --grid-cell-color: initial;
+
     overflow: hidden;
     display: flex;
     flex: none;

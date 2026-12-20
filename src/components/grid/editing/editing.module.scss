@@ -1,0 +1,40 @@
+.cell {
+    position: relative;
+
+    /* Занимает всю ячейку вместе с её отступом: контрол в правке не меняет высоту строки */
+    display: flow-root;
+
+    box-sizing: border-box;
+    min-block-size: 1lh;
+    margin: calc(var(--autobus-space) * -2);
+
+    /* По бокам отступ есть и в правке, сверху и снизу контрол занимает всю высоту */
+    padding-inline: calc(var(--autobus-space) * 2);
+
+    outline: none;
+
+    &:not(.opened) {
+        padding-block: calc(var(--autobus-space) * 2);
+    }
+
+    &:focus-visible {
+        box-shadow: inset 0 0 0 var(--autobus-focus-ring-width) var(--autobus-focus-ring-check);
+    }
+}
+
+.changed:not(.opened)::before {
+    content: "";
+
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+
+    border: solid transparent;
+    border-width: calc(var(--autobus-space) * 1.5);
+    border-block-start-color: var(--autobus-color-primary);
+    border-inline-start-color: var(--autobus-color-primary);
+}
+
+.failed {
+    background-color: color-mix(in srgb, var(--autobus-color-error) 15%, transparent);
+}

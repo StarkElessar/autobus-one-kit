@@ -1,5 +1,9 @@
 import type { GridColumn, GroupValue } from '../table/column';
 
+export const indentPrefix = '$group-';
+
+export const isGroupIndent = ({ id }: { id: string }) => id.startsWith(indentPrefix);
+
 export interface GridGroup<T> {
 	/** Одинаков после каждой загрузки: складывается из колонок и значений от верхней группы до этой. */
 	key: string;

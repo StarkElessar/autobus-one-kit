@@ -8,7 +8,7 @@ import type { GridFeature } from '../table/feature';
 import { GridLine, type GridLines } from '../table/grid-line';
 
 import type { GridTotals } from './grid-totals';
-import { createGroups, getGroupColumns, type GridGroup } from './group';
+import { createGroups, getGroupColumns, type GridGroup, indentPrefix } from './group';
 import { GroupActions } from './group-actions';
 import { GroupBar } from './group-bar';
 import { GroupFooter } from './group-footer';
@@ -98,7 +98,7 @@ export function useGridGrouping<T, Q extends GridQuery = GridQuery>({
 				return grouped.length
 					? [
 						...grouped.map((_, level): GridColumn<T> => ({
-							id: `$group-${String(level)}`,
+							id: `${indentPrefix}${String(level)}`,
 							width: indentWidth,
 							stretch: false,
 							resizable: false,

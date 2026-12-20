@@ -3,6 +3,16 @@ import type { ReactNode } from 'react';
 /** Значение, по которому строки собираются в группу. */
 export type GroupValue = string | number | boolean | null | undefined;
 
+/** Что получает контрол, который правит ячейку. */
+export interface GridCellEditor<T> {
+	/** Строка вместе с несохранёнными изменениями. */
+	row: T;
+	/** Меняет поля строки. Сохранит их грид, когда ячейку закроют. */
+	change: (patch: Partial<T>) => void;
+	/** Сохранить не вышло. */
+	invalid: boolean;
+}
+
 export interface GridColumn<T> {
 	/** Имя колонки: по нему её находят настройки, сортировка и выгрузка. */
 	id: string;
@@ -38,6 +48,8 @@ export interface GridColumn<T> {
 	menu?: boolean | undefined;
 	cell: (row: T) => ReactNode;
 	cellClassName?: string | undefined;
+	/** Контрол для правки в ячейке. Работает вместе с `useGridCellEditing`. */
+	edit?: ((editor: GridCellEditor<T>) => ReactNode) | undefined;
 	/** По колонке можно группировать, и вот по какому значению. Даты и объекты превратите в строку. */
 	groupValue?: ((row: T) => GroupValue) | undefined;
 	/**

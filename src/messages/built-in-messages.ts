@@ -32,6 +32,10 @@ export const builtInMessages = {
 		en: 'Choose a year',
 		ru: 'Выбрать год'
 	},
+	clearSelection: {
+		en: 'Clear',
+		ru: 'Снять'
+	},
 	close: {
 		en: 'Close',
 		ru: 'Закрыть'
@@ -164,6 +168,10 @@ export const builtInMessages = {
 		en: 'Nothing selected',
 		ru: 'Нет выбранных'
 	},
+	notSaved: {
+		en: 'Not saved',
+		ru: 'Не сохранено'
+	},
 	ok: {
 		en: 'OK',
 		ru: 'ОК'
@@ -212,6 +220,10 @@ export const builtInMessages = {
 		en: 'Restore size',
 		ru: 'Вернуть размер'
 	},
+	selectAllRows: {
+		en: 'Select all rows',
+		ru: 'Выбрать все строки'
+	},
 	selectCountry: {
 		en: 'Select a country',
 		ru: 'Выбрать страну'
@@ -223,6 +235,14 @@ export const builtInMessages = {
 	selectedOfTotal: {
 		en: '{selected} of {total}',
 		ru: '{selected} из {total}'
+	},
+	selection: {
+		en: 'Selection',
+		ru: 'Выбор строк'
+	},
+	selectRow: {
+		en: 'Select row',
+		ru: 'Выбрать строку'
 	},
 	showCalendar: {
 		en: 'Show calendar',
