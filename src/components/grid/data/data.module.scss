@@ -1,0 +1,23 @@
+.lines {
+    white-space: pre-line;
+}
+
+.link {
+    color: var(--autobus-color-link);
+
+    /* Синяя ссылка на залитой ячейке не читается */
+    [data-filled] & {
+        color: inherit;
+    }
+}
+
+.image {
+    /* Высота одна на все строки: картинка загрузилась, и строки не сдвинулись */
+    display: block;
+
+    max-inline-size: 100%;
+    block-size: calc(var(--autobus-space) * 16);
+    margin-inline: auto;
+
+    object-fit: contain;
+}

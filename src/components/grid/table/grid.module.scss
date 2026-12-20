@@ -121,6 +121,14 @@
     border-block-end: 1px solid var(--grid-line-color, var(--autobus-color-border));
     background-color: var(--grid-cell-color, var(--autobus-color-surface));
 
+    /* Картинкой, а не цветом фона: цвет выбранной строки заливку не перекроет */
+    &[data-filled] {
+        /* Светлота заливки решает, чёрный текст или белый */
+        /* stylelint-disable-next-line function-disallowed-list -- цвет не из темы, а из данных */
+        color: oklch(from var(--grid-cell-fill) clamp(0, (0.65 - l) * 1000, 1) 0 0deg);
+        background-image: linear-gradient(var(--grid-cell-fill), var(--grid-cell-fill));
+    }
+
     /* Ниже рамка грида, итогов или свободного места. От него высота строки зависеть не должна */
     tr:last-child > &,
     tr:has(+ [data-rest]) > & {

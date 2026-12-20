@@ -1,7 +1,7 @@
 import styles from './grid.module.scss';
 
 import cn from 'classnames';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import type { GridColumn } from './column';
 import { getPinProps } from './pin-props';
@@ -13,6 +13,8 @@ interface GridCellProps<T> {
 	/** Ячейка занимает несколько колонок. Закрепить её нельзя, только содержимое. */
 	colSpan?: number | undefined;
 	className?: string | undefined;
+	/** Заливка. */
+	color?: string | null | undefined;
 	children?: ReactNode;
 }
 
@@ -22,11 +24,16 @@ export function GridCell<T>({
 	index,
 	colSpan,
 	className,
+	color,
 	children
 }: GridCellProps<T>) {
+	const pin = colSpan === undefined ? getPinProps(columns, index) : undefined;
+
 	return (
 		<td
-			{...colSpan === undefined ? getPinProps(columns, index) : undefined}
+			{...pin}
+			data-filled={color ? true : undefined}
+			style={color ? { ...pin?.style, '--grid-cell-fill': color } as CSSProperties : pin?.style}
 			colSpan={colSpan}
 			className={cn(styles.cell, className)}
 		>
