@@ -19,6 +19,8 @@ export interface GridQuery {
 	pageSize: number;
 	/** `null`: сортировку сняли. */
 	sort?: GridSort | null | undefined;
+	/** Колонки, по которым строки собраны в группы, начиная с верхнего уровня. */
+	groups?: readonly GridSort[] | undefined;
 }
 
 /** Следующая сортировка по клику: по возрастанию, по убыванию, без сортировки. */
@@ -65,11 +67,18 @@ export const checkGridQuery = <T>(
 	columns: ReadonlyArray<GridColumn<T>>
 ): GridQuery => {
 	const sort = saved?.sort;
+	const groups = Array.isArray(saved?.groups)
+		? saved.groups.filter((group: unknown, index, all): group is GridSort => isSort(group)
+			&& columns.some(({ id, groupValue }) => groupValue && id === group.columnId)
+			// повтор колонки дал бы группу внутри такой же группы
+			&& all.findIndex((other) => isSort(other) && other.columnId === group.columnId) === index)
+		: defaults.groups;
 	const isKnown = isSort(sort) && columns.some(({ id, sortable = true }) => sortable && id === sort.columnId);
 
 	return {
 		page: toPositive(saved?.page, defaults.page),
 		pageSize: toPositive(saved?.pageSize, defaults.pageSize),
-		sort: sort === null || isKnown ? sort : defaults.sort
+		sort: sort === null || isKnown ? sort : defaults.sort,
+		groups
 	};
 };

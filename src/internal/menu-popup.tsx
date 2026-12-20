@@ -66,21 +66,6 @@ function MenuList({
 		setSub((previous) => id === null ? null : { id, focus: subFocus, key: (previous?.key ?? 0) + 1 });
 	};
 
-	const hover = (id: string | null) => {
-		if (wantedRef.current === id) {
-			return;
-		}
-
-		window.clearTimeout(timerRef.current);
-		wantedRef.current = id;
-
-		if (sub?.id !== id) {
-			timerRef.current = window.setTimeout(() => {
-				change(id);
-			}, sub ? switchDelay : openDelay);
-		}
-	};
-
 	const moveFocus = (event: KeyboardEvent<HTMLElement>) => {
 		const menu = event.currentTarget;
 		const target = event.target as HTMLElement;
@@ -123,44 +108,50 @@ function MenuList({
 		}
 	};
 
-	useEffect(() => {
-		const menu = ref.current;
+	useEffect(
+		() => {
+			const menu = ref.current;
 
-		if (menu && focus !== MenuFocus.None && !menu.contains(document.activeElement)) {
-			const items = getItems(menu);
+			if (menu && focus !== MenuFocus.None && !menu.contains(document.activeElement)) {
+				const items = getItems(menu);
 
-			onFocus?.(document.activeElement);
-			({
-				[MenuFocus.First]: items[0],
-				[MenuFocus.Last]: items[items.length - 1],
-				[MenuFocus.Menu]: menu
-			}[focus] ?? menu).focus({ preventScroll: focus !== MenuFocus.Last });
-		}
-	}, [focus, onFocus]);
-
-	useEffect(() => {
-		const menu = ref.current;
-
-		if (!menu) {
-			return;
-		}
-
-		// выделенный пункт исчез вместе с фокусом, а стрелки слушает меню
-		const observer = new MutationObserver((records) => {
-			const isOwn = records.some(({ target }) => getMenu(target as Element) === menu);
-
-			if (isOwn && hadFocusRef.current && document.activeElement === document.body) {
-				menu.focus({ preventScroll: true });
+				onFocus?.(document.activeElement);
+				({
+					[MenuFocus.First]: items[0],
+					[MenuFocus.Last]: items[items.length - 1],
+					[MenuFocus.Menu]: menu
+				}[focus] ?? menu).focus({ preventScroll: focus !== MenuFocus.Last });
 			}
-		});
+		},
+		[focus, onFocus]
+	);
 
-		observer.observe(menu, { childList: true, subtree: true });
+	useEffect(
+		() => {
+			const menu = ref.current;
 
-		return () => {
-			observer.disconnect();
-			window.clearTimeout(timerRef.current);
-		};
-	}, []);
+			if (!menu) {
+				return;
+			}
+
+			// выделенный пункт исчез вместе с фокусом, а стрелки слушает меню
+			const observer = new MutationObserver((records) => {
+				const isOwn = records.some(({ target }) => getMenu(target as Element) === menu);
+
+				if (isOwn && hadFocusRef.current && document.activeElement === document.body) {
+					menu.focus({ preventScroll: true });
+				}
+			});
+
+			observer.observe(menu, { childList: true, subtree: true });
+
+			return () => {
+				observer.disconnect();
+				window.clearTimeout(timerRef.current);
+			};
+		},
+		[]
+	);
 
 	return (
 		<div
@@ -195,7 +186,23 @@ function MenuList({
 
 						change(null);
 					},
-					hover,
+					hover: (id: string | null) => {
+						if (wantedRef.current === id) {
+							return;
+						}
+
+						window.clearTimeout(timerRef.current);
+						wantedRef.current = id;
+
+						if (sub?.id !== id) {
+							timerRef.current = window.setTimeout(
+								() => {
+									change(id);
+								},
+								sub ? switchDelay : openDelay
+							);
+						}
+					},
 					moveBar
 				}}
 			>
@@ -260,22 +267,25 @@ export function MenuPopup({
 		closeRef.current = close;
 	});
 
-	useEffect(() => {
-		const handleScroll = ({ target }: Event) => {
-			const origin = getOrigin();
+	useEffect(
+		() => {
+			const handleScroll = ({ target }: Event) => {
+				const origin = getOrigin();
 
-			if (origin && (target as Node).contains(origin)) {
-				closeRef.current();
-			}
-		};
+				if (origin && (target as Node).contains(origin)) {
+					closeRef.current();
+				}
+			};
 
-		// события прокрутки не всплывают
-		document.addEventListener('scroll', handleScroll, { capture: true });
+			// события прокрутки не всплывают
+			document.addEventListener('scroll', handleScroll, { capture: true });
 
-		return () => {
-			document.removeEventListener('scroll', handleScroll, { capture: true });
-		};
-	}, [getOrigin]);
+			return () => {
+				document.removeEventListener('scroll', handleScroll, { capture: true });
+			};
+		},
+		[getOrigin]
+	);
 
 	return (
 		<Popup

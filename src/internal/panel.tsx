@@ -30,37 +30,43 @@ function PanelBody({
 	const hasFocusRef = useRef(false);
 	const [isEmpty, setIsEmpty] = useState(false);
 
-	useLayoutEffect(() => {
-		const panel = ref.current;
+	useLayoutEffect(
+		() => {
+			const panel = ref.current;
 
-		return () => {
-			// окно закроется следом и вернёт фокус сюда, а панели уже не будет
-			if (hasFocusRef.current || panel?.contains(document.activeElement)) {
-				lostRef.current = panel;
+			return () => {
+				// окно закроется следом и вернёт фокус сюда, а панели уже не будет
+				if (hasFocusRef.current || panel?.contains(document.activeElement)) {
+					lostRef.current = panel;
+				}
+			};
+		},
+		[lostRef]
+	);
+
+	useLayoutEffect(
+		() => {
+			const panel = ref.current;
+
+			if (!panel || !focusWhenEmpty) {
+				return;
 			}
-		};
-	}, [lostRef]);
 
-	useLayoutEffect(() => {
-		const panel = ref.current;
+			const check = () => {
+				setIsEmpty([...panel.querySelectorAll(focusableSelector)].every((element) => !element.checkVisibility()));
+			};
 
-		if (!panel || !focusWhenEmpty) {
-			return;
-		}
+			const observer = new MutationObserver(check);
 
-		const check = () => {
-			setIsEmpty([...panel.querySelectorAll(focusableSelector)].every((element) => !element.checkVisibility()));
-		};
+			check();
+			observer.observe(panel, { childList: true, subtree: true, attributeFilter: ['disabled', 'hidden'] });
 
-		const observer = new MutationObserver(check);
-
-		check();
-		observer.observe(panel, { childList: true, subtree: true, attributeFilter: ['disabled', 'hidden'] });
-
-		return () => {
-			observer.disconnect();
-		};
-	}, [focusWhenEmpty]);
+			return () => {
+				observer.disconnect();
+			};
+		},
+		[focusWhenEmpty]
+	);
 
 	return (
 		<div

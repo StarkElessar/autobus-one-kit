@@ -1,7 +1,8 @@
 import type { GridFeature } from '../table/feature';
 
-import { type GridQuery, SortDirection, toggleSort } from './query';
+import { type GridQuery, type GridSort, SortDirection, toggleSort } from './query';
 import { SortButton } from './sort-button';
+import { SortMenu } from './sort-menu';
 
 export interface GridSortingOptions<Q extends GridQuery> {
 	query: Q;
@@ -11,6 +12,9 @@ export interface GridSortingOptions<Q extends GridQuery> {
 /** Сортировка кликом по шапке. Порядок строк меняет сервер. */
 export function useGridSorting<T, Q extends GridQuery = GridQuery>({ query, onQueryChange }: GridSortingOptions<Q>): GridFeature<T> {
 	const { sort } = query;
+	const change = (next: GridSort | null) => {
+		onQueryChange({ ...query, sort: next, page: 1 });
+	};
 	const getDirection = (columnId: string) => sort?.columnId === columnId ? sort.direction : undefined;
 
 	return {
@@ -24,12 +28,20 @@ export function useGridSorting<T, Q extends GridQuery = GridQuery>({ query, onQu
 				<SortButton
 					direction={getDirection(id)}
 					onClick={() => {
-						onQueryChange({ ...query, sort: toggleSort(sort, id), page: 1 });
+						change(toggleSort(sort, id));
 					}}
 				>
 					{title}
 				</SortButton>
 			)
-			: title
+			: title,
+		renderMenu: ({ id, sortable = true }) => sortable && (
+			<SortMenu
+				direction={getDirection(id)}
+				onChange={(direction) => {
+					change(direction && { columnId: id, direction });
+				}}
+			/>
+		)
 	};
 }

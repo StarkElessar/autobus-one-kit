@@ -83,21 +83,21 @@ function TabsRoot<T extends TabValue>({
 
 	const getKeptPanel = () => document.getElementById(keptRef.current?.getAttribute('aria-controls') ?? '');
 
-	// в списке id пробел разделяет имена
-	const getTabId = (tab: TabValue | null) => `${id}-tab-${encodeURIComponent(String(tab))}`;
-
 	// поле с autoFocus в новой панели забирает фокус при отрисовке. Когда она случится, решает страница
-	useLayoutEffect(() => {
-		const tab = keptRef.current;
+	useLayoutEffect(
+		() => {
+			const tab = keptRef.current;
 
-		keptRef.current = null;
+			keptRef.current = null;
 
-		const panel = document.getElementById(tab?.getAttribute('aria-controls') ?? '');
+			const panel = document.getElementById(tab?.getAttribute('aria-controls') ?? '');
 
-		if (panel?.contains(document.activeElement)) {
-			tab?.focus();
-		}
-	}, [value]);
+			if (panel?.contains(document.activeElement)) {
+				tab?.focus();
+			}
+		},
+		[value]
+	);
 
 	return (
 		<div
@@ -123,7 +123,8 @@ function TabsRoot<T extends TabValue>({
 					keepFocus: (tab) => {
 						keptRef.current = tab;
 					},
-					getTabId,
+					// в списке id пробел разделяет имена
+					getTabId: (tab: TabValue | null) => `${id}-tab-${encodeURIComponent(String(tab))}`,
 					getPanelId: (tab) => `${id}-panel-${encodeURIComponent(String(tab))}`,
 					entryId,
 					updateEntry: (list) => {
@@ -206,19 +207,22 @@ function TabsTab({
 		updateEntryRef.current = updateEntry;
 	});
 
-	useEffect(() => {
-		const list = ref.current?.closest(listSelector);
+	useEffect(
+		() => {
+			const list = ref.current?.closest(listSelector);
 
-		if (list) {
-			updateEntryRef.current(list);
-		}
-
-		return () => {
 			if (list) {
 				updateEntryRef.current(list);
 			}
-		};
-	}, [id, isSelected, disabled]);
+
+			return () => {
+				if (list) {
+					updateEntryRef.current(list);
+				}
+			};
+		},
+		[id, isSelected, disabled]
+	);
 
 	return (
 		<button

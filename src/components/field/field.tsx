@@ -62,15 +62,12 @@ function FieldRoot({
 		'--autobus-field-label-width': `calc(100% * ${String(labelColumns)} / 12)`
 	} as CSSProperties;
 
-	const onEdit = () => {
-		if (error) {
-			onErrorClear?.();
-		}
-	};
-
-	const onControlError = useCallback((controlId: string, next: string) => {
-		setControlErrors((last) => (last[controlId] ?? '') === next ? last : { ...last, [controlId]: next });
-	}, []);
+	const onControlError = useCallback(
+		(controlId: string, next: string) => {
+			setControlErrors((last) => (last[controlId] ?? '') === next ? last : { ...last, [controlId]: next });
+		},
+		[]
+	);
 
 	return (
 		<div {...rest} className={cn(styles.root, className)} style={{ ...labelWidth, ...style }}>
@@ -82,7 +79,11 @@ function FieldRoot({
 					required: editing && required,
 					editing,
 					controlRef,
-					onEdit,
+					onEdit: () => {
+						if (error) {
+							onErrorClear?.();
+						}
+					},
 					onControlError
 				}}
 			>

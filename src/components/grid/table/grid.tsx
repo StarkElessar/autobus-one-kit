@@ -1,17 +1,19 @@
 import styles from './grid.module.scss';
 
 import cn from 'classnames';
-import { type ComponentPropsWithRef, type CSSProperties, type ReactNode, useMemo } from 'react';
+import { type ComponentPropsWithRef, type CSSProperties, Fragment, type ReactNode, useMemo } from 'react';
 
 import { useTranslate } from '#internal/kit-context';
 
 import type { GridColumn, RowKey } from './column';
 import type { GridFeature } from './feature';
+import { GridLine } from './grid-line';
 import { GridRow } from './grid-row';
 import { getHeadRows } from './head-rows';
 import { getTableStyle, getWidthVar } from './layout';
 import { getPinProps, isPartStart } from './pin-props';
 import { useFeatureColumns } from './use-feature-columns';
+import { useFeatureLines } from './use-feature-lines';
 import { useGridRows } from './use-grid-rows';
 import { useHeldFocus } from './use-held-focus';
 import { useRowWindow } from './use-row-window';
@@ -29,8 +31,14 @@ export interface GridProps<T> extends NativeProps {
 	getRowKey: (row: T) => RowKey;
 	/** Возможности следующих слоёв: колонки, сортировка, группы, выбор. */
 	features?: ReadonlyArray<GridFeature<T>> | undefined;
-	/** Прежние строки остаются под полупрозрачным слоем. */
+	/** Прежние строки остаются на экране. */
 	loading?: boolean | undefined;
+	/**
+	 * - `'overlay'`: полупрозрачный слой со спиннером поверх таблицы, строки недоступны.
+	 * - `'bar'`: тонкая полоска по верхнему краю, строками можно пользоваться.
+	 * @default 'overlay'
+	 */
+	loadingView?: 'overlay' | 'bar' | undefined;
 	/**
 	 * - `'fill'`: остаток высоты. Родитель должен быть flex-колонкой или иметь свою высоту.
 	 * - `'content'`: по строкам, но не выше `maxHeight`.
@@ -61,6 +69,7 @@ export function Grid<T>({
 	getRowKey,
 	features = [],
 	loading = false,
+	loadingView = 'overlay',
 	height = 'fill',
 	maxHeight,
 	keepEmptyBody = height === 'fill',
@@ -76,9 +85,18 @@ export function Grid<T>({
 	const rows = useGridRows(givenRows, loading);
 	const arranged = useFeatureColumns(givenColumns, features);
 	const columns = useMemo(() => arranged.filter(({ hidden }) => !hidden), [arranged]);
+	const lines = useFeatureLines(rows, arranged, features);
 	const headRows = useMemo(() => getHeadRows(columns), [columns]);
 	const widths = features.find((feature) => feature.widths)?.widths;
-	const hasFoot = columns.some(({ footer }) => footer !== undefined);
+	const footers = columns.map((column) => features.reduce<ReactNode>(
+		(footer, { renderFooter }) => {
+			const own = renderFooter?.(column);
+
+			return own === undefined ? footer : own;
+		},
+		column.footer
+	));
+	const hasFoot = footers.some((footer) => footer !== undefined);
 	const {
 		scrollerRef,
 		headRef,
@@ -89,16 +107,21 @@ export function Grid<T>({
 		after,
 		rest: restHeight
 	} = useRowWindow({
-		count: rows.length,
+		count: lines.length,
 		getKey: (index) => {
-			const row = rows[index];
+			const line = lines[index];
 
-			return row === undefined ? index : getRowKey(row);
+			if (line === undefined) {
+				return index;
+			}
+
+			return line instanceof GridLine ? line.key : getRowKey(line);
 		},
 		hasFoot,
 		scrollKey
 	});
-	const bodyRef = useHeldFocus(loading);
+	const isCovered = loading && loadingView === 'overlay';
+	const bodyRef = useHeldFocus(isCovered);
 	const isCollapsed = !rows.length && !loading && !keepEmptyBody;
 	/** Когда высота по строкам, свободного места нет: оно растянуло бы само себя. */
 	const contentSpace = rows.length ? 0 : emptyHeight;
@@ -127,13 +150,14 @@ export function Grid<T>({
 			data-height={isCollapsed || typeof height === 'number' ? undefined : height}
 			style={isCollapsed ? style : { ...size, ...style }}
 		>
+			{features.map(({ renderTop }, index) => <Fragment key={index}>{renderTop?.(arranged, rows)}</Fragment>)}
 			<div className={styles.body}>
 				<div ref={scrollerRef} className={styles.scroller}>
 					<table
 						aria-label={label}
 						aria-labelledby={labelledBy}
 						aria-busy={loading}
-						aria-rowcount={headRows.length + rows.length + Number(hasFoot)}
+						aria-rowcount={headRows.length + lines.length + Number(hasFoot)}
 						className={styles.table}
 						style={getTableStyle(columns, widths)}
 					>
@@ -161,16 +185,16 @@ export function Grid<T>({
 								</tr>
 							))}
 						</thead>
-						<tbody ref={bodyRef} inert={loading}>
+						<tbody ref={bodyRef} inert={isCovered}>
 							{renderSpace(before)}
 							{items.map(({ index, key }) => {
-								const row = rows[index];
+								const line = lines[index];
 
-								return row !== undefined && (
+								return line !== undefined && (
 									<GridRow
 										key={key}
 										ref={measureRow}
-										row={row}
+										line={line}
 										index={index}
 										headRows={headRows.length}
 										columns={columns}
@@ -182,20 +206,21 @@ export function Grid<T>({
 						</tbody>
 						{hasFoot && (
 							<tfoot ref={footRef} className={styles.foot}>
-								<tr aria-rowindex={headRows.length + rows.length + 1}>
-									{columns.map(({ id, footer }, index) => (
-										<td key={id} {...getPinProps(columns, index)} className={styles.footCell}>{footer}</td>
+								<tr aria-rowindex={headRows.length + lines.length + 1}>
+									{columns.map(({ id }, index) => (
+										<td key={id} {...getPinProps(columns, index)} className={styles.footCell}>{footers[index]}</td>
 									))}
 								</tr>
 							</tfoot>
 						)}
 					</table>
 				</div>
-				{loading && (
+				{isCovered && (
 					<div className={styles.veil}>
 						<span role='status' aria-label={translate('loading')} className={styles.loader}/>
 					</div>
 				)}
+				{loading && !isCovered && <div role='status' aria-label={translate('loading')} className={styles.bar}/>}
 			</div>
 			{bottom}
 		</div>

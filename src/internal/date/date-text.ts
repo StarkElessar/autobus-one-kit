@@ -75,11 +75,14 @@ function getMonthNames(locale: string): string[][] {
 		const alone = new Intl.DateTimeFormat(locale, { calendar: 'gregory', month: 'long' });
 		const afterDay = new Intl.DateTimeFormat(locale, { calendar: 'gregory', month: 'long', day: 'numeric' });
 
-		names = Array.from({ length: 12 }, (_, month) => {
-			const date = createDate(2000, month, 15);
+		names = Array.from(
+			{ length: 12 },
+			(_, month) => {
+				const date = createDate(2000, month, 15);
 
-			return [alone.format(date), afterDay.formatToParts(date).find(({ type }) => type === 'month')?.value ?? ''];
-		});
+				return [alone.format(date), afterDay.formatToParts(date).find(({ type }) => type === 'month')?.value ?? ''];
+			}
+		);
 		monthNames.set(locale, names);
 	}
 

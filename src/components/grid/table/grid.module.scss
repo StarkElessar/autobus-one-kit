@@ -4,6 +4,21 @@
     }
 }
 
+/* Только transform: полоска движется, даже когда страница занята */
+@keyframes run {
+    0% {
+        transform: scaleX(0);
+    }
+
+    40% {
+        transform: scaleX(0.4);
+    }
+
+    100% {
+        transform: translateX(100%) scaleX(0.5);
+    }
+}
+
 .root {
     overflow: hidden;
     display: flex;
@@ -69,7 +84,7 @@
     overflow: clip;
 
     box-sizing: border-box;
-    padding: calc(var(--autobus-space) * 2);
+    padding: var(--grid-cell-padding, calc(var(--autobus-space) * 2));
 
     text-align: center;
     overflow-wrap: anywhere;
@@ -78,28 +93,31 @@
     &[data-pinned] {
         position: sticky;
         z-index: 1;
+
+        /* Линия своя, а не соседа справа: тот уезжает */
+        border-inline-end-style: solid;
+        border-inline-end-width: 1px;
+    }
+
+    &[data-pinned="inner"] {
+        border-inline-end-color: var(--autobus-color-border);
     }
 
     &[data-pinned="last"] {
-        border-inline-end: 1px solid color-mix(in srgb, var(--autobus-color-on-surface) 60%, transparent);
-
-        /* Граница уже нарисована */
-        + :not([data-pinned]) {
-            border-inline-start-width: 0;
-        }
+        border-inline-end-color: color-mix(in srgb, var(--autobus-color-on-surface) 60%, transparent);
     }
 }
 
 .cell,
 .foot-cell {
-    &:not(:first-child) {
+    &:not(:first-child, [data-pinned] + *) {
         border-inline-start: 1px solid var(--autobus-color-border);
     }
 }
 
 .cell {
-    border-block-end: 1px solid var(--autobus-color-border);
-    background-color: var(--autobus-color-surface);
+    border-block-end: 1px solid var(--grid-line-color, var(--autobus-color-border));
+    background-color: var(--grid-cell-color, var(--autobus-color-surface));
 
     /* Ниже рамка грида, итогов или свободного места. От него высота строки зависеть не должна */
     tr:last-child > &,
@@ -134,6 +152,9 @@
 
     &:not([data-pinned]) {
         position: relative;
+
+        /* Свой слой: кнопки из шапки не должны лечь на закреплённую колонку */
+        z-index: 0;
     }
 
     /* На нижнем уровне сосед слева может быть из верхнего, поэтому :first-child тут не годится */
@@ -174,4 +195,33 @@
     border-radius: 50%;
 
     animation: turn 0.8s linear infinite;
+}
+
+.bar {
+    pointer-events: none;
+
+    position: absolute;
+    z-index: 3;
+    inset-block-start: 0;
+    inset-inline: 0;
+
+    overflow: hidden;
+
+    block-size: calc(var(--autobus-space) * 0.75);
+
+    background-color: color-mix(in srgb, var(--autobus-color-primary) 25%, var(--autobus-color-surface));
+
+    &::before {
+        content: "";
+
+        transform-origin: left;
+
+        display: block;
+
+        block-size: 100%;
+
+        background-color: var(--autobus-color-primary);
+
+        animation: run 1.2s linear infinite;
+    }
 }

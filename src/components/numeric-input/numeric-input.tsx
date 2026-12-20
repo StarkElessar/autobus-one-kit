@@ -158,9 +158,12 @@ export function NumericInput({
 	};
 
 	// число сменилось, и черновик вместе с ним
-	useLayoutEffect(() => {
-		pending.current = null;
-	}, [number]);
+	useLayoutEffect(
+		() => {
+			pending.current = null;
+		},
+		[number]
+	);
 
 	return (
 		<InputBase

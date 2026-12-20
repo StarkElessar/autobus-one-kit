@@ -22,13 +22,16 @@ const assign = <T>(ref: Ref<T> | undefined, element: T): (() => void) => {
 
 /** Один элемент для двух `ref`. Пока они те же, функция та же: иначе React отключал бы их на каждой перерисовке. */
 export function useMergedRef<T>(first: Ref<T> | undefined, second: Ref<T> | undefined): RefCallback<T> {
-	return useCallback((element: T) => {
-		const cleanups = [assign(first, element), assign(second, element)];
+	return useCallback(
+		(element: T) => {
+			const cleanups = [assign(first, element), assign(second, element)];
 
-		return () => {
-			for (const cleanup of cleanups) {
-				cleanup();
-			}
-		};
-	}, [first, second]);
+			return () => {
+				for (const cleanup of cleanups) {
+					cleanup();
+				}
+			};
+		},
+		[first, second]
+	);
 }

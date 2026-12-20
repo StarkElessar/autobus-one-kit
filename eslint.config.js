@@ -3,8 +3,10 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
+import { argumentsInColumn } from './scripts/eslint-arguments-in-column.ts';
 import { effectsLast } from './scripts/eslint-effects-last.ts';
 import { createLayerRules, gridLayers } from './scripts/eslint-grid-layers.ts';
+import { inlineFunction } from './scripts/eslint-inline-function.ts';
 
 export default defineConfig([
 	globalIgnores(['.superpowers/**', 'storybook-static/**', 'tests/consumer/template/**']),
@@ -23,8 +25,15 @@ export default defineConfig([
 	{ files: ['**/*.{ts,tsx}'], ...reactHooks.configs.flat.recommended },
 	{
 		files: ['**/*.{ts,tsx}'],
-		plugins: { kit: { rules: { 'effects-last': effectsLast } } },
-		rules: { 'kit/effects-last': 'error' }
+		plugins: { kit: { rules: { 'effects-last': effectsLast, 'inline-function': inlineFunction } } },
+		rules: { 'kit/effects-last': 'error', 'kit/inline-function': 'error' }
+	},
+	{
+		// в тестах и историях привычный вид: test('…', () => {
+		files: ['src/**/*.{ts,tsx}'],
+		ignores: ['**/*.test.{ts,tsx}', '**/*.stories.tsx'],
+		plugins: { layout: { rules: { 'arguments-in-column': argumentsInColumn } } },
+		rules: { 'layout/arguments-in-column': 'error' }
 	},
 	...createLayerRules(gridLayers),
 	{

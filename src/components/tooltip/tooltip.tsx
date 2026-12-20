@@ -65,56 +65,62 @@ function TooltipPanel({
 
 	useEffect(() => openLayer({ takesEscape: () => true, onEscape: onClose, onCovered: onClose }), [onClose]);
 
-	useEffect(() => {
-		const target = wrapperRef.current?.querySelector(focusable);
+	useEffect(
+		() => {
+			const target = wrapperRef.current?.querySelector(focusable);
 
-		if (!target) {
-			return;
-		}
-
-		const getOthers = () => (target.getAttribute(describedBy) ?? '').split(' ').filter((other) => other && other !== id);
-
-		const describe = () => {
-			const next = [...getOthers(), id].join(' ');
-
-			if (target.getAttribute(describedBy) !== next) {
-				target.setAttribute(describedBy, next);
+			if (!target) {
+				return;
 			}
-		};
 
-		// пока подсказка открыта, у поля может появиться или смениться своё описание, например ошибка
-		const observer = new MutationObserver(describe);
+			const getOthers = () => (target.getAttribute(describedBy) ?? '').split(' ').filter((other) => other && other !== id);
 
-		observer.observe(target, { attributeFilter: [describedBy] });
-		describe();
+			const describe = () => {
+				const next = [...getOthers(), id].join(' ');
 
-		return () => {
-			const others = getOthers();
+				if (target.getAttribute(describedBy) !== next) {
+					target.setAttribute(describedBy, next);
+				}
+			};
 
-			observer.disconnect();
+			// пока подсказка открыта, у поля может появиться или смениться своё описание, например ошибка
+			const observer = new MutationObserver(describe);
 
-			if (others.length > 0) {
-				target.setAttribute(describedBy, others.join(' '));
-			}
-			else {
-				target.removeAttribute(describedBy);
-			}
-		};
-	}, [wrapperRef, id]);
+			observer.observe(target, { attributeFilter: [describedBy] });
+			describe();
 
-	useEffect(() => {
-		const handlePointerDown = ({ target }: Event) => {
-			if (!popupRef.current?.contains(target as Node) && !wrapperRef.current?.contains(target as Node)) {
-				onClose();
-			}
-		};
+			return () => {
+				const others = getOthers();
 
-		document.addEventListener('pointerdown', handlePointerDown, { capture: true });
+				observer.disconnect();
 
-		return () => {
-			document.removeEventListener('pointerdown', handlePointerDown, { capture: true });
-		};
-	}, [wrapperRef, onClose]);
+				if (others.length > 0) {
+					target.setAttribute(describedBy, others.join(' '));
+				}
+				else {
+					target.removeAttribute(describedBy);
+				}
+			};
+		},
+		[wrapperRef, id]
+	);
+
+	useEffect(
+		() => {
+			const handlePointerDown = ({ target }: Event) => {
+				if (!popupRef.current?.contains(target as Node) && !wrapperRef.current?.contains(target as Node)) {
+					onClose();
+				}
+			};
+
+			document.addEventListener('pointerdown', handlePointerDown, { capture: true });
+
+			return () => {
+				document.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+			};
+		},
+		[wrapperRef, onClose]
+	);
 
 	return (
 		<div
@@ -160,11 +166,14 @@ export function Tooltip({
 		}
 	};
 
-	const close = useCallback(() => {
-		isOverPanelRef.current = false;
-		window.clearTimeout(timerRef.current);
-		setIsOpen(false);
-	}, []);
+	const close = useCallback(
+		() => {
+			isOverPanelRef.current = false;
+			window.clearTimeout(timerRef.current);
+			setIsOpen(false);
+		},
+		[]
+	);
 
 	/** Мышь ушла. Фокус с клавиатуры держит подсказку и без неё. */
 	const leave = () => {
@@ -175,9 +184,12 @@ export function Tooltip({
 
 	const isTouch = ({ pointerType }: PointerEvent) => pointerType === 'touch';
 
-	useEffect(() => () => {
-		window.clearTimeout(timerRef.current);
-	}, []);
+	useEffect(
+		() => () => {
+			window.clearTimeout(timerRef.current);
+		},
+		[]
+	);
 
 	return (
 		<>

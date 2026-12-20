@@ -67,47 +67,56 @@ export function Popup({
 		onCloseRef.current = onClose;
 	});
 
-	useLayoutEffect(() => {
-		if (isStale) {
-			onCloseRef.current(PopupCloseReason.Hidden);
-		}
-	}, [isStale]);
+	useLayoutEffect(
+		() => {
+			if (isStale) {
+				onCloseRef.current(PopupCloseReason.Hidden);
+			}
+		},
+		[isStale]
+	);
 
 	// слой открывается один раз: новый onClose не должен поднять панель над теми, что открылись после неё
-	useEffect(() => openLayer({
-		takesEscape: () => true,
-		onEscape: () => {
-			onCloseRef.current(PopupCloseReason.Escape);
+	useEffect(
+		() => openLayer({
+			takesEscape: () => true,
+			onEscape: () => {
+				onCloseRef.current(PopupCloseReason.Escape);
+			},
+			onCovered: () => {
+				onCloseRef.current(PopupCloseReason.Covered);
+			}
+		}),
+		[]
+	);
+
+	useEffect(
+		() => {
+			const handlePointerDown = ({ target }: PointerEvent) => {
+				const elements = ['current' in anchor ? anchor.current : null, popupRef.current];
+
+				if (elements.every((element) => !element?.contains(target as Node))) {
+					onCloseRef.current(PopupCloseReason.Outside);
+				}
+			};
+
+			const handleKeyDown = (event: KeyboardEvent) => {
+				if (event.key === 'Tab' && !event.isComposing) {
+					onCloseRef.current(PopupCloseReason.Tab);
+				}
+			};
+
+			// на погружении: страница может остановить событие раньше, чем оно всплывёт до документа
+			document.addEventListener('pointerdown', handlePointerDown, { capture: true });
+			document.addEventListener('keydown', handleKeyDown, { capture: true });
+
+			return () => {
+				document.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+				document.removeEventListener('keydown', handleKeyDown, { capture: true });
+			};
 		},
-		onCovered: () => {
-			onCloseRef.current(PopupCloseReason.Covered);
-		}
-	}), []);
-
-	useEffect(() => {
-		const handlePointerDown = ({ target }: PointerEvent) => {
-			const elements = ['current' in anchor ? anchor.current : null, popupRef.current];
-
-			if (elements.every((element) => !element?.contains(target as Node))) {
-				onCloseRef.current(PopupCloseReason.Outside);
-			}
-		};
-
-		const handleKeyDown = (event: KeyboardEvent) => {
-			if (event.key === 'Tab' && !event.isComposing) {
-				onCloseRef.current(PopupCloseReason.Tab);
-			}
-		};
-
-		// на погружении: страница может остановить событие раньше, чем оно всплывёт до документа
-		document.addEventListener('pointerdown', handlePointerDown, { capture: true });
-		document.addEventListener('keydown', handleKeyDown, { capture: true });
-
-		return () => {
-			document.removeEventListener('pointerdown', handlePointerDown, { capture: true });
-			document.removeEventListener('keydown', handleKeyDown, { capture: true });
-		};
-	}, [anchor]);
+		[anchor]
+	);
 
 	// вместе с содержимым: поиск внутри панели забрал бы фокус раньше, чем она закроется
 	if (isStale) {

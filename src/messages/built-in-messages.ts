@@ -1,0 +1,275 @@
+/** Встроенные тексты кита: ключ, внутри него языки. Другие языки передаёт приложение через `KitProvider`. */
+export const builtInMessages = {
+	all: {
+		en: 'All',
+		ru: 'Все'
+	},
+	apply: {
+		en: 'Apply',
+		ru: 'Применить'
+	},
+	ascending: {
+		en: 'Ascending',
+		ru: 'По возрастанию'
+	},
+	calendar: {
+		en: 'Calendar',
+		ru: 'Календарь'
+	},
+	cancel: {
+		en: 'Cancel',
+		ru: 'Отмена'
+	},
+	chooseMonth: {
+		en: 'Choose a month',
+		ru: 'Выбрать месяц'
+	},
+	chooseValue: {
+		en: 'Choose a value',
+		ru: 'Выберите значение'
+	},
+	chooseYear: {
+		en: 'Choose a year',
+		ru: 'Выбрать год'
+	},
+	close: {
+		en: 'Close',
+		ru: 'Закрыть'
+	},
+	collapseAll: {
+		en: 'Collapse all',
+		ru: 'Свернуть всё'
+	},
+	collapseGroup: {
+		en: 'Collapse group',
+		ru: 'Свернуть группу'
+	},
+	collapseLevel: {
+		en: 'Collapse level',
+		ru: 'Свернуть уровень'
+	},
+	columnMenu: {
+		en: 'Column menu: {name}',
+		ru: 'Меню столбца: {name}'
+	},
+	columnPlace: {
+		en: 'Column position',
+		ru: 'Место столбца'
+	},
+	columns: {
+		en: 'Columns',
+		ru: 'Столбцы'
+	},
+	descending: {
+		en: 'Descending',
+		ru: 'По убыванию'
+	},
+	dragToGroup: {
+		en: 'Drag a column header here to group by it',
+		ru: 'Перетащите сюда название столбца, чтобы сгруппировать по нему'
+	},
+	enterData: {
+		en: 'Enter a value',
+		ru: 'Введите данные'
+	},
+	expandAll: {
+		en: 'Expand all',
+		ru: 'Раскрыть всё'
+	},
+	expandGroup: {
+		en: 'Expand group',
+		ru: 'Раскрыть группу'
+	},
+	expandLevel: {
+		en: 'Expand level',
+		ru: 'Раскрыть уровень'
+	},
+	findCountry: {
+		en: 'Find a country',
+		ru: 'Найти страну'
+	},
+	firstPage: {
+		en: 'First page',
+		ru: 'Первая страница'
+	},
+	groupByColumn: {
+		en: 'Group by column',
+		ru: 'Группировать по столбцу'
+	},
+	grouping: {
+		en: 'Grouping',
+		ru: 'Группировка'
+	},
+	groupSize: {
+		en: 'total: {count}',
+		ru: 'всего: {count}'
+	},
+	hidePassword: {
+		en: 'Hide password',
+		ru: 'Скрыть пароль'
+	},
+	invalidDate: {
+		en: 'Invalid date',
+		ru: 'Неверная дата'
+	},
+	invalidTime: {
+		en: 'Invalid time',
+		ru: 'Неверное время'
+	},
+	itemsPerPage: {
+		en: 'items per page',
+		ru: 'элементов на странице'
+	},
+	lastPage: {
+		en: 'Last page',
+		ru: 'Последняя страница'
+	},
+	loading: {
+		en: 'Loading…',
+		ru: 'Загрузка…'
+	},
+	maximize: {
+		en: 'Maximize',
+		ru: 'Развернуть'
+	},
+	moveLeft: {
+		en: 'Move left',
+		ru: 'Сдвинуть влево'
+	},
+	moveRight: {
+		en: 'Move right',
+		ru: 'Сдвинуть вправо'
+	},
+	next: {
+		en: 'Next',
+		ru: 'Вперёд'
+	},
+	nextPage: {
+		en: 'Next page',
+		ru: 'Следующая страница'
+	},
+	noData: {
+		en: 'No data',
+		ru: 'Нет данных'
+	},
+	nonWorkingDay: {
+		en: '{date}, non-working day',
+		ru: '{date}, нерабочий день'
+	},
+	noRecords: {
+		en: 'No records to display',
+		ru: 'Нет записей для отображения'
+	},
+	noSelected: {
+		en: 'Nothing selected',
+		ru: 'Нет выбранных'
+	},
+	ok: {
+		en: 'OK',
+		ru: 'ОК'
+	},
+	pageNumber: {
+		en: 'Page {number}',
+		ru: 'Страница {number}'
+	},
+	pages: {
+		en: 'Pages',
+		ru: 'Страницы'
+	},
+	periodEnd: {
+		en: 'End',
+		ru: 'Конец'
+	},
+	periodStart: {
+		en: 'Start',
+		ru: 'Начало'
+	},
+	pin: {
+		en: 'Pin',
+		ru: 'Закрепить'
+	},
+	previous: {
+		en: 'Previous',
+		ru: 'Назад'
+	},
+	previousPage: {
+		en: 'Previous page',
+		ru: 'Предыдущая страница'
+	},
+	recordRange: {
+		en: 'Showing records {from} - {to} of {total}',
+		ru: 'Отображены записи {from} - {to} из {total}'
+	},
+	refresh: {
+		en: 'Refresh',
+		ru: 'Обновить'
+	},
+	remove: {
+		en: 'Remove: {name}',
+		ru: 'Убрать: {name}'
+	},
+	restore: {
+		en: 'Restore size',
+		ru: 'Вернуть размер'
+	},
+	selectCountry: {
+		en: 'Select a country',
+		ru: 'Выбрать страну'
+	},
+	selectedCount: {
+		en: 'Selected: {count}',
+		ru: 'Выбрано: {count}'
+	},
+	selectedOfTotal: {
+		en: '{selected} of {total}',
+		ru: '{selected} из {total}'
+	},
+	showCalendar: {
+		en: 'Show calendar',
+		ru: 'Показать календарь'
+	},
+	showList: {
+		en: 'Show list',
+		ru: 'Показать список'
+	},
+	showPassword: {
+		en: 'Show password',
+		ru: 'Показать пароль'
+	},
+	showTime: {
+		en: 'Show time',
+		ru: 'Показать время'
+	},
+	sortAscending: {
+		en: 'Sort ascending',
+		ru: 'Сортировка по возрастанию'
+	},
+	sortDescending: {
+		en: 'Sort descending',
+		ru: 'Сортировка по убыванию'
+	},
+	today: {
+		en: 'Today, {date}',
+		ru: 'Сегодня, {date}'
+	},
+	typeToSearch: {
+		en: 'Start typing, minimum length: {count}',
+		ru: 'Начните вводить, минимум {count} симв.'
+	},
+	ungroup: {
+		en: 'Ungroup',
+		ru: 'Убрать группировку'
+	},
+	unpin: {
+		en: 'Unpin',
+		ru: 'Открепить'
+	},
+	week: {
+		en: 'Week {number}',
+		ru: 'Неделя {number}'
+	},
+	yes: {
+		en: 'Yes',
+		ru: 'Да'
+	}
+} as const satisfies Readonly<Record<string, Readonly<Record<'en' | 'ru', string>>>>;

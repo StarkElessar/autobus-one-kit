@@ -28,15 +28,18 @@ export function MaskedInput({
 	const [text, setText] = useTextValue({ value, defaultValue, onValueChange });
 
 	// новая маска подключает Maskito заново, и отмена забывает прошлое
-	const masks = useMemo(() => {
-		if (mask === undefined) {
-			return null;
-		}
+	const masks = useMemo(
+		() => {
+			if (mask === undefined) {
+				return null;
+			}
 
-		const strict = patternMask(mask);
+			const strict = patternMask(mask);
 
-		return { strict, loose: looseMask(strict) };
-	}, [mask]);
+			return { strict, loose: looseMask(strict) };
+		},
+		[mask]
+	);
 	// слово с экранной клавиатуры отбирается в конце, до этого маску менять нельзя: она должна видеть его с начала
 	const [wordMask, setWordMask] = useState<Mask | null>(null);
 	// значение от страницы и смена маски ничего не отбрасывают: пока текст не подходит, отбирается только новый ввод

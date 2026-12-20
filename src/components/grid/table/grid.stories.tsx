@@ -100,6 +100,11 @@ export const Loading: Story = {
 	args: { loading: true }
 };
 
+/** Тонкая полоска вместо слоя: строки видны, их можно прокручивать и нажимать. */
+export const LoadingBar: Story = {
+	args: { loading: true, loadingView: 'bar' }
+};
+
 /** Без строк грид схлопывается. Пустое тело оставляет `keepEmptyBody`, у `height='fill'` оно есть сразу. */
 export const Empty: Story = {
 	args: { rows: [] }

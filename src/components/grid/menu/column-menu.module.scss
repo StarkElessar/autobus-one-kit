@@ -1,0 +1,19 @@
+/* Одно место под кнопку у всех: название стоит посередине того, что осталось */
+.title {
+    display: block;
+    padding-inline-end: calc(var(--autobus-space) * 6);
+}
+
+/* Поверх кнопки сортировки: та занимает всю ячейку */
+.button {
+    --grid-button-size: calc(var(--autobus-space) * 7);
+
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+
+    /* Край колонки занят: за него тянут ширину */
+    inset-inline-end: calc(var(--autobus-space) * 2);
+
+    margin-block: auto;
+}

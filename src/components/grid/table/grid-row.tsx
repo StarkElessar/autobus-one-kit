@@ -1,13 +1,12 @@
-import styles from './grid.module.scss';
-
 import { memo, type Ref } from 'react';
 
 import type { GridColumn } from './column';
-import { getPinProps } from './pin-props';
+import { GridCell } from './grid-cell';
+import { GridLine } from './grid-line';
 
 interface GridRowProps<T> {
 	ref: Ref<HTMLTableRowElement>;
-	row: T;
+	line: T | GridLine<T>;
 	index: number;
 	/** Сколько строк занимает шапка: они тоже считаются. */
 	headRows: number;
@@ -16,7 +15,7 @@ interface GridRowProps<T> {
 
 function GridRowBase<T>({
 	ref,
-	row,
+	line,
 	index,
 	headRows,
 	columns
@@ -27,9 +26,13 @@ function GridRowBase<T>({
 			data-index={index}
 			aria-rowindex={headRows + index + 1}
 		>
-			{columns.map((column, columnIndex) => (
-				<td key={column.id} {...getPinProps(columns, columnIndex)} className={styles.cell}>{column.cell(row)}</td>
-			))}
+			{line instanceof GridLine
+				? line.render(columns)
+				: columns.map((column, columnIndex) => (
+					<GridCell key={column.id} columns={columns} index={columnIndex} className={column.cellClassName}>
+						{column.cell(line)}
+					</GridCell>
+				))}
 		</tr>
 	);
 }

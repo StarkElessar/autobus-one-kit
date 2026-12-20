@@ -1,0 +1,35 @@
+.indent {
+    --grid-cell-color: var(--autobus-color-base);
+    --grid-line-color: var(--autobus-color-base);
+}
+
+.header {
+    --grid-cell-color: var(--autobus-color-base);
+    --grid-cell-padding: calc(var(--autobus-space) * 1.5) 0;
+}
+
+.title {
+    position: sticky;
+
+    display: flex;
+    align-items: center;
+
+    inline-size: fit-content;
+
+    font-weight: 600;
+    color: var(--autobus-color-on-base);
+    text-align: start;
+}
+
+.toggle {
+    --grid-button-size: calc(var(--autobus-space) * 8);
+
+    flex: none;
+}
+
+.footer {
+    --grid-cell-color: var(--autobus-color-panel);
+
+    font-weight: 700;
+    color: var(--autobus-color-on-base);
+}

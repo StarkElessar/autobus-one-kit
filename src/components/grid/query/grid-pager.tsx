@@ -4,7 +4,6 @@ import cn from 'classnames';
 import { type ComponentPropsWithRef, useEffect, useId, useRef } from 'react';
 
 import { DropDownList } from '#components/drop-down-list';
-import { Icon } from '#components/icon';
 import {
 	arrowRotateCwIcon,
 	caretAltLeftIcon,
@@ -15,6 +14,8 @@ import {
 } from '#icons';
 import { FieldContext } from '#internal/field-context';
 import { useTranslate } from '#internal/kit-context';
+
+import { BarButton } from '../table/bar-button';
 
 import { getPageBlock, getPageCount, type GridQuery } from './query';
 
@@ -61,29 +62,22 @@ export function GridPager<Q extends GridQuery>({
 	};
 
 	const renderStep = (label: string, icon: IconDefinition, next: number, isDisabled: boolean) => (
-		<button
-			type='button'
+		<BarButton
 			aria-label={label}
-			// не disabled: у такой кнопки пропал бы фокус, когда с клавиатуры дошли до края
-			aria-disabled={isDisabled}
-			className={styles.button}
+			icon={icon}
+			isDisabled={isDisabled}
 			onClick={() => {
-				if (!isDisabled) {
-					goTo(next);
-				}
+				goTo(next);
 			}}
-		>
-			<Icon icon={icon}/>
-		</button>
+		/>
 	);
 
 	const renderNumber = (number: number, text: string | number = number) => (
-		<button
+		<BarButton
 			key={text}
-			type='button'
 			aria-label={translate('pageNumber', { number })}
 			aria-current={number === page ? 'page' : undefined}
-			className={cn(styles.button, styles.number)}
+			className={styles.number}
 			onClick={() => {
 				if (number !== page) {
 					goTo(number);
@@ -91,22 +85,25 @@ export function GridPager<Q extends GridQuery>({
 			}}
 		>
 			{text}
-		</button>
+		</BarButton>
 	);
 
-	useEffect(() => {
-		const request = `${String(page)} ${String(pageCount)}`;
+	useEffect(
+		() => {
+			const request = `${String(page)} ${String(pageCount)}`;
 
-		if (!isPageLost) {
-			// на такую страницу могут прийти снова, например кнопкой «Назад» в браузере
-			askedRef.current = undefined;
-		}
-		else if (askedRef.current !== request) {
-			// перерисовка страницы приложения не должна просить то же самое ещё раз
-			askedRef.current = request;
-			onQueryChange({ ...query, page: pageCount });
-		}
-	}, [isPageLost, page, pageCount, query, onQueryChange]);
+			if (!isPageLost) {
+				// на такую страницу могут прийти снова, например кнопкой «Назад» в браузере
+				askedRef.current = undefined;
+			}
+			else if (askedRef.current !== request) {
+				// перерисовка страницы приложения не должна просить то же самое ещё раз
+				askedRef.current = request;
+				onQueryChange({ ...query, page: pageCount });
+			}
+		},
+		[isPageLost, page, pageCount, query, onQueryChange]
+	);
 
 	return (
 		<nav aria-label={translate('pages')} {...rest} className={cn(styles.pager, className)}>
@@ -146,9 +143,7 @@ export function GridPager<Q extends GridQuery>({
 					})}
 				</span>
 				{onRefresh && (
-					<button type='button' aria-label={translate('refresh')} className={styles.button} onClick={onRefresh}>
-						<Icon icon={arrowRotateCwIcon}/>
-					</button>
+					<BarButton aria-label={translate('refresh')} icon={arrowRotateCwIcon} onClick={onRefresh}/>
 				)}
 			</div>
 		</nav>

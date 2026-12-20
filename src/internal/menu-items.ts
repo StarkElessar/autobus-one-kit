@@ -4,7 +4,7 @@ const menuSelector = '[role="menu"], [role="menubar"]';
 export const getMenu = (element: Element) => element.closest<HTMLElement>(menuSelector);
 
 /** Пункты самого меню, без вложенных. */
-export const getItems = (menu: Element) => [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+export const getItems = (menu: Element) => [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')]
 	.filter((item) => getMenu(item) === menu);
 
 /**
@@ -14,5 +14,5 @@ export const getItems = (menu: Element) => [...menu.querySelectorAll<HTMLElement
 export const isPassive = (element: Element) => {
 	const bar = element.closest('[role="menubar"]');
 
-	return bar !== null && !bar.contains(document.activeElement);
+	return bar?.contains(document.activeElement) === false;
 };

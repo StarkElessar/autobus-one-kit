@@ -6,19 +6,25 @@ import { DateUnit, isSame, startOf } from './date';
 export function useToday(): Date {
 	const [today, setToday] = useState(() => startOf(new Date(), DateUnit.Day));
 
-	useEffect(() => {
-		const timer = setInterval(() => {
-			setToday((last) => {
-				const now = new Date();
+	useEffect(
+		() => {
+			const timer = setInterval(
+				() => {
+					setToday((last) => {
+						const now = new Date();
 
-				return isSame(last, now, DateUnit.Day) ? last : startOf(now, DateUnit.Day);
-			});
-		}, 60_000);
+						return isSame(last, now, DateUnit.Day) ? last : startOf(now, DateUnit.Day);
+					});
+				},
+				60_000
+			);
 
-		return () => {
-			clearInterval(timer);
-		};
-	}, []);
+			return () => {
+				clearInterval(timer);
+			};
+		},
+		[]
+	);
 
 	return today;
 }

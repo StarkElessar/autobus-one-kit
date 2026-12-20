@@ -429,14 +429,14 @@ test('showChoice возвращает value нажатой кнопки', async 
 
 test('тексты кнопок берутся из словаря внешнего KitProvider, свои важнее', async () => {
 	await render(
-		<KitProvider locale='en' messages={{ yes: { en: 'Yes' } }}>
+		<KitProvider locale='en' messages={{ yes: { en: 'Sure' } }}>
 			<KitProvider locale='ru'>Страница</KitProvider>
 		</KitProvider>
 	);
 
 	const result = track(showConfirm({ title: 'Delete?', cancelText: 'Keep' }));
 
-	await expect.element(buttonOf('Yes')).toBeVisible();
+	await expect.element(buttonOf('Sure')).toBeVisible();
 	expect(dialog().elements()).toHaveLength(1);
 	await buttonOf('Keep').click();
 	await expect.poll(result).toEqual(['ответ', false]);

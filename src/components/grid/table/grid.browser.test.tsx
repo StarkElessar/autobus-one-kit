@@ -265,6 +265,59 @@ test('GT-8: во время загрузки прежние строки под 
 	expect(bodyRows()).toHaveLength(0);
 });
 
+test('GT-13: полоска загрузки не закрывает строки', async () => {
+	const onClick = vi.fn();
+	const clickable = [
+		{ id: 'client', width: 700, cell: ({ client }: Order) => <button type='button' onClick={onClick}>{client}</button> }
+	];
+	const view = (props: Partial<ComponentProps<typeof Grid<Order>>>) => frame(grid({ columns: clickable, loadingView: 'bar', ...props }));
+	const { rerender } = await render(view({}));
+	const button = page.getByRole('button', { name: 'Клиент 2', exact: true });
+	const { top } = rect(button.element());
+
+	(button.element() as HTMLElement).focus();
+	await rerender(view({ rows: [], loading: true }));
+
+	const status = page.getByRole('status', { name: 'Загрузка…' });
+	const isOnTopEdge = () => {
+		const bar = rect(status.element());
+
+		return bar.left === rect(scroller()).left && bar.right === rect(scroller()).right && bar.top === rect(scroller()).top;
+	};
+
+	expect(isOnTopEdge()).toBe(true);
+	expect(rect(status.element()).height).toBeLessThan(5);
+	expect(rect(button.element()).top).toBe(top);
+	await expect.element(page.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+	await expect.element(button).toHaveFocus();
+	await userEvent.click(button);
+	expect(onClick).toHaveBeenCalledOnce();
+
+	// фокус убрали во время загрузки: возвращать его нельзя
+	(button.element() as HTMLElement).blur();
+	await rerender(view({}));
+	await expect.element(button).not.toHaveFocus();
+	await rerender(view({ loading: true }));
+
+	// полоска не мешает нажать на шапку под ней
+	const { left } = rect(scroller());
+
+	expect(document.elementFromPoint(left + 5, rect(scroller()).top + 1)?.closest('th')).not.toBeNull();
+
+	scroller().scrollTo({ top: 500, left: 100 });
+	await frames();
+	expect(isOnTopEdge()).toBe(true);
+
+	await rerender(view({}));
+	expect(status.query()).toBeNull();
+
+	// первая загрузка: тело не схлопывается
+	await rerender(view({ rows: [], height: 'content' }));
+	expect(rect(root()).height).toBeLessThan(50);
+	await rerender(view({ rows: [], height: 'content', loading: true }));
+	expect(rect(root()).height).toBeGreaterThan(120);
+});
+
 test('GT-9: перерисовывается только изменившаяся строка', async () => {
 	const draw = vi.fn();
 	const counted: typeof columns = [{

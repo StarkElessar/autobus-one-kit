@@ -48,11 +48,14 @@ export function useControlError(error: string): void {
 	const id = useId();
 	const report = useContext(FieldContext)?.onControlError;
 
-	useLayoutEffect(() => {
-		report?.(id, error);
+	useLayoutEffect(
+		() => {
+			report?.(id, error);
 
-		return () => {
-			report?.(id, '');
-		};
-	}, [report, id, error]);
+			return () => {
+				report?.(id, '');
+			};
+		},
+		[report, id, error]
+	);
 }

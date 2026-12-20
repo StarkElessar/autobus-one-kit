@@ -124,9 +124,12 @@ export function PhoneInputBase({
 
 	const example = country === 'ru' ? '+7 912 345-67-89' : rules?.callingCode(country) ?? '';
 
-	useEffect(() => {
-		rulesStore.load();
-	}, [rulesStore]);
+	useEffect(
+		() => {
+			rulesStore.load();
+		},
+		[rulesStore]
+	);
 
 	// правила загрузились уже после набора
 	useEffect(() => {
@@ -140,15 +143,22 @@ export function PhoneInputBase({
 		}
 	});
 
-	useLayoutEffect(() => {
-		const format = rules ? (typed: string) => rules.formatTyping(typed, country) : keepPhoneSymbols;
+	useLayoutEffect(
+		() => {
+			const format = rules ? (typed: string) => rules.formatTyping(typed, country) : keepPhoneSymbols;
 
-		setFormat((typed) => typed === original ? typed : format(typed));
-	}, [setFormat, rules, country, original]);
+			setFormat((typed) => typed === original ? typed : format(typed));
+		},
+		[setFormat, rules, country, original]
+	);
 
-	useCloseWhenDisabled(buttonRef, isOpen, () => {
-		setIsOpen(false);
-	});
+	useCloseWhenDisabled(
+		buttonRef,
+		isOpen,
+		() => {
+			setIsOpen(false);
+		}
+	);
 
 	return (
 		<InputBase
