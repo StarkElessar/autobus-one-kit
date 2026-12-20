@@ -4,6 +4,11 @@
 
 .link {
     color: var(--autobus-color-link);
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
 
     /* Синяя ссылка на залитой ячейке не читается */
     [data-filled] & {

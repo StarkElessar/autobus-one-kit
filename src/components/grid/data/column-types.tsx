@@ -2,12 +2,12 @@ import styles from './data.module.scss';
 
 import type { ReactNode } from 'react';
 
-import { type DateUnit } from '#internal/date/date';
+import { DateUnit, startOf } from '#internal/date/date';
 import { formatDate, formatDateTime, formatMinutes } from '#internal/date/date-text';
 import type { KitContextValue } from '#internal/kit-context';
-import { formatNumber, roundNumber } from '#internal/number/number';
+import { countFraction, formatNumber, roundNumber } from '#internal/number/number';
 
-import type { GridColumn, GroupValue } from '../table/column';
+import type { ExcelCell, ExcelValue, GridColumn, GroupValue } from '../table/column';
 
 import type { DataColumnsOptions, DataColumnType } from './data-column';
 
@@ -36,6 +36,8 @@ interface ColumnTypeDefinition<V> {
 	toGroup?: (value: V, settings: TypeSettings, context: TypeContext) => GroupValue;
 	/** Итог в том же виде. По умолчанию целое число. */
 	toTotal?: (value: number, settings: TypeSettings, context: TypeContext) => string;
+	/** Ячейка файла Excel. По умолчанию тот же текст. */
+	toExcel?: (value: V, settings: TypeSettings, context: TypeContext) => ExcelCell | ExcelValue;
 }
 
 const formatCount = (value: number, { kit }: TypeContext) => formatNumber(roundNumber(value, 0), { numberFormat: kit.numberFormat });
@@ -52,6 +54,31 @@ const formatSeconds = (value: number) => {
 	return `${rounded < 0 ? '-' : ''}${formatMinutes(Math.floor(total / 60))}:${String(total % 60).padStart(2, '0')}`;
 };
 
+/** Код или номер: тысячи в нём не отделяются. */
+const toPlainExcel = (value: string | number) =>
+	typeof value === 'number' && Number.isInteger(value) ? { value, format: '0' } : value;
+
+/** Дробных знаков столько же, сколько на экране. Само число не округляется. */
+const toAmountExcel = (value: number, { decimals = Math.min(countFraction(value), 10), suffix }: TypeSettings) => ({
+	value,
+	format: [
+		'#,##0',
+		decimals && `.${'0'.repeat(decimals)}`,
+		// в кавычках знак процента не умножает число на сто
+		suffix && `"${suffix.replaceAll('"', String.raw`"\""`)}"`
+	].filter(Boolean).join('')
+});
+
+/** Длительность в Excel это доля суток. Отрицательную он показывает решётками. */
+const toDurationExcel = (value: number, perDay: number, format: string, text: string) =>
+	value < 0 ? text : { value: value / perDay, format };
+
+const dateFormats = {
+	[DateUnit.Day]: 'dd.mm.yyyy',
+	[DateUnit.Month]: 'mmmm yyyy',
+	[DateUnit.Year]: 'yyyy'
+};
+
 /** `null`: это не дата. Строку без времени браузер считает полуночью по Гринвичу, а это день пользователя. */
 const readDate = (value: Date | string) => {
 	const date = value instanceof Date ? value : new Date(/^\d{4}(?:-\d{2}){0,2}$/.test(value) ? `${value}T00:00` : value);
@@ -59,7 +86,10 @@ const readDate = (value: Date | string) => {
 	return Number.isNaN(date.getTime()) ? null : date;
 };
 
-const defineDate = (format: (date: Date, settings: TypeSettings, context: TypeContext) => string): ColumnTypeDefinition<Date | string> => {
+const defineDate = (
+	format: (date: Date, settings: TypeSettings, context: TypeContext) => string,
+	getCell: (date: Date, settings: TypeSettings) => ExcelCell
+): ColumnTypeDefinition<Date | string> => {
 	const toText = (value: Date | string, settings: TypeSettings, context: TypeContext) => {
 		const date = readDate(value);
 
@@ -67,7 +97,15 @@ const defineDate = (format: (date: Date, settings: TypeSettings, context: TypeCo
 	};
 
 	// в одной группе то, что на экране выглядит одинаково: время у даты не видно
-	return { toText, toGroup: toText };
+	return {
+		toText,
+		toGroup: toText,
+		toExcel: (value, settings) => {
+			const date = readDate(value);
+
+			return date ? getCell(date, settings) : String(value);
+		}
+	};
 };
 
 /** Текст разметки. Документ, который собрал `DOMParser`, скрипты не выполняет и картинки не загружает. */
@@ -88,6 +126,8 @@ const getHtmlText = (html: string) => {
 /** Адрес с протоколом или адрес этого же сайта. Точки в протоколе не бывает: `example.com:8080` это адрес с портом. */
 const isFullAddress = /^(?:[a-z][a-z\d+-]*:|[/#?]|\.{1,2}\/)/i;
 
+const getFullAddress = (value: string) => isFullAddress.test(value.trim()) ? value.trim() : `https://${value.trim()}`;
+
 interface CellLinkProps extends Pick<TypeSettings, 'newTab'> {
 	href: string;
 	children: ReactNode;
@@ -101,7 +141,8 @@ type ColumnTypes = { [K in DataColumnType]: ColumnTypeDefinition<never> };
 
 export const columnTypes = {
 	text: {
-		toText: String
+		toText: String,
+		toExcel: toPlainExcel
 	},
 	multiline: {
 		toText: String,
@@ -109,22 +150,29 @@ export const columnTypes = {
 	} satisfies ColumnTypeDefinition<string>,
 	id: {
 		column: { width: 65, groupable: false },
-		toText: String
+		toText: String,
+		toExcel: toPlainExcel
 	},
 	number: {
 		toText: formatAmount,
-		toTotal: formatAmount
+		toTotal: formatAmount,
+		toExcel: toAmountExcel
 	},
 	minutes: {
 		toText: formatDuration,
-		toTotal: formatDuration
+		toTotal: formatDuration,
+		toExcel: (value) => toDurationExcel(value, 24 * 60, '[hh]:mm', formatDuration(value))
 	},
 	seconds: {
 		toText: formatSeconds,
-		toTotal: formatSeconds
+		toTotal: formatSeconds,
+		toExcel: (value) => toDurationExcel(value, 24 * 60 * 60, '[hh]:mm:ss', formatSeconds(value))
 	},
-	date: defineDate((date, { unit }, { kit }) => formatDate(date, { unit, locale: kit.locale })),
-	dateTime: defineDate(formatDateTime),
+	date: defineDate(
+		(date, { unit }, { kit }) => formatDate(date, { unit, locale: kit.locale }),
+		(date, { unit = DateUnit.Day }) => ({ value: startOf(date, unit), format: dateFormats[unit] })
+	),
+	dateTime: defineDate(formatDateTime, (value) => ({ value, format: 'dd.mm.yyyy hh:mm' })),
 	yesNo: {
 		toText: (value, _settings, { kit }) => value ? kit.translate('yes') : kit.translate('no')
 	} satisfies ColumnTypeDefinition<boolean>,
@@ -132,8 +180,9 @@ export const columnTypes = {
 		column: { groupable: false },
 		toText: String,
 		render: (value, { text = value, newTab }) => (
-			<CellLink href={isFullAddress.test(value.trim()) ? value.trim() : `https://${value.trim()}`} newTab={newTab}>{text}</CellLink>
-		)
+			<CellLink href={getFullAddress(value)} newTab={newTab}>{text}</CellLink>
+		),
+		toExcel: (value, { text }) => ({ value: typeof text === 'string' ? text : value, href: getFullAddress(value) })
 	} satisfies ColumnTypeDefinition<string>,
 	html: {
 		column: { groupable: false },
@@ -147,14 +196,22 @@ export const columnTypes = {
 		toText: String,
 		render: (value, { title }) => (
 			<img src={value} alt={typeof title === 'string' ? title : ''} loading='lazy' className={styles.image}/>
-		)
+		),
+		// картинка прямо в данных это тысячи бессмысленных знаков
+		toExcel: (value) => value.startsWith('data:') ? null : { value, href: value }
 	} satisfies ColumnTypeDefinition<string>
 } satisfies ColumnTypes;
 
 /** Тип колонки известен только во время работы: значение и описание подходят друг другу, это проверил TypeScript в `DataColumn`. */
 export const getColumnType = (type: DataColumnType) => {
-	const { toTotal = (value, _settings, context) => formatCount(value, context), toGroup = (value) => value as GroupValue, ...rest } =
-		columnTypes[type] as unknown as ColumnTypeDefinition<unknown>;
+	const definition = columnTypes[type] as unknown as ColumnTypeDefinition<unknown>;
 
-	return { ...rest, toTotal, toGroup };
+	return {
+		toGroup: (value: unknown) => value as GroupValue,
+		toExcel: definition.toText,
+		...definition,
+		toTotal: definition.toTotal ?? ((value: number, _settings: TypeSettings, context: TypeContext) => formatCount(value, context)),
+		/** Значения можно сложить. */
+		isSummable: Boolean(definition.toTotal)
+	};
 };

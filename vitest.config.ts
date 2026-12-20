@@ -20,6 +20,7 @@ export default mergeConfig(viteConfig, defineConfig({
 	optimizeDeps: {
 		include: [
 			'classnames',
+			'fflate',
 			'@floating-ui/dom',
 			'@maskito/core',
 			'@maskito/kit',

@@ -2,7 +2,16 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, userEvent } from 'storybook/test';
 
-import { Grid, type GridColumn, GridPager, type GridQuery, SortDirection, useGridColumns, useGridSorting } from '../index';
+import {
+	Grid,
+	type GridColumn,
+	GridPager,
+	type GridPagerProps,
+	type GridQuery,
+	SortDirection,
+	useGridColumns,
+	useGridSorting
+} from '../index';
 
 interface Order {
 	id: number;
@@ -38,7 +47,7 @@ const load = (total: number, { page, pageSize, sort }: GridQuery) => {
 	return orders.slice((page - 1) * pageSize, page * pageSize);
 };
 
-interface ExampleProps {
+interface ExampleProps extends Pick<GridPagerProps, 'maxPageButtons'> {
 	total: number;
 	initialQuery?: Partial<GridQuery>;
 	width?: number;
@@ -49,7 +58,8 @@ function Example({
 	total,
 	initialQuery,
 	width = 900,
-	pinned
+	pinned,
+	maxPageButtons
 }: ExampleProps) {
 	const [query, setQuery] = useState<GridQuery>({ page: 1, pageSize: 20, ...initialQuery });
 	const gridColumns = useGridColumns<Order>({ defaultState: { pinned } });
@@ -65,7 +75,15 @@ function Example({
 				features={[gridColumns, sorting]}
 				height={320}
 				scrollKey={JSON.stringify(query)}
-				bottom={<GridPager query={query} onQueryChange={setQuery} total={total} onRefresh={() => undefined}/>}
+				bottom={(
+					<GridPager
+						query={query}
+						onQueryChange={setQuery}
+						total={total}
+						maxPageButtons={maxPageButtons}
+						onRefresh={() => undefined}
+					/>
+				)}
 			/>
 		</div>
 	);
@@ -89,9 +107,14 @@ export const Sorted: Story = {
 	}
 };
 
-/** Страниц больше десяти: «…» ведёт к соседнему десятку. */
+/** Страниц много, видно три: текущая и соседние. */
 export const ManyPages: Story = {
 	args: { total: 5000, initialQuery: { page: 15 } }
+};
+
+/** Наибольшее число номеров задаёт страница приложения. */
+export const MorePageButtons: Story = {
+	args: { total: 5000, maxPageButtons: 10, initialQuery: { page: 15 } }
 };
 
 /** Не помещается в одну строку. */

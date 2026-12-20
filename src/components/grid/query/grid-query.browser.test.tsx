@@ -188,17 +188,19 @@ test('GQ-7: кнопки страниц, на краях не работают',
 	expect(lastQuery()?.page).toBe(1);
 });
 
-test('GQ-8: номера десятками', async () => {
+test('GQ-8: три номера, текущий между соседними', async () => {
 	await render(example({ total: 500 }));
-	expect(numbers()).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '…']);
+	expect(numbers()).toEqual(['1', '2', '3']);
 
-	await userEvent.click(button('Страница 11'));
-	expect(lastQuery()?.page).toBe(11);
-	expect(numbers()).toEqual(['…', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '…']);
-	await userEvent.click(button('Страница 21'));
-	expect(numbers()).toEqual(['…', '21', '22', '23', '24', '25']);
-	await userEvent.click(button('Страница 20'));
-	expect(lastQuery()?.page).toBe(20);
+	await userEvent.click(button('Страница 3'));
+	expect(lastQuery()?.page).toBe(3);
+	expect(numbers()).toEqual(['2', '3', '4']);
+	await expect.element(button('Страница 3')).toHaveFocus();
+
+	await userEvent.click(button('Последняя страница'));
+	expect(numbers()).toEqual(['23', '24', '25']);
+	await userEvent.click(button('Страница 24'));
+	expect(numbers()).toEqual(['23', '24', '25']);
 });
 
 test('GQ-9: размер страницы из списка', async () => {

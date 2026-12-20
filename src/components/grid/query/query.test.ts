@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { checkGridQuery, getPageBlock, getPageCount, type GridQuery, type GridSort, toggleSort } from './query';
+import { checkGridQuery, getPageCount, getPageNumbers, type GridQuery, type GridSort, toggleSort } from './query';
 
 const columns = [
 	{ id: 'id', cell: () => null, groupValue: () => null },
@@ -19,13 +19,23 @@ test('сортировка по клику: вверх, вниз, снята', (
 	expect(toggleSort(second, 'sum')).toEqual({ columnId: 'sum', direction: 'asc' });
 });
 
-test('страницы идут десятками', () => {
+test('текущая страница стоит между соседними', () => {
 	expect(getPageCount(0, 20)).toBe(1);
 	expect(getPageCount(60, 20)).toBe(3);
 	expect(getPageCount(61, 20)).toBe(4);
-	expect(getPageBlock(1, 3)).toEqual([1, 2, 3]);
-	expect(getPageBlock(10, 25)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-	expect(getPageBlock(21, 25)).toEqual([21, 22, 23, 24, 25]);
+	expect(getPageNumbers(1, 1, 3)).toEqual([1]);
+	expect(getPageNumbers(2, 2, 3)).toEqual([1, 2]);
+	expect(getPageNumbers(1, 25, 3)).toEqual([1, 2, 3]);
+	expect(getPageNumbers(2, 25, 3)).toEqual([1, 2, 3]);
+	expect(getPageNumbers(3, 25, 3)).toEqual([2, 3, 4]);
+	expect(getPageNumbers(25, 25, 3)).toEqual([23, 24, 25]);
+
+	expect(getPageNumbers(1, 3, 10)).toEqual([1, 2, 3]);
+	expect(getPageNumbers(1, 20, 10)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+	expect(getPageNumbers(12, 20, 10)).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+	expect(getPageNumbers(20, 20, 10)).toEqual([11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+	expect(getPageNumbers(7, 20, 5)).toEqual([5, 6, 7, 8, 9]);
+	expect(getPageNumbers(7, 20, 1)).toEqual([7]);
 });
 
 const good: GridQuery = { page: 3, pageSize: 20, sort: { columnId: 'sum', direction: 'asc' } };

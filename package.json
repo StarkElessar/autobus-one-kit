@@ -35,6 +35,7 @@
 	"exports": {
 		"./tokens.css": "./src/styles/tokens.css",
 		"./themes/*.css": "./src/styles/themes/*.css",
+		"./excel": "./src/components/grid/excel/index.ts",
 		"./icons": "./src/icons/index.ts",
 		"./phone": "./src/phone/index.ts",
 		"./package.json": "./package.json",
@@ -67,6 +68,7 @@
 		"@maskito/react": "^5.7.0",
 		"@tanstack/react-virtual": "^3.15.3",
 		"classnames": "^2.5.1",
+		"fflate": "^0.8.4",
 		"libphonenumber-js": "^1.13.19"
 	},
 	"devDependencies": {

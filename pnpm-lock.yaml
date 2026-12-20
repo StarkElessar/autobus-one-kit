@@ -26,6 +26,9 @@ importers:
       classnames:
         specifier: ^2.5.1
         version: 2.5.1
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       libphonenumber-js:
         specifier: ^1.13.19
         version: 1.13.19
