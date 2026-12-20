@@ -58,18 +58,16 @@ export function DatePicker({
 	const isEqual = (first: Date | null, second: Date | null) => isSame(first, second, unit);
 	const [date, setDate] = useDateValue({ value, defaultValue, onValueChange, isEqual });
 
-	const parse = (text: string) => {
-		const parsed = parseDate(text, { unit, locale });
-
-		return parsed && isWithin(parsed, withDefaultLimits({ min, max }), unit) && !isDateDisabled?.(parsed) ? parsed : null;
-	};
-
 	const { typed, take, ...draft } = useTextDraft({
 		controlRef,
 		value: date,
 		setValue: setDate,
 		isEqual,
-		parse,
+		parse: (text: string) => {
+			const parsed = parseDate(text, { unit, locale });
+
+			return parsed && isWithin(parsed, withDefaultLimits({ min, max }), unit) && !isDateDisabled?.(parsed) ? parsed : null;
+		},
 		format: (shown) => formatDate(shown, { unit, locale }),
 		errorText: translate('invalidDate')
 	});

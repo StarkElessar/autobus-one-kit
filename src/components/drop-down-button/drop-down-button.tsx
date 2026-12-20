@@ -30,9 +30,12 @@ export function DropDownButton({
 	/** Чем открыли: с клавиатуры сразу выделен первый пункт. */
 	const [openedBy, setOpenedBy] = useState<'mouse' | 'keyboard' | null>(null);
 
-	const close = useCallback(() => {
-		setOpenedBy(null);
-	}, []);
+	const close = useCallback(
+		() => {
+			setOpenedBy(null);
+		},
+		[]
+	);
 	const getOrigin = useCallback(() => buttonRef.current, []);
 
 	// иначе меню открылось бы само, когда кнопка снова станет доступна

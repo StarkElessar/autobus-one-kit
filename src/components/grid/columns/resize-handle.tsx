@@ -28,10 +28,14 @@ const applyStyle = (table: HTMLTableElement, style: ReturnType<typeof getTableSt
 	table.style.minInlineSize = `${String(style.minInlineSize)}px`;
 };
 
-const measure = (table: HTMLTableElement): ColumnWidths => Object.fromEntries(
-	[...table.querySelectorAll<HTMLElement>('th[data-column]')]
-		.map((cell) => [cell.dataset['column'] ?? '', cell.getBoundingClientRect().width])
-);
+const measure = <T,>(table: HTMLTableElement, columns: ReadonlyArray<GridColumn<T>>): ColumnWidths => {
+	const cells = new Map([...table.querySelectorAll<HTMLElement>('th[data-column]')].map((cell) => [cell.dataset['column'], cell]));
+
+	return Object.fromEntries(columns
+		// ширина остальных постоянная, запоминать её незачем
+		.filter(({ stretch = true }) => stretch)
+		.map(({ id }) => [id, cells.get(id)?.getBoundingClientRect().width ?? minWidth]));
+};
 
 /** Край колонки в шапке. Пока его тянут, меняются только переменные на таблице, React узнаёт о ширине в конце. */
 export function ResizeHandle<T>({
@@ -53,8 +57,8 @@ export function ResizeHandle<T>({
 
 		const { clientX: startX, pointerId } = event;
 		const handle: HTMLElement = event.currentTarget;
-		const measured = measure(table);
-		const startWidth = measured[id] ?? minWidth;
+		const measured = { ...widths, ...measure(table, columns) };
+		const startWidth = handle.closest('th')?.getBoundingClientRect().width ?? minWidth;
 		const drag = new AbortController();
 		const { signal } = drag;
 		let next: ColumnWidths | undefined;
@@ -65,52 +69,77 @@ export function ResizeHandle<T>({
 		dragRef.current?.abort();
 		dragRef.current = drag;
 
-		signal.addEventListener('abort', () => {
-			// страница может не принять новую ширину, тогда на экране должна остаться прежняя
-			applyStyle(table, getTableStyle(columns, widths));
-		});
-
-		handle.addEventListener('pointermove', ({ clientX }) => {
-			next = { ...measured, [id]: Math.max(minWidth, startWidth + clientX - startX) };
-			applyStyle(table, getTableStyle(columns, next));
-		}, { signal });
-
-		handle.addEventListener('lostpointercapture', () => {
-			drag.abort();
-
-			if (next && next[id] !== startWidth) {
-				const widthsToSave = next;
-
-				// abort вернул прежнюю ширину: без flushSync браузер успел бы её нарисовать
-				flushSync(() => {
-					onResizeRef.current(widthsToSave);
-				});
+		signal.addEventListener(
+			'abort',
+			() => {
+				// страница может не принять новую ширину, тогда на экране должна остаться прежняя
+				applyStyle(table, getTableStyle(columns, widths));
 			}
-		}, { signal });
+		);
 
-		handle.addEventListener('pointercancel', () => {
-			drag.abort();
-		}, { signal });
+		handle.addEventListener(
+			'pointermove',
+			({ clientX }) => {
+				next = { ...measured, [id]: Math.max(minWidth, startWidth + clientX - startX) };
+				applyStyle(table, getTableStyle(columns, next));
+			},
+			{ signal }
+		);
 
-		window.addEventListener('keydown', (keyEvent) => {
-			if (keyEvent.key === 'Escape') {
-				// окно, в котором лежит грид, остаётся открытым
-				keyEvent.preventDefault();
-				keyEvent.stopPropagation();
+		handle.addEventListener(
+			'lostpointercapture',
+			() => {
 				drag.abort();
-			}
-		}, { signal, capture: true });
+
+				if (next && next[id] !== startWidth) {
+					const widthsToSave = next;
+
+					// abort вернул прежнюю ширину: без flushSync браузер успел бы её нарисовать
+					flushSync(() => {
+						onResizeRef.current(widthsToSave);
+					});
+				}
+			},
+			{ signal }
+		);
+
+		handle.addEventListener(
+			'pointercancel',
+			() => {
+				drag.abort();
+			},
+			{ signal }
+		);
+
+		window.addEventListener(
+			'keydown',
+			(keyEvent) => {
+				if (keyEvent.key === 'Escape') {
+					// окно, в котором лежит грид, остаётся открытым
+					keyEvent.preventDefault();
+					keyEvent.stopPropagation();
+					drag.abort();
+				}
+			},
+			{ signal, capture: true }
+		);
 	};
 
 	// страница могла перерисоваться, пока край тянули
-	useLayoutEffect(() => {
-		onResizeRef.current = onResize;
-	}, [onResize]);
+	useLayoutEffect(
+		() => {
+			onResizeRef.current = onResize;
+		},
+		[onResize]
+	);
 
 	// Набор колонок или ширины сменились: тянуть дальше нечего. Прежние стили возвращаются раньше, чем React запишет новые
-	useLayoutEffect(() => () => {
-		dragRef.current?.abort();
-	}, [columns, widths]);
+	useLayoutEffect(
+		() => () => {
+			dragRef.current?.abort();
+		},
+		[columns, widths]
+	);
 
 	return (
 		<span

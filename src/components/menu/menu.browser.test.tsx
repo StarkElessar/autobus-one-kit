@@ -5,6 +5,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
+import { ContextMenu } from '#components/context-menu';
 import { DropDownButton } from '#components/drop-down-button';
 import { openLayer } from '#internal/layers';
 import { applyTheme } from '#storybook/themes';
@@ -607,4 +608,57 @@ test('выделенный пункт исчез из вложенного ме�
 	await screen.rerender(withItem(<Menu.Item key='new'>Счёт</Menu.Item>));
 
 	await expect.poll(() => document.activeElement).toBe(page.getByRole('menu', { name: 'Создать' }).element());
+});
+
+test('ME-9: пункт с флажком переключается и не закрывает меню', async () => {
+	const onCheckedChange = vi.fn();
+	const check = (checked: boolean, disabled = false) => (
+		<>
+			<Menu.Item>Править</Menu.Item>
+			<Menu.CheckItem checked={checked} disabled={disabled} onCheckedChange={onCheckedChange}>Город</Menu.CheckItem>
+		</>
+	);
+	const view = (node: ReactNode) => <DropDownButton items={node}>Действия</DropDownButton>;
+	const screen = await render(view(check(true)));
+	const city = page.getByRole('menuitemcheckbox', { name: 'Город' });
+
+	await trigger().click();
+	await expect.element(city).toBeChecked();
+	await city.click();
+	// клик по самому квадратику тоже считается
+	await city.click({ position: { x: 18, y: 12 } });
+	expect(onCheckedChange.mock.calls).toEqual([[false], [false]]);
+
+	await screen.rerender(view(check(false)));
+	await expect.element(city).not.toBeChecked();
+	await userEvent.keyboard('{Home}{ArrowDown}');
+	expect(focused()).toBe('Город');
+	await userEvent.keyboard('{Enter>3}{/Enter}');
+	await userEvent.keyboard(' ');
+	expect(onCheckedChange.mock.calls.slice(2)).toEqual([[true], [true]]);
+	expect(menu().query()).not.toBeNull();
+
+	await screen.rerender(view(check(false, true)));
+	await city.click({ force: true });
+	await userEvent.keyboard(' ');
+	expect(onCheckedChange).toHaveBeenCalledTimes(4);
+});
+
+test('ME-9: часть страницы стала недоступной, пункт с флажком тоже', async () => {
+	const onCheckedChange = vi.fn();
+	const view = (disabled: boolean) => (
+		<fieldset disabled={disabled}>
+			<ContextMenu items={<Menu.CheckItem checked onCheckedChange={onCheckedChange}>Город</Menu.CheckItem>}>область</ContextMenu>
+		</fieldset>
+	);
+	const screen = await render(view(false));
+	const city = page.getByRole('menuitemcheckbox', { name: 'Город' });
+
+	await page.getByText('область').click({ button: 'right' });
+	await city.click();
+	expect(onCheckedChange).toHaveBeenCalledOnce();
+
+	await screen.rerender(view(true));
+	await city.click({ force: true });
+	expect(onCheckedChange).toHaveBeenCalledOnce();
 });

@@ -49,11 +49,14 @@ export function useSearchList<T>({
 	const isLoading = loading || isPending;
 	const isSearching = Boolean(query?.trim());
 	// мышь перерисовывает поле на каждом пункте, а пунктов бывают тысячи
-	const shown = useMemo(() => {
-		const found = isOnServer || query === null ? entries : findEntries(entries, query);
+	const shown = useMemo(
+		() => {
+			const found = isOnServer || query === null ? entries : findEntries(entries, query);
 
-		return first && !isSearching && entries.length > 0 ? [first, ...found] : found;
-	}, [entries, first, isOnServer, isSearching, query]);
+			return first && !isSearching && entries.length > 0 ? [first, ...found] : found;
+		},
+		[entries, first, isOnServer, isSearching, query]
+	);
 	const list = useList({ entries: isLoading ? noEntries : shown, startFromFirst: isSearching });
 	const isTooShort = isOnServer && (query ?? '').trim().length < minSearchLength;
 

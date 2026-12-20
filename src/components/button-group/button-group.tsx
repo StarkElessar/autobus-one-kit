@@ -79,18 +79,6 @@ function ButtonGroupRoot({
 	});
 	const selected = selection === null ? [] : typeof selection === 'object' ? selection : [selection];
 
-	const onSelect: ButtonGroupContextValue['onSelect'] = (value, button) => {
-		if (!multiple) {
-			setSelection(value);
-			return;
-		}
-
-		const next = selected.includes(value) ? selected.filter((other) => other !== value) : [...selected, value];
-		const order = getButtons(button.closest(groupSelector)).map((other) => other.value);
-
-		setSelection(next.sort((a, b) => order.indexOf(String(a)) - order.indexOf(String(b))));
-	};
-
 	const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
 		const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
 
@@ -123,7 +111,23 @@ function ButtonGroupRoot({
 				onKeyDown?.(event);
 			}}
 		>
-			<ButtonGroupContext value={{ selected, onSelect, disabled }}>
+			<ButtonGroupContext
+				value={{
+					selected,
+					onSelect: (value, button) => {
+						if (!multiple) {
+							setSelection(value);
+							return;
+						}
+
+						const next = selected.includes(value) ? selected.filter((other) => other !== value) : [...selected, value];
+						const order = getButtons(button.closest(groupSelector)).map((other) => other.value);
+
+						setSelection(next.sort((a, b) => order.indexOf(String(a)) - order.indexOf(String(b))));
+					},
+					disabled
+				}}
+			>
 				{children}
 			</ButtonGroupContext>
 		</div>

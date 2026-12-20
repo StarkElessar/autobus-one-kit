@@ -30,6 +30,8 @@ export const valid = (
 	</KitProvider>
 );
 
+export const layered = <KitProvider messages={[messages, { noData: { ru: 'Пусто' } }]}>Страница</KitProvider>;
+
 // @ts-expect-error нет такого ключа
 export const wrongKey: KitMessages = { noDta: { en: 'No data' } };
 

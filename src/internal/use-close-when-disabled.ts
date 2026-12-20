@@ -11,21 +11,24 @@ export function useCloseWhenDisabled(controlRef: RefObject<HTMLElement | null>, 
 		closeRef.current = close;
 	});
 
-	useEffect(() => {
-		if (!isOpen) {
-			return;
-		}
-
-		const observer = new MutationObserver(() => {
-			if (controlRef.current?.matches(':disabled')) {
-				closeRef.current();
+	useEffect(
+		() => {
+			if (!isOpen) {
+				return;
 			}
-		});
 
-		observer.observe(document, { subtree: true, attributeFilter: ['disabled'] });
+			const observer = new MutationObserver(() => {
+				if (controlRef.current?.matches(':disabled')) {
+					closeRef.current();
+				}
+			});
 
-		return () => {
-			observer.disconnect();
-		};
-	}, [controlRef, isOpen]);
+			observer.observe(document, { subtree: true, attributeFilter: ['disabled'] });
+
+			return () => {
+				observer.disconnect();
+			};
+		},
+		[controlRef, isOpen]
+	);
 }

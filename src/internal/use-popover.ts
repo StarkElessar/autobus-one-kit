@@ -22,71 +22,88 @@ export function usePopover(
 	const [isShown, setIsShown] = useState(false);
 
 	// показываем один раз: повторный показ поднял бы панель над теми, что открылись из неё
-	useLayoutEffect(() => {
-		const popup = popupRef.current;
+	useLayoutEffect(
+		() => {
+			const popup = popupRef.current;
 
-		popup?.showPopover();
-		// только теперь: в скрытой панели список не прокрутить, а поиск не примет фокус
-		// eslint-disable-next-line react-hooks/set-state-in-effect -- показывает браузер, раньше этой строки панели на экране нет
-		setIsShown(true);
+			popup?.showPopover();
+			// только теперь: в скрытой панели список не прокрутить, а поиск не примет фокус
+			// eslint-disable-next-line react-hooks/set-state-in-effect -- показывает браузер, раньше этой строки панели на экране нет
+			setIsShown(true);
 
-		return () => {
-			popup?.hidePopover();
-		};
-	}, [popupRef]);
+			return () => {
+				popup?.hidePopover();
+			};
+		},
+		[popupRef]
+	);
 
-	useLayoutEffect(() => {
-		const popup = popupRef.current;
-		const element = 'current' in anchor ? anchor.current : null;
-		const frame = fit === 'frame' ? element?.parentElement : fit && element;
-		const place = 'current' in anchor ? frame ?? element : { getBoundingClientRect: () => new DOMRect(anchor.x, anchor.y) };
+	useLayoutEffect(
+		() => {
+			const popup = popupRef.current;
+			const element = 'current' in anchor ? anchor.current : null;
+			const frame = fit === 'frame' ? element?.parentElement : fit && element;
+			const place = 'current' in anchor ? frame ?? element : { getBoundingClientRect: () => new DOMRect(anchor.x, anchor.y) };
 
-		if (!popup || !place) {
-			return;
-		}
-
-		const pointer = arrowRef?.current;
-
-		return autoUpdate(place, popup, () => {
-			const { width } = place.getBoundingClientRect();
-
-			// меню не уже своей кнопки, но бывает шире
-			popup.style.setProperty('--popup-anchor-width', `${String(width)}px`);
-
-			if (frame) {
-				popup.style.inlineSize = `${String(width)}px`;
+			if (!popup || !place) {
+				return;
 			}
 
-			void computePosition(place, popup, {
-				strategy: 'fixed',
-				placement,
-				middleware: [
-					// стрелка это квадрат, видна только половина
-					offset((pointer?.getBoundingClientRect().height ?? 0) / 2),
-					flip(),
-					// сбоку нет места ни справа, ни слева: лучше закрыть часть якоря, чем уйти за экран
-					shift({ crossAxis: /^(left|right)/.test(placement) }),
-					pointer && arrow({ element: pointer }),
-					size({
-						apply: ({ availableHeight }) => {
-							popup.style.maxBlockSize = `min(${String(Math.max(0, availableHeight))}px, var(--popup-max-height, 100dvh))`;
+			const pointer = arrowRef?.current;
+
+			return autoUpdate(
+				place,
+				popup,
+				() => {
+					// якорь убрали со страницы, а панель ещё нужна: остаётся, где стояла
+					if (element?.isConnected === false) {
+						return;
+					}
+
+					const { width } = place.getBoundingClientRect();
+
+					// меню не уже своей кнопки, но бывает шире
+					popup.style.setProperty('--popup-anchor-width', `${String(width)}px`);
+
+					if (frame) {
+						popup.style.inlineSize = `${String(width)}px`;
+					}
+
+					void computePosition(place, popup, {
+						strategy: 'fixed',
+						placement,
+						middleware: [
+							// стрелка это квадрат, видна только половина
+							offset((pointer?.getBoundingClientRect().height ?? 0) / 2),
+							flip(),
+							// сбоку нет места ни справа, ни слева: лучше закрыть часть якоря, чем уйти за экран
+							shift({ crossAxis: /^(left|right)/.test(placement) }),
+							pointer && arrow({ element: pointer }),
+							size({
+								apply: ({ availableHeight }) => {
+									const height = `${String(Math.max(0, availableHeight))}px`;
+
+									popup.style.maxBlockSize = `min(${height}, var(--popup-max-height, 100dvh))`;
+								}
+							})
+						]
+					}).then(({ x, y, placement: actual, middlewareData }) => {
+						popup.style.left = `${String(x)}px`;
+						popup.style.top = `${String(y)}px`;
+						popup.dataset.side = actual.split('-')[0];
+
+						if (pointer && middlewareData.arrow) {
+							const { x: left, y: top } = middlewareData.arrow;
+
+							pointer.style.left = left === undefined ? '' : `${String(left)}px`;
+							pointer.style.top = top === undefined ? '' : `${String(top)}px`;
 						}
-					})
-				]
-			}).then(({ x, y, placement: actual, middlewareData }) => {
-				popup.style.left = `${String(x)}px`;
-				popup.style.top = `${String(y)}px`;
-				popup.dataset.side = actual.split('-')[0];
-
-				if (pointer && middlewareData.arrow) {
-					const { x: left, y: top } = middlewareData.arrow;
-
-					pointer.style.left = left === undefined ? '' : `${String(left)}px`;
-					pointer.style.top = top === undefined ? '' : `${String(top)}px`;
+					});
 				}
-			});
-		});
-	}, [popupRef, anchor, placement, fit, arrowRef]);
+			);
+		},
+		[popupRef, anchor, placement, fit, arrowRef]
+	);
 
 	return { isShown };
 }

@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
 
-import { checkGridQuery, getPageBlock, getPageCount, type GridQuery, toggleSort } from './query';
+import { checkGridQuery, getPageBlock, getPageCount, type GridQuery, type GridSort, toggleSort } from './query';
 
 const columns = [
-	{ id: 'id', cell: () => null },
+	{ id: 'id', cell: () => null, groupValue: () => null },
 	{ id: 'note', sortable: false, cell: () => null },
-	{ id: 'sum', hidden: true, cell: () => null }
+	{ id: 'sum', hidden: true, cell: () => null, groupValue: () => null }
 ];
 const defaults: GridQuery = { page: 1, pageSize: 50, sort: { columnId: 'id', direction: 'desc' } };
 
@@ -43,4 +43,19 @@ test.each([
 	['не сортировка', { sort: 'sum' }, defaults]
 ])('GQ-13: настройки из адреса, %s', (_, saved, expected) => {
 	expect(checkGridQuery(saved, defaults, columns)).toEqual(expected);
+});
+
+const byId: GridSort = { columnId: 'id', direction: 'asc' };
+const bySum: GridSort = { columnId: 'sum', direction: 'desc' };
+
+test.each([
+	['не сказано', {}, [byId]],
+	['всё верно', { groups: [bySum, byId] }, [bySum, byId]],
+	['сняты', { groups: [] }, []],
+	['чужая колонка и колонка без groupValue', { groups: [{ ...byId, columnId: 'old' }, bySum, { ...byId, columnId: 'note' }] }, [bySum]],
+	['повтор', { groups: [bySum, { ...bySum, direction: 'asc' }] }, [bySum]],
+	['мусор', { groups: [null, 'id', { columnId: 'id' }, bySum] }, [bySum]],
+	['не список', { groups: 'id' }, [byId]]
+])('GG-14: группы из адреса, %s', (_, saved, expected) => {
+	expect(checkGridQuery(saved, { ...defaults, groups: [byId] }, columns).groups).toEqual(expected);
 });

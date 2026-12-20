@@ -52,18 +52,21 @@ export function useItems<T>(
 	/** Выбранные пункты от страницы, если среди `items` их может не быть. */
 	selectedItems: readonly T[] = none
 ) {
-	const { entries, byId, toEntry } = useMemo(() => {
-		const toEntry = (item: T): ListEntry<T> => ({
-			id: getId ? getId(item) : (item as { id: ListId }).id,
-			text: getText ? getText(item) : (item as { text: string }).text,
-			item,
-			group: groupBy?.(item),
-			disabled: isItemDisabled?.(item)
-		});
-		const entries = gatherGroups(items.map(toEntry));
+	const { entries, byId, toEntry } = useMemo(
+		() => {
+			const toEntry = (item: T): ListEntry<T> => ({
+				id: getId ? getId(item) : (item as { id: ListId }).id,
+				text: getText ? getText(item) : (item as { text: string }).text,
+				item,
+				group: groupBy?.(item),
+				disabled: isItemDisabled?.(item)
+			});
+			const entries = gatherGroups(items.map(toEntry));
 
-		return { entries, byId: new Map(entries.map((entry) => [entry.id, entry])), toEntry };
-	}, [items, getId, getText, groupBy, isItemDisabled]);
+			return { entries, byId: new Map(entries.map((entry) => [entry.id, entry])), toEntry };
+		},
+		[items, getId, getText, groupBy, isItemDisabled]
+	);
 
 	const given = useMemo(() => new Map(selectedItems.map(toEntry).map((entry) => [entry.id, entry])), [selectedItems, toEntry]);
 

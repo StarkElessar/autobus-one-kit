@@ -67,37 +67,22 @@ export function useTextDraft<T>({
 		setValue(next, isWrong);
 	};
 
-	const commit = () => {
-		const typed = pendingRef.current;
-
-		if (typed === null) {
-			return;
-		}
-
-		const isEmpty = typed.trim() === '';
-		const next = isEmpty ? null : parse(typed);
-		const isWrong = next === null && !isEmpty;
-
-		take(next, isWrong);
-
-		if (isWrong) {
-			setDraft({ text: typed, isInvalid: true });
-		}
-		else if (next === null && value === null) {
-			onBlank?.();
-		}
-	};
-
 	useControlError(error);
 
-	useLayoutEffect(() => {
-		pendingRef.current = null;
-	}, [knownValue]);
+	useLayoutEffect(
+		() => {
+			pendingRef.current = null;
+		},
+		[knownValue]
+	);
 
 	// форму с неверным текстом браузер не отправит
-	useLayoutEffect(() => {
-		controlRef.current?.setCustomValidity(error);
-	}, [controlRef, error]);
+	useLayoutEffect(
+		() => {
+			controlRef.current?.setCustomValidity(error);
+		},
+		[controlRef, error]
+	);
 
 	return {
 		text,
@@ -111,6 +96,25 @@ export function useTextDraft<T>({
 		take: (next: T | null) => {
 			take(next);
 		},
-		commit
+		commit: () => {
+			const typed = pendingRef.current;
+
+			if (typed === null) {
+				return;
+			}
+
+			const isEmpty = typed.trim() === '';
+			const next = isEmpty ? null : parse(typed);
+			const isWrong = next === null && !isEmpty;
+
+			take(next, isWrong);
+
+			if (isWrong) {
+				setDraft({ text: typed, isInvalid: true });
+			}
+			else if (next === null && value === null) {
+				onBlank?.();
+			}
+		}
 	};
 }

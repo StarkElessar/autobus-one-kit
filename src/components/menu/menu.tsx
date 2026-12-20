@@ -1,11 +1,11 @@
 import styles from './menu.module.scss';
 
 import cn from 'classnames';
-import { type PointerEvent, type ReactNode, useContext, useEffect, useId, useRef } from 'react';
+import { type PointerEvent, type ReactNode, type SyntheticEvent, useContext, useEffect, useId, useRef } from 'react';
 
 import { Icon } from '#components/icon';
 import { chevronRightIcon, type IconDefinition } from '#icons';
-import { PopupCloseReason, SubMenuPopup } from '#internal';
+import { CheckBase, PopupCloseReason, SubMenuPopup } from '#internal';
 import { MenuContext, MenuFocus } from '#internal/menu-context';
 import { getMenu, isPassive } from '#internal/menu-items';
 
@@ -18,7 +18,7 @@ export interface MenuItemProps {
 	/** Пункт становится ссылкой: её открывают и в новой вкладке. */
 	href?: string | undefined;
 	target?: string | undefined;
-	/** Страница, которая сейчас открыта. Пункт выделен цветом. */
+	/** Открытая сейчас страница или выбранный вариант. Пункт выделен цветом. */
 	current?: boolean | undefined;
 	className?: string | undefined;
 	children: ReactNode;
@@ -79,7 +79,7 @@ function MenuItem({
 			role='menuitem'
 			tabIndex={-1}
 			aria-disabled={disabled || undefined}
-			aria-current={current ? 'page' : undefined}
+			aria-current={current ? Tag === 'a' ? 'page' : 'true' : undefined}
 			className={cn(styles.item, menu.isBar ? styles.inBar : styles.inList, className)}
 			onClick={select}
 			onAuxClick={({ button }) => {
@@ -113,6 +113,63 @@ function MenuItem({
 			{icon && <Icon icon={icon}/>}
 			{children}
 		</Tag>
+	);
+}
+
+export interface MenuCheckItemProps {
+	checked: boolean;
+	onCheckedChange: (checked: boolean) => void;
+	/** Пункт виден, но переключить его нельзя. */
+	disabled?: boolean | undefined;
+	children: ReactNode;
+}
+
+/** Пункт с флажком. Меню остаётся открытым, чтобы отметить сразу несколько. */
+function MenuCheckItem({
+	checked,
+	onCheckedChange,
+	disabled = false,
+	children
+}: MenuCheckItemProps) {
+	const menu = useMenu('Menu.CheckItem');
+
+	const toggle = ({ currentTarget }: SyntheticEvent) => {
+		// вместе с <fieldset> браузер отключает только сам флажок
+		if (!disabled && !currentTarget.querySelector('input:disabled')) {
+			onCheckedChange(!checked);
+		}
+	};
+
+	return (
+		// не кнопка: внутри неё не может стоять <input>
+		<div
+			role='menuitemcheckbox'
+			tabIndex={-1}
+			aria-checked={checked}
+			aria-disabled={disabled || undefined}
+			className={cn(styles.item, styles.inList)}
+			onClick={toggle}
+			onKeyDown={(event) => {
+				if (event.key === 'Enter' || event.key === ' ') {
+					event.preventDefault();
+
+					if (!event.repeat) {
+						toggle(event);
+					}
+				}
+			}}
+			onPointerMove={(event) => {
+				if (event.pointerType !== 'touch') {
+					menu.hover(null);
+				}
+
+				focusItem(event);
+			}}
+			onPointerLeave={blurItem}
+		>
+			<CheckBase type='checkbox' inert readOnly checked={checked}/>
+			<span className={styles.label}>{children}</span>
+		</div>
 	);
 }
 
@@ -252,6 +309,7 @@ function MenuSeparator() {
 /** Пункты меню. Стоят в `MainMenu` или в меню, которое открывают `DropDownButton` и `ContextMenu`. */
 export const Menu = {
 	Item: MenuItem,
+	CheckItem: MenuCheckItem,
 	Sub: MenuSub,
 	Separator: MenuSeparator
 };

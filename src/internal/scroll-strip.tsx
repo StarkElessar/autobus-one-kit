@@ -101,32 +101,35 @@ export function ScrollStrip({
 		</button>
 	);
 
-	useLayoutEffect(() => {
-		const strip = stripRef.current;
-		const scroller = scrollerRef.current;
-		const content = scroller?.firstElementChild;
+	useLayoutEffect(
+		() => {
+			const strip = stripRef.current;
+			const scroller = scrollerRef.current;
+			const content = scroller?.firstElementChild;
 
-		if (!strip || !scroller || !content) {
-			return;
-		}
-
-		const observer = new ResizeObserver((entries) => {
-			setPosition(getPosition(strip, scroller));
-
-			// выросла подпись слева от выбранного, а Safari при этом прокрутку не поправляет
-			if (isActiveShownRef.current || entries.some(({ target }) => target === strip)) {
-				reveal(scroller, activeRef.current);
+			if (!strip || !scroller || !content) {
+				return;
 			}
-		});
 
-		setPosition(getPosition(strip, scroller));
-		observer.observe(strip);
-		observer.observe(content);
+			const observer = new ResizeObserver((entries) => {
+				setPosition(getPosition(strip, scroller));
 
-		return () => {
-			observer.disconnect();
-		};
-	}, []);
+				// выросла подпись слева от выбранного, а Safari при этом прокрутку не поправляет
+				if (isActiveShownRef.current || entries.some(({ target }) => target === strip)) {
+					reveal(scroller, activeRef.current);
+				}
+			});
+
+			setPosition(getPosition(strip, scroller));
+			observer.observe(strip);
+			observer.observe(content);
+
+			return () => {
+				observer.disconnect();
+			};
+		},
+		[]
+	);
 
 	// выбранное могло смениться при любой отрисовке, а прокрученное пользователем остаётся на месте
 	useLayoutEffect(() => {
@@ -141,11 +144,14 @@ export function ScrollStrip({
 		}
 	});
 
-	useLayoutEffect(() => {
-		if (hasArrows) {
-			reveal(scrollerRef.current, activeRef.current);
-		}
-	}, [hasArrows]);
+	useLayoutEffect(
+		() => {
+			if (hasArrows) {
+				reveal(scrollerRef.current, activeRef.current);
+			}
+		},
+		[hasArrows]
+	);
 
 	return (
 		<div

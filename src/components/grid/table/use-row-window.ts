@@ -2,6 +2,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { useLayoutEffect, useRef, useState } from 'react';
 
 import type { RowKey } from './column';
+import { viewWidthVar } from './layout';
 
 /** Высота строки до измерения: одна строка текста. */
 const estimatedHeight = 31;
@@ -41,33 +42,48 @@ export function useRowWindow({
 	const items = virtualizer.getVirtualItems();
 	const totalHeight = virtualizer.getTotalSize();
 
-	useLayoutEffect(() => {
-		const scroller = scrollerRef.current;
-		const edgeParts = [headRef.current, footRef.current];
-		const measure = () => {
-			const view = scroller?.clientHeight ?? 0;
-			const edges = edgeParts.reduce((sum, part) => sum + (part?.getBoundingClientRect().height ?? 0), 0);
+	useLayoutEffect(
+		() => {
+			const scroller = scrollerRef.current;
+			const edgeParts = [headRef.current, footRef.current];
+			const measure = () => {
+				const view = scroller?.clientHeight ?? 0;
+				const edges = edgeParts.reduce((sum, part) => sum + (part?.getBoundingClientRect().height ?? 0), 0);
 
-			setHeights((prev) => prev.view === view && prev.edges === edges ? prev : { view, edges });
-		};
-		const observer = new ResizeObserver(measure);
+				setHeights((prev) => prev.view === view && prev.edges === edges ? prev : { view, edges });
+			};
+			const observer = new ResizeObserver((entries) => {
+				for (const { target, contentRect } of entries) {
+					if (target === scroller) {
+						// мимо React: от ширины зависят только колонки, а не строки
+						scroller.style.setProperty(viewWidthVar, `${String(contentRect.width)}px`);
+					}
+				}
 
-		measure();
+				measure();
+			});
 
-		for (const part of [scroller, ...edgeParts]) {
-			if (part) {
-				observer.observe(part);
+			measure();
+
+			for (const part of [scroller, ...edgeParts]) {
+				if (part) {
+					observer.observe(part);
+				}
 			}
-		}
 
-		return () => {
-			observer.disconnect();
-		};
-	}, [hasFoot]);
+			return () => {
+				observer.disconnect();
+			};
+		},
+		[hasFoot]
+	);
 
-	useLayoutEffect(() => {
-		scrollerRef.current?.scrollTo({ top: 0 });
-	}, [scrollKey]);
+	useLayoutEffect(
+		() => {
+			scrollerRef.current?.scrollTo({ top: 0 });
+		},
+		[scrollKey]
+	);
 
 	return {
 		scrollerRef,

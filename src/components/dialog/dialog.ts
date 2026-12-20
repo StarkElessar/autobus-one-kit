@@ -91,17 +91,21 @@ export const showAlert = ({ confirmText, ...options }: AlertOptions): Promise<vo
 		return same;
 	}
 
-	const promise = show<void>(options, undefined, (close) => ({
-		buttons: [
-			{
-				text: confirmText ?? { key: 'ok' },
-				onClick: () => {
-					close();
+	const promise = show<void>(
+		options,
+		undefined,
+		(close) => ({
+			buttons: [
+				{
+					text: confirmText ?? { key: 'ok' },
+					onClick: () => {
+						close();
+					}
 				}
-			}
-		],
-		focusIndex: 0
-	}));
+			],
+			focusIndex: 0
+		})
+	);
 
 	if (key !== null) {
 		const forget = () => {
@@ -117,32 +121,40 @@ export const showAlert = ({ confirmText, ...options }: AlertOptions): Promise<vo
 
 /** Вопрос с двумя кнопками. `true` только по кнопке подтверждения. */
 export const showConfirm = ({ confirmText, cancelText, focusCancel = false, ...options }: ConfirmOptions): Promise<boolean> =>
-	show(options, false, (close) => ({
-		buttons: [
-			{
-				text: confirmText ?? { key: 'yes' },
-				onClick: () => {
-					close(true);
+	show(
+		options,
+		false,
+		(close) => ({
+			buttons: [
+				{
+					text: confirmText ?? { key: 'yes' },
+					onClick: () => {
+						close(true);
+					}
+				},
+				{
+					text: cancelText ?? { key: 'cancel' },
+					onClick: () => {
+						close(false);
+					}
 				}
-			},
-			{
-				text: cancelText ?? { key: 'cancel' },
-				onClick: () => {
-					close(false);
-				}
-			}
-		],
-		focusIndex: focusCancel ? 1 : 0
-	}));
+			],
+			focusIndex: focusCancel ? 1 : 0
+		})
+	);
 
 /** Выбор из нескольких кнопок. `null`, если закрыли без выбора. */
 export const showChoice = <T extends string | number>({ choices, ...options }: ChoiceOptions<T>): Promise<T | null> =>
-	show<T | null>(options, null, (close) => ({
-		buttons: choices.map(({ value, text }) => ({
-			text,
-			onClick: () => {
-				close(value);
-			}
-		})),
-		focusIndex: 0
-	}));
+	show<T | null>(
+		options,
+		null,
+		(close) => ({
+			buttons: choices.map(({ value, text }) => ({
+				text,
+				onClick: () => {
+					close(value);
+				}
+			})),
+			focusIndex: 0
+		})
+	);

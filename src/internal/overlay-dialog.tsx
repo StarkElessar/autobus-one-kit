@@ -63,58 +63,61 @@ export function OverlayDialog({
 		onEscapeRef.current = onEscape;
 	});
 
-	useLayoutEffect(() => {
-		const dialog = ref.current;
+	useLayoutEffect(
+		() => {
+			const dialog = ref.current;
 
-		if (!dialog) {
-			return;
-		}
+			if (!dialog) {
+				return;
+			}
 
-		const isModal = isModalWanted || getTopModal() !== null;
+			const isModal = isModalWanted || getTopModal() !== null;
 
-		// раньше показа: списки и меню закроются и вернут фокус, а <dialog> запомнит, где он был
-		const closeLayer = openLayer({
-			takesEscape: () => isModal || dialog.contains(document.activeElement),
-			onEscape: () => {
-				onEscapeRef.current();
-			},
-			modal: isModal ? dialog : undefined
-		});
+			// раньше показа: списки и меню закроются и вернут фокус, а <dialog> запомнит, где он был
+			const closeLayer = openLayer({
+				takesEscape: () => isModal || dialog.contains(document.activeElement),
+				onEscape: () => {
+					onEscapeRef.current();
+				},
+				modal: isModal ? dialog : undefined
+			});
 
-		const unsubscribe = subscribeLayers(() => {
-			dialog.toggleAttribute('data-covered', getTopModal() !== dialog);
-		});
+			const unsubscribe = subscribeLayers(() => {
+				dialog.toggleAttribute('data-covered', getTopModal() !== dialog);
+			});
 
-		const raise = () => {
-			setStack([...stack.filter((other) => other !== dialog), dialog]);
-		};
+			const raise = () => {
+				setStack([...stack.filter((other) => other !== dialog), dialog]);
+			};
 
-		if (isModal) {
-			dialog.showModal();
-		}
-		else {
-			dialog.show();
-			raise();
-			// не через React: там сюда дошло бы и то, что случилось в окне, открытом из этого
-			dialog.addEventListener('pointerdown', raise, { capture: true });
-			dialog.addEventListener('focusin', raise);
-		}
+			if (isModal) {
+				dialog.showModal();
+			}
+			else {
+				dialog.show();
+				raise();
+				// не через React: там сюда дошло бы и то, что случилось в окне, открытом из этого
+				dialog.addEventListener('pointerdown', raise, { capture: true });
+				dialog.addEventListener('focusin', raise);
+			}
 
-		dialog.focus({ preventScroll: true });
-		// только теперь: до показа поле с autoFocus фокус не примет
+			dialog.focus({ preventScroll: true });
+			// только теперь: до показа поле с autoFocus фокус не примет
 
-		setIsShown(true);
+			setIsShown(true);
 
-		return () => {
-			dialog.removeEventListener('pointerdown', raise, { capture: true });
-			dialog.removeEventListener('focusin', raise);
-			setStack(stack.filter((other) => other !== dialog));
-			unsubscribe();
-			closeLayer();
-			// возвращает фокус
-			dialog.close();
-		};
-	}, [ref, isModalWanted]);
+			return () => {
+				dialog.removeEventListener('pointerdown', raise, { capture: true });
+				dialog.removeEventListener('focusin', raise);
+				setStack(stack.filter((other) => other !== dialog));
+				unsubscribe();
+				closeLayer();
+				// возвращает фокус
+				dialog.close();
+			};
+		},
+		[ref, isModalWanted]
+	);
 
 	return createPortal(
 		<dialog

@@ -75,14 +75,17 @@ export function MainMenu({
 			return;
 		}
 
-		timerRef.current = window.setTimeout(() => {
-			if (id === null && document.activeElement?.closest('[role="menu"]')) {
-				leave(getOpenedItem());
-			}
-			else {
-				change(id);
-			}
-		}, hoverDelay);
+		timerRef.current = window.setTimeout(
+			() => {
+				if (id === null && document.activeElement?.closest('[role="menu"]')) {
+					leave(getOpenedItem());
+				}
+				else {
+					change(id);
+				}
+			},
+			hoverDelay
+		);
 	};
 
 	const focusItem = (item: HTMLElement | undefined, subFocus: MenuFocus) => {
@@ -94,13 +97,6 @@ export function MainMenu({
 		else {
 			change(null);
 		}
-	};
-
-	const moveBar = (step: 1 | -1) => {
-		const items = ref.current ? getItems(ref.current) : [];
-		const index = items.findIndex(({ id }) => id !== '' && id === sub?.id);
-
-		focusItem(items[(index + step + items.length) % items.length], MenuFocus.First);
 	};
 
 	const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -127,29 +123,32 @@ export function MainMenu({
 		}
 	};
 
-	useEffect(() => {
-		const bar = ref.current;
+	useEffect(
+		() => {
+			const bar = ref.current;
 
-		if (!bar) {
-			return;
-		}
-
-		// пункт исчез вместе с фокусом, браузер об этом не сообщает: полоса считала бы, что фокус ещё в ней, и Tab обходил бы её
-		const observer = new MutationObserver((records) => {
-			// за пунктами открытого меню следит оно само
-			const isOwn = records.some(({ target }) => getMenu(target as Element) === bar);
-
-			if (isOwn && hadFocusRef.current && document.activeElement === document.body) {
-				bar.focus({ preventScroll: true });
+			if (!bar) {
+				return;
 			}
-		});
 
-		observer.observe(bar, { childList: true, subtree: true });
+			// пункт исчез вместе с фокусом, браузер об этом не сообщает: полоса считала бы, что фокус ещё в ней, и Tab обходил бы её
+			const observer = new MutationObserver((records) => {
+				// за пунктами открытого меню следит оно само
+				const isOwn = records.some(({ target }) => getMenu(target as Element) === bar);
 
-		return () => {
-			observer.disconnect();
-		};
-	}, []);
+				if (isOwn && hadFocusRef.current && document.activeElement === document.body) {
+					bar.focus({ preventScroll: true });
+				}
+			});
+
+			observer.observe(bar, { childList: true, subtree: true });
+
+			return () => {
+				observer.disconnect();
+			};
+		},
+		[]
+	);
 
 	return (
 		<div
@@ -220,7 +219,12 @@ export function MainMenu({
 					leaveSub: leave,
 					hover,
 					isBar: true,
-					moveBar
+					moveBar: (step: 1 | -1) => {
+						const items = ref.current ? getItems(ref.current) : [];
+						const index = items.findIndex(({ id }) => id !== '' && id === sub?.id);
+
+						focusItem(items[(index + step + items.length) % items.length], MenuFocus.First);
+					}
 				}}
 			>
 				<ScrollStrip className={styles.strip}>{children}</ScrollStrip>

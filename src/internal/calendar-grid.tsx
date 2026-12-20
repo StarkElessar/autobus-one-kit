@@ -128,9 +128,13 @@ export function CalendarGrid({
 
 		return (
 			<th scope='row' className={styles.week}>
-				{renderHeading(week, translate('week', { number: String(week) }), () => {
-					toggle(dates);
-				})}
+				{renderHeading(
+					week,
+					translate('week', { number: String(week) }),
+					() => {
+						toggle(dates);
+					}
+				)}
 			</th>
 		);
 	};
@@ -178,9 +182,13 @@ export function CalendarGrid({
 								abbr={long}
 								className={styles.weekday}
 							>
-								{renderHeading(short, long, () => {
-									toggleWeekday(index);
-								})}
+								{renderHeading(
+									short,
+									long,
+									() => {
+										toggleWeekday(index);
+									}
+								)}
 							</th>
 						))}
 					</tr>

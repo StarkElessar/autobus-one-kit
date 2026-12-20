@@ -48,18 +48,24 @@ export function CountryList({ countries, selected, onSelect }: CountryListProps)
 	const searchRef = useRef<HTMLInputElement>(null);
 	const [query, setQuery] = useState('');
 
-	const entries = useMemo(() => {
-		const found = query.trim() ? findCountries(countries, query) : countries;
+	const entries = useMemo(
+		() => {
+			const found = query.trim() ? findCountries(countries, query) : countries;
 
-		return found.map((country) => ({ id: country.code, text: country.name, item: country }));
-	}, [countries, query]);
+			return found.map((country) => ({ id: country.code, text: country.name, item: country }));
+		},
+		[countries, query]
+	);
 
 	const list = useList({ entries, startFromFirst: true, initialId: selected });
 	const selectedIds = useMemo(() => new Set([selected]), [selected]);
 
-	useEffect(() => {
-		searchRef.current?.focus({ preventScroll: true });
-	}, []);
+	useEffect(
+		() => {
+			searchRef.current?.focus({ preventScroll: true });
+		},
+		[]
+	);
 
 	return (
 		<>

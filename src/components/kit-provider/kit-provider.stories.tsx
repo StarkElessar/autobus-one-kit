@@ -26,24 +26,24 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Russian: Story = {
-	name: 'Встроенный русский'
+	name: 'Русский, встроенный'
 };
 
 export const English: Story = {
-	name: 'Английский, словарь полный',
-	args: {
-		locale: 'en',
-		messages: {
-			noData: { en: 'No data' },
-			selectedOfTotal: { en: '{selected} of {total}' }
-		}
-	}
+	name: 'Английский, встроенный',
+	args: { locale: 'en' }
 };
 
-export const PartialEnglish: Story = {
-	name: 'Английский, переведён один текст',
+const common = {
+	noData: { tr: 'Veri yok' },
+	selectedOfTotal: { tr: '{selected} / {total}' }
+};
+const site = { noData: { tr: 'Sipariş yok' } };
+
+export const Layers: Story = {
+	name: 'Турецкий: общий словарь и поверх него словарь сайта',
 	args: {
-		locale: 'en',
-		messages: { noData: { en: 'No data' } }
+		locale: 'tr',
+		messages: [common, site]
 	}
 };

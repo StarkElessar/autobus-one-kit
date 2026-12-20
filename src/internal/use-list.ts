@@ -65,11 +65,14 @@ export function useList<T>({ entries, startFromFirst = false, initialId }: ListO
 		resetCount: 0
 	});
 
-	const activeIndex = useMemo(() => {
-		const index = id === null ? -1 : entries.findIndex((entry) => entry.id === id);
+	const activeIndex = useMemo(
+		() => {
+			const index = id === null ? -1 : entries.findIndex((entry) => entry.id === id);
 
-		return index === -1 && startFromFirst ? entries.findIndex(({ disabled }) => !disabled) : index;
-	}, [entries, id, startFromFirst]);
+			return index === -1 && startFromFirst ? entries.findIndex(({ disabled }) => !disabled) : index;
+		},
+		[entries, id, startFromFirst]
+	);
 	const current = entries[activeIndex];
 	const active = current && !current.disabled ? current : null;
 

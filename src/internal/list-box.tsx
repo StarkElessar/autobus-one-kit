@@ -89,27 +89,30 @@ export function ListBox<T>({
 
 	const showActiveRef = useRef<() => void>(null);
 
-	useLayoutEffect(() => {
-		if (source === ActiveSource.Pointer) {
-			return;
-		}
+	useLayoutEffect(
+		() => {
+			if (source === ActiveSource.Pointer) {
+				return;
+			}
 
-		if (activeRow >= 0) {
-			// у края экрана список бывает в две строки: посередине пункт накрыл бы заголовок
-			const isTight = (viewRef.current?.clientHeight ?? 0) < headerHeight * 4;
+			if (activeRow >= 0) {
+				// у края экрана список бывает в две строки: посередине пункт накрыл бы заголовок
+				const isTight = (viewRef.current?.clientHeight ?? 0) < headerHeight * 4;
 
-			virtualizer.scrollToIndex(activeRow, {
-				align: {
-					[ActiveSource.Key]: 'auto' as const,
-					[ActiveSource.Reset]: isTight ? 'start' as const : 'center' as const
-				}[source]
-			});
-		}
-		else {
-			virtualizer.scrollToOffset(0);
-		}
+				virtualizer.scrollToIndex(activeRow, {
+					align: {
+						[ActiveSource.Key]: 'auto' as const,
+						[ActiveSource.Reset]: isTight ? 'start' as const : 'center' as const
+					}[source]
+				});
+			}
+			else {
+				virtualizer.scrollToOffset(0);
+			}
+		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- новый массив с теми же пунктами прокрутку не сбивает
-	}, [resetCount, activeRow]);
+		[resetCount, activeRow]
+	);
 
 	useLayoutEffect(() => {
 		showActiveRef.current = () => {
@@ -120,36 +123,42 @@ export function ListBox<T>({
 	});
 
 	// панель открылась у края экрана и сжалась, когда список уже прокручен
-	useLayoutEffect(() => {
-		const view = viewRef.current;
+	useLayoutEffect(
+		() => {
+			const view = viewRef.current;
 
-		if (!view) {
-			return;
-		}
-
-		let height = view.clientHeight;
-		const observer = new ResizeObserver(() => {
-			if (view.clientHeight < height) {
-				showActiveRef.current?.();
+			if (!view) {
+				return;
 			}
 
-			height = view.clientHeight;
-		});
+			let height = view.clientHeight;
+			const observer = new ResizeObserver(() => {
+				if (view.clientHeight < height) {
+					showActiveRef.current?.();
+				}
 
-		observer.observe(view);
+				height = view.clientHeight;
+			});
 
-		return () => {
-			observer.disconnect();
-		};
-	}, [viewRef]);
+			observer.observe(view);
 
-	useLayoutEffect(() => {
-		const header = viewRef.current?.querySelector(`.${styles.group ?? ''}`);
+			return () => {
+				observer.disconnect();
+			};
+		},
+		[viewRef]
+	);
 
-		if (header) {
-			setHeaderHeight(header.getBoundingClientRect().height);
-		}
-	}, [viewRef, hasGroups]);
+	useLayoutEffect(
+		() => {
+			const header = viewRef.current?.querySelector(`.${styles.group ?? ''}`);
+
+			if (header) {
+				setHeaderHeight(header.getBoundingClientRect().height);
+			}
+		},
+		[viewRef, hasGroups]
+	);
 
 	return (
 		<>

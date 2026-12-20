@@ -33,9 +33,12 @@ export function ContextMenu({
 	const isKeyboardRef = useRef(false);
 	const [opened, setOpened] = useState<OpenedMenu | null>(null);
 
-	const close = useCallback(() => {
-		setOpened(null);
-	}, []);
+	const close = useCallback(
+		() => {
+			setOpened(null);
+		},
+		[]
+	);
 
 	return (
 		<>

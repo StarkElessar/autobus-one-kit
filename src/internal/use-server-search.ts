@@ -30,9 +30,12 @@ export function useServerSearch({ onSearchChange, minSearchLength }: ServerSearc
 		onSearchChangeRef.current = onSearchChange;
 	});
 
-	useEffect(() => () => {
-		window.clearTimeout(timerRef.current);
-	}, []);
+	useEffect(
+		() => () => {
+			window.clearTimeout(timerRef.current);
+		},
+		[]
+	);
 
 	return {
 		isPending,
@@ -47,9 +50,12 @@ export function useServerSearch({ onSearchChange, minSearchLength }: ServerSearc
 			}
 			else if (onSearchChange) {
 				setIsPending(query !== sentRef.current);
-				timerRef.current = window.setTimeout(() => {
-					send(query);
-				}, searchDelay);
+				timerRef.current = window.setTimeout(
+					() => {
+						send(query);
+					},
+					searchDelay
+				);
 			}
 		},
 		/** Набранное больше не нужно. */

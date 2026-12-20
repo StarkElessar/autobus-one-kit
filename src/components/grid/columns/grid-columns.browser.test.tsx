@@ -150,7 +150,7 @@ test('GC-3: закреплённые колонки не двигаются пр
 		const lines = [...part?.querySelector('tr:not([aria-hidden])')?.children ?? []]
 			.map((cell) => getComputedStyle(cell)).map(({ borderLeftWidth, borderRightWidth }) => `${borderLeftWidth} ${borderRightWidth}`);
 
-		expect(lines).toEqual(['0px 0px', '1px 1px', '0px 0px', '1px 0px']);
+		expect(lines).toEqual(['0px 1px', '0px 1px', '0px 0px', '1px 0px']);
 	}
 
 	// под закреплённой ячейкой ничего не просвечивает

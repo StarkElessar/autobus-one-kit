@@ -1,8 +1,14 @@
 export { getVisibleColumnIds, type GridColumnsState } from './columns/columns-state';
 export { type GridColumnsOptions, useGridColumns } from './columns/use-grid-columns';
+export { getTotalColumnIds, type GridTotals } from './groups/grid-totals';
+export type { GridGroup } from './groups/group';
+export { type GridGroupInfo, type GridGroupingOptions, useGridGrouping } from './groups/use-grid-grouping';
+export { useGridTotals } from './groups/use-grid-totals';
+export { useGridColumnMenu } from './menu/use-grid-column-menu';
 export { GridPager, type GridPagerProps } from './query/grid-pager';
 export { checkGridQuery, type GridQuery, type GridSort, SortDirection } from './query/query';
 export { type GridSortingOptions, useGridSorting } from './query/use-grid-sorting';
-export type { GridColumn, RowKey } from './table/column';
+export type { GridColumn, GroupValue, RowKey } from './table/column';
 export type { GridFeature } from './table/feature';
 export { Grid, type GridProps } from './table/grid';
+export { GridLine, type GridLines } from './table/grid-line';

@@ -396,4 +396,5 @@ test('смена языка меняет названия', async () => {
 
 	await expect.element(page.getByRole('button', { name: 'Wednesday, December 16, 2026' })).toBeVisible();
 	await expect.element(page.getByRole('grid', { name: 'December 2026' })).toBeVisible();
+	await expect.element(page.getByRole('group', { name: 'Calendar' })).toBeVisible();
 });

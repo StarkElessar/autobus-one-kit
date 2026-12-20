@@ -17,9 +17,9 @@ import { createPhoneRules, type PhoneRules } from './phone-rules';
 type Props = ComponentProps<typeof PhoneInput> & { rulesStore?: ReturnType<typeof createPhoneRules> };
 
 const input = () => page.getByTestId('input').element() as HTMLInputElement;
-const flagButton = () => page.getByRole('button', { name: /Выбрать страну/ });
+const flagButton = () => page.getByRole('button', { name: /Выбрать страну|Select a country/ });
 const flag = () => flagButton().element().querySelector('[data-country]')?.getAttribute('data-country');
-const search = () => page.getByRole('combobox', { name: 'Найти страну' });
+const search = () => page.getByRole('combobox', { name: /Найти страну|Find a country/ });
 const isInside = (item: Element | null, list: Element) => {
 	const [inner, outer] = [item, list].map((element) => element?.getBoundingClientRect());
 

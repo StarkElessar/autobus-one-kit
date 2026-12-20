@@ -39,17 +39,20 @@ function ToastCard({
 		setCloseAt((previous) => previous === null ? null : Date.now() + delayAfterLeave);
 	};
 
-	useEffect(() => {
-		if (closeAt === null || isHeld) {
-			return;
-		}
+	useEffect(
+		() => {
+			if (closeAt === null || isHeld) {
+				return;
+			}
 
-		const timer = setTimeout(close, closeAt - Date.now());
+			const timer = setTimeout(close, closeAt - Date.now());
 
-		return () => {
-			clearTimeout(timer);
-		};
-	}, [closeAt, isHeld, close]);
+			return () => {
+				clearTimeout(timer);
+			};
+		},
+		[closeAt, isHeld, close]
+	);
 
 	return (
 		<div
@@ -116,45 +119,48 @@ export function ToastOutlet() {
 	const toasts = useQueue(toastQueue);
 	const [host] = useState(() => typeof document === 'undefined' ? null : createHost());
 
-	useEffect(() => {
-		if (!host) {
-			return;
-		}
-
-		let isMounted = true;
-
-		/** Верхний слой браузера складывается по порядку показа, поэтому после каждого окна и меню показываем заново. */
-		const raise = () => {
-			const parent = getTopModal() ?? document.body;
-
-			if (!isMounted) {
+	useEffect(
+		() => {
+			if (!host) {
 				return;
 			}
 
-			if (host.parentElement !== parent) {
-				parent.append(host);
-			}
+			let isMounted = true;
 
-			if (host.matches(':popover-open')) {
-				host.hidePopover();
-			}
+			/** Верхний слой браузера складывается по порядку показа, поэтому после каждого окна и меню показываем заново. */
+			const raise = () => {
+				const parent = getTopModal() ?? document.body;
 
-			host.showPopover();
-		};
+				if (!isMounted) {
+					return;
+				}
 
-		raise();
+				if (host.parentElement !== parent) {
+					parent.append(host);
+				}
 
-		// слой объявляют раньше, чем браузер покажет само окно
-		const unsubscribe = subscribeLayers(() => {
-			queueMicrotask(raise);
-		});
+				if (host.matches(':popover-open')) {
+					host.hidePopover();
+				}
 
-		return () => {
-			isMounted = false;
-			unsubscribe();
-			host.remove();
-		};
-	}, [host]);
+				host.showPopover();
+			};
+
+			raise();
+
+			// слой объявляют раньше, чем браузер покажет само окно
+			const unsubscribe = subscribeLayers(() => {
+				queueMicrotask(raise);
+			});
+
+			return () => {
+				isMounted = false;
+				unsubscribe();
+				host.remove();
+			};
+		},
+		[host]
+	);
 
 	return host && createPortal(toasts.map((toast) => <ToastCard key={getItemId(toast)} {...toast}/>), host);
 }
