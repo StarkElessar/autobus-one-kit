@@ -1,0 +1,325 @@
+import '#styles/tokens.css';
+
+import { type ComponentProps, type ReactNode, StrictMode } from 'react';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+
+import { applyTheme } from '#storybook/themes';
+
+import { Grid, type GridColumn } from '../index';
+
+interface Order {
+	id: number;
+	client: string;
+	note?: string;
+}
+
+const createOrders = (count: number): Order[] => Array.from(
+	{ length: count },
+	(_, index) => ({ id: index + 1, client: `Клиент ${String(index + 1)}` })
+);
+
+const columns: Array<GridColumn<Order>> = [
+	{ id: 'id', title: 'Id', width: 60, cell: ({ id }) => id },
+	{ id: 'client', title: 'Клиент', cell: ({ client }) => client },
+	{ id: 'note', title: 'Комментарий', width: 180, cell: ({ note }) => note }
+];
+const withTotals = columns.map((column) => column.id === 'id' ? { ...column, footer: 'Итого' } : column);
+
+const grid = (props: Partial<ComponentProps<typeof Grid<Order>>> = {}) => (
+	<StrictMode>
+		<Grid aria-label='Заказы' columns={columns} rows={createOrders(1000)} getRowKey={({ id }) => id} height={300} {...props}/>
+	</StrictMode>
+);
+
+const frame = (children: ReactNode, style: object = { inlineSize: 600 }) => <div data-testid='frame' style={style}>{children}</div>;
+
+const table = () => page.getByRole('table').element() as HTMLTableElement;
+const root = () => scroller().parentElement?.parentElement as HTMLElement;
+const scroller = () => table().parentElement as HTMLElement;
+const row = (name: string) => page.getByRole('row', { name: new RegExp(`^${name}( |$)`) });
+const bodyRows = () => [...table().tBodies[0]?.querySelectorAll('tr[data-index]') ?? []];
+const rect = (element: Element | null | undefined) => element?.getBoundingClientRect() ?? new DOMRect();
+const widths = (part: HTMLTableSectionElement | null | undefined) =>
+	[...part?.querySelector('tr:not([aria-hidden])')?.children ?? []].map((cell) => rect(cell).width);
+const frames = async (count = 3) => {
+	for (let index = 0; index < count; index++) {
+		await new Promise(requestAnimationFrame);
+	}
+};
+const scrollTo = async (top: number) => {
+	scroller().scrollTop = top;
+	await frames();
+};
+/** Высоты строк уточняются по ходу, поэтому до конца доходим не сразу. */
+const scrollToEnd = async () => {
+	for (let step = 0; step < 5; step++) {
+		await scrollTo(scroller().scrollHeight);
+	}
+};
+
+beforeEach(() => {
+	applyTheme('classic');
+});
+
+test('GT-1: отрисованы только видимые строки, прокрутка показывает остальные', async () => {
+	await render(frame(grid()));
+	expect(bodyRows().length).toBeGreaterThan(8);
+	expect(bodyRows().length).toBeLessThan(30);
+	expect(rect(bodyRows()[0]).top).toBeCloseTo(rect(table().tHead).bottom, 0);
+
+	await scrollTo(31 * 500);
+	await expect.element(row('501 Клиент 501')).toBeInViewport();
+	expect(bodyRows().length).toBeLessThan(40);
+
+	await scrollToEnd();
+	await expect.element(row('1000 Клиент 1000')).toBeInViewport();
+	expect(row('1 Клиент 1').query()).toBeNull();
+});
+
+test('GT-2: высота строки любая, последняя строка видна целиком', async () => {
+	const orders = createOrders(200)
+		.map((order) => order.id % 3 ? order : { ...order, note: 'Длинный комментарий, который не помещается в одну строку' });
+
+	await render(frame(grid({ rows: orders, columns: withTotals })));
+	expect(rect(row('3 Клиент 3').element()).height).toBeGreaterThan(rect(row('2 Клиент 2').element()).height);
+
+	await scrollToEnd();
+	expect(rect(row('200 Клиент 200').element()).bottom).toBeCloseTo(rect(table().tFoot).top, 0);
+});
+
+test('GT-2: высота последней строки не зависит от свободного места под ней', async () => {
+	const rows = createOrders(9);
+	const { rerender } = await render(frame(grid({ rows, columns: withTotals, height: 'content' })));
+	const exact = rect(root()).height;
+	const heights = new Set<number>();
+
+	for (const height of [exact - 1, exact, exact + 1, exact + 2]) {
+		await rerender(frame(grid({ rows, columns: withTotals, height })));
+		await frames();
+		heights.add(rect(bodyRows()[8]).height);
+		expect(rect(table().tFoot).bottom).toBeCloseTo(rect(root()).bottom - 1, 0);
+	}
+
+	expect(heights.size).toBe(1);
+});
+
+test('GT-3: шапка и итоги остаются на месте, ширины колонок одинаковые', async () => {
+	await render(frame(grid({ columns: withTotals.map((column) => ({ ...column, width: 300 })) })));
+	scroller().scrollLeft = 120;
+	await scrollTo(5000);
+
+	expect(rect(table().tHead).top).toBeCloseTo(rect(scroller()).top, 0);
+	expect(rect(table().tFoot).bottom).toBeCloseTo(rect(scroller()).top + scroller().clientHeight, 0);
+	expect(widths(table().tHead)).toEqual(widths(table().tFoot));
+	expect(rect(bodyRows()[0]?.children[1]).width).toBe(widths(table().tHead)[1]);
+	expect(rect(bodyRows()[0]?.children[1]).left).toBe(rect(table().tHead?.querySelectorAll('th')[1]).left);
+});
+
+test('GT-4: свободное место делится пропорционально, нехватка даёт прокрутку вбок', async () => {
+	const { rerender } = await render(frame(grid(), { inlineSize: 722 }));
+
+	expect(scroller().scrollWidth).toBe(scroller().clientWidth);
+	const [id = 0, client = 0, note = 0] = widths(table().tHead);
+
+	expect(client / id).toBeCloseTo(2, 1);
+	expect(note / id).toBeCloseTo(3, 1);
+
+	// содержимое на ширину не влияет
+	const wide = columns.map((column) => ({ ...column, cell: () => <div style={{ inlineSize: 200 }}>Картинка</div> }));
+
+	await rerender(frame(grid({ columns: wide }), { inlineSize: 250 }));
+	expect(widths(table().tHead)).toEqual([60, 120, 180]);
+	expect(scroller().scrollWidth).toBe(360);
+});
+
+test('GT-5: грид занимает остаток высоты, итоги у нижнего края', async () => {
+	const layout = (filterHeight: number, rows: Order[], frameHeight = 700) => frame(
+		<>
+			<div style={{ blockSize: filterHeight, flex: 'none' }}/>
+			{grid({ height: undefined, rows, columns: withTotals })}
+		</>,
+		{ blockSize: frameHeight, display: 'flex', flexDirection: 'column' }
+	);
+	const { rerender } = await render(layout(100, createOrders(1000)));
+
+	expect(rect(root()).height).toBe(600);
+
+	// итоги появились позже: место под них учтено
+	const few = (total: ReactNode) => frame(
+		grid({ rows: createOrders(3), columns: columns.map((column) => ({ ...column, footer: total })) })
+	);
+
+	await rerender(few(undefined));
+	await frames();
+	await rerender(few('Итого'));
+	await frames();
+	expect(scroller().scrollHeight).toBe(scroller().clientHeight);
+
+	await rerender(layout(200, createOrders(3)));
+	await frames();
+	expect(rect(root()).height).toBe(500);
+	expect(rect(table().tFoot).bottom).toBeCloseTo(rect(root()).bottom - 1, 0);
+	expect(scroller().scrollHeight).toBe(scroller().clientHeight);
+
+	await rerender(layout(200, createOrders(3), 350));
+	expect(rect(root()).height).toBe(300);
+
+	// обычный блок с малой высотой
+	await rerender(frame(grid({ height: 'fill' }), { blockSize: 200 }));
+	expect(rect(root()).height).toBe(300);
+
+	// места под высоту никто не дал: рисуется не больше экрана
+	await rerender(frame(grid({ height: 'fill' })));
+	await frames();
+	expect(rect(root()).height).toBeLessThanOrEqual(innerHeight);
+	expect(bodyRows().length).toBeLessThan(80);
+});
+
+test('GT-6: высота числом и по содержимому', async () => {
+	const { rerender } = await render(frame(grid({ height: 240, rows: createOrders(2) })));
+
+	expect(rect(root()).height).toBe(240);
+
+	await rerender(frame(grid({ height: 'content', rows: createOrders(2) })));
+	expect(rect(root()).height).toBeLessThan(110);
+	expect(scroller().scrollHeight).toBe(scroller().clientHeight);
+
+	await rerender(frame(grid({ height: 'content', maxHeight: 200 })));
+	await frames();
+	expect(rect(root()).height).toBe(200);
+
+	await rerender(frame(grid({ height: 'content' })));
+	await frames();
+	expect(rect(root()).height).toBe(innerHeight);
+	expect(bodyRows().length).toBeLessThan(80);
+});
+
+test('GT-7: без строк остаются шапка и итоги', async () => {
+	const { rerender } = await render(frame(grid({ rows: [], columns: withTotals })));
+	const edges = () => rect(table().tHead).height + rect(table().tFoot).height + 2;
+
+	expect(rect(root()).height).toBeCloseTo(edges(), 0);
+
+	await rerender(frame(grid({ rows: [], keepEmptyBody: true })));
+	expect(rect(root()).height).toBe(300);
+
+	const fill = (props: object) => frame(
+		grid({ rows: [], height: 'fill', ...props }),
+		{ blockSize: 500, display: 'flex', flexDirection: 'column' }
+	);
+
+	await rerender(fill({}));
+	expect(rect(root()).height).toBe(500);
+	await rerender(frame(grid({ rows: [], height: 'content', keepEmptyBody: true })));
+	expect(rect(root()).height).toBeGreaterThan(100);
+	await rerender(fill({ keepEmptyBody: false }));
+	expect(rect(root()).height).toBeLessThan(50);
+});
+
+test('GT-8: во время загрузки прежние строки под слоем', async () => {
+	const onClick = vi.fn();
+	const clickable = columns.map((column) => column.id === 'client'
+		? { ...column, cell: ({ client }: Order) => <button type='button' onClick={onClick}>{client}</button> }
+		: column);
+	const { rerender } = await render(frame(grid({ rows: [], loading: true, height: 'content' })));
+
+	expect(rect(root()).height).toBeGreaterThan(120);
+	await expect.element(page.getByRole('status', { name: 'Загрузка…' })).toBeInTheDocument();
+	await expect.element(page.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+
+	await rerender(frame(grid({ rows: [], loading: true })));
+	expect(rect(root()).height).toBe(300);
+
+	const orders = createOrders(5);
+
+	await rerender(frame(grid({ rows: orders, columns: clickable })));
+	expect(page.getByRole('status').query()).toBeNull();
+
+	(page.getByRole('button', { name: 'Клиент 3' }).element() as HTMLElement).focus();
+	await rerender(frame(grid({ rows: [], columns: clickable, loading: true })));
+	expect(bodyRows()).toHaveLength(5);
+	const { left, top } = rect(page.getByRole('button', { name: 'Клиент 2' }).element());
+
+	expect(document.elementFromPoint(left + 2, top + 2)?.closest('button')).toBeNull();
+
+	// с клавиатуры тоже, а после загрузки фокус снова на месте
+	await frames();
+	await userEvent.keyboard('{Enter}');
+	expect(onClick).not.toHaveBeenCalled();
+	await rerender(frame(grid({ rows: orders, columns: clickable })));
+	await expect.element(page.getByRole('button', { name: 'Клиент 3' })).toHaveFocus();
+
+	// фокус ушёл в другое место: забирать его нельзя
+	const search = document.createElement('input');
+
+	document.body.append(search);
+	await rerender(frame(grid({ rows: orders, columns: clickable, loading: true })));
+	search.focus();
+	await rerender(frame(grid({ rows: orders, columns: clickable })));
+	expect(document.activeElement).toBe(search);
+	search.remove();
+
+	await rerender(frame(grid({ rows: [], columns: clickable })));
+	expect(bodyRows()).toHaveLength(0);
+});
+
+test('GT-9: перерисовывается только изменившаяся строка', async () => {
+	const draw = vi.fn();
+	const counted: typeof columns = [{
+		id: 'id', cell: ({ id }) => {
+			draw(id);
+
+			return id;
+		}
+	}];
+	const orders = createOrders(50);
+	const view = (rows: Order[], title: string) => (
+		<Grid title={title} columns={counted} rows={rows} getRowKey={({ id }) => id} height={300}/>
+	);
+	const { rerender } = await render(view(orders, 'Первый'));
+
+	await frames();
+	draw.mockClear();
+	await rerender(view([...orders], 'Второй'));
+	expect(draw).not.toHaveBeenCalled();
+
+	await rerender(view(orders.map((order) => order.id === 2 ? { ...order } : order), 'Второй'));
+	expect(draw.mock.calls).toEqual([[2]]);
+});
+
+test('GT-10: строк стало меньше, чем прокручено', async () => {
+	const { rerender } = await render(frame(grid()));
+
+	await scrollToEnd();
+	await rerender(frame(grid({ rows: createOrders(20) })));
+	await frames();
+	await expect.element(row('20 Клиент 20')).toBeInViewport();
+});
+
+test('GT-11: скринридер знает число строк и место каждой', async () => {
+	const { rerender } = await render(frame(grid({ columns: withTotals })));
+
+	expect(table().getAttribute('aria-rowcount')).toBe('1002');
+	expect(table().tFoot?.rows[0]?.getAttribute('aria-rowindex')).toBe('1002');
+	await rerender(frame(grid()));
+	expect(table().getAttribute('aria-rowcount')).toBe('1001');
+	expect(table().tHead?.rows[0]?.getAttribute('aria-rowindex')).toBe('1');
+
+	await scrollTo(31 * 300);
+	expect(row('301 Клиент 301').element().getAttribute('aria-rowindex')).toBe('302');
+});
+
+test('GT-12: спрятанный и снова показанный грид не теряет строки', async () => {
+	const { rerender } = await render(frame(grid(), {}));
+	const { scrollHeight } = scroller();
+
+	await rerender(frame(grid(), { display: 'none' }));
+	await frames();
+	await rerender(frame(grid(), {}));
+	await frames();
+	expect(scroller().scrollHeight).toBeCloseTo(scrollHeight, -1);
+	await expect.element(row('1 Клиент 1')).toBeInViewport();
+	await userEvent.hover(row('2 Клиент 2'));
+});

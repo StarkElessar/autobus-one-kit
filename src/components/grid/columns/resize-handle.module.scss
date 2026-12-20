@@ -1,0 +1,16 @@
+.handle {
+    /* Палец тянет край, а не прокручивает страницу */
+    touch-action: none;
+    cursor: col-resize;
+
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+
+    inline-size: calc(var(--autobus-space) * 2);
+
+    &:hover,
+    &:active {
+        background-color: var(--autobus-color-border);
+    }
+}

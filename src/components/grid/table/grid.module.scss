@@ -1,0 +1,177 @@
+@keyframes turn {
+    to {
+        rotate: 1turn;
+    }
+}
+
+.root {
+    overflow: hidden;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+
+    box-sizing: border-box;
+    min-inline-size: 0;
+    border: 1px solid var(--autobus-color-border);
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-text);
+
+    background-color: var(--autobus-color-surface);
+
+    &[data-height="fill"] {
+        --grid-min-height: var(--autobus-grid-min-height, 300px);
+
+        flex: 1 0 var(--grid-min-height);
+        block-size: 100%;
+        min-block-size: var(--grid-min-height);
+    }
+
+    &[data-height="content"],
+    &[data-height="fill"] {
+        /* Без предела в разметку попали бы все строки */
+        max-block-size: 100dvh;
+    }
+}
+
+.body {
+    position: relative;
+
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+
+    min-block-size: 0;
+}
+
+.scroller {
+    overflow: auto;
+    overscroll-behavior-x: contain;
+    flex: 1 1 auto;
+    min-block-size: 0;
+}
+
+.table {
+    table-layout: fixed;
+    border-spacing: 0;
+
+    /* Рамки слитых ячеек не едут вместе с закреплёнными */
+    border-collapse: separate;
+    inline-size: 100%;
+}
+
+.cell,
+.head-cell,
+.foot-cell {
+    /* Картинка шире колонки не должна лечь на соседнюю */
+    overflow: clip;
+
+    box-sizing: border-box;
+    padding: calc(var(--autobus-space) * 2);
+
+    text-align: center;
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+
+    &[data-pinned] {
+        position: sticky;
+        z-index: 1;
+    }
+
+    &[data-pinned="last"] {
+        border-inline-end: 1px solid color-mix(in srgb, var(--autobus-color-on-surface) 60%, transparent);
+
+        /* Граница уже нарисована */
+        + :not([data-pinned]) {
+            border-inline-start-width: 0;
+        }
+    }
+}
+
+.cell,
+.foot-cell {
+    &:not(:first-child) {
+        border-inline-start: 1px solid var(--autobus-color-border);
+    }
+}
+
+.cell {
+    border-block-end: 1px solid var(--autobus-color-border);
+    background-color: var(--autobus-color-surface);
+
+    /* Ниже рамка грида, итогов или свободного места. От него высота строки зависеть не должна */
+    tr:last-child > &,
+    tr:has(+ [data-rest]) > & {
+        border-block-end: 0;
+    }
+}
+
+.space {
+    padding: 0;
+
+    [data-index] + [data-rest] > & {
+        border-block-start: 1px solid var(--autobus-color-border);
+    }
+}
+
+.head {
+    position: sticky;
+    z-index: 2;
+    inset-block-start: 0;
+
+    &:has(+ :empty) .head-cell {
+        border-block-end: 0;
+    }
+}
+
+.head-cell {
+    border-block-end: 1px solid var(--autobus-color-border);
+    font-weight: 400;
+    color: var(--autobus-color-on-base);
+    background-color: var(--autobus-color-base);
+
+    &:not([data-pinned]) {
+        position: relative;
+    }
+
+    /* На нижнем уровне сосед слева может быть из верхнего, поэтому :first-child тут не годится */
+    &:not([data-edge]) {
+        border-inline-start: 1px solid var(--autobus-color-border);
+    }
+}
+
+.foot {
+    position: sticky;
+    z-index: 2;
+    inset-block-end: 0;
+}
+
+.foot-cell {
+    border-block-start: 1px solid var(--autobus-color-border);
+    font-weight: 700;
+    color: var(--autobus-color-on-base);
+    background-color: var(--autobus-color-panel);
+}
+
+.veil {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+
+    display: grid;
+    place-items: center;
+
+    background-color: color-mix(in srgb, var(--autobus-color-surface) 60%, transparent);
+}
+
+.loader {
+    inline-size: calc(var(--autobus-space) * 14);
+    block-size: calc(var(--autobus-space) * 14);
+    border: 3px solid var(--autobus-color-on-surface);
+    border-block-end-color: transparent;
+    border-radius: 50%;
+
+    animation: turn 0.8s linear infinite;
+}
