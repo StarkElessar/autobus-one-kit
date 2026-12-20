@@ -1,0 +1,19 @@
+.root {
+    display: flex;
+    gap: var(--autobus-space);
+    align-items: center;
+
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-text);
+
+    .field {
+        flex: 1 1 0;
+        min-inline-size: 0;
+    }
+}

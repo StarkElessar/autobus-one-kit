@@ -44,6 +44,11 @@
     --autobus-color-primary-hover: color-mix(in oklch, var(--autobus-color-primary), var(--autobus-color-on-primary) 10%);
     --autobus-color-primary-active: color-mix(in oklch, var(--autobus-color-primary), var(--autobus-color-on-primary) 20%);
 
+    /* Производные: ссылка и нерабочий день в календаре */
+    --autobus-color-link: var(--autobus-color-primary);
+    --autobus-color-non-working: var(--autobus-color-error);
+    --autobus-color-on-non-working: #fff;
+
     /* Производные: вкладки и сворачиваемый блок */
     --autobus-color-tab: var(--autobus-color-primary);
     --autobus-color-section: color-mix(in srgb, var(--autobus-color-primary) 12%, var(--autobus-color-surface));

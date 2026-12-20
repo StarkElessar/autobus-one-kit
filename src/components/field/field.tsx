@@ -1,7 +1,17 @@
 import styles from './field.module.scss';
 
 import cn from 'classnames';
-import { type ComponentPropsWithRef, type CSSProperties, type ElementType, type ReactNode, useContext, useId, useRef } from 'react';
+import {
+	type ComponentPropsWithRef,
+	type CSSProperties,
+	type ElementType,
+	type ReactNode,
+	useCallback,
+	useContext,
+	useId,
+	useRef,
+	useState
+} from 'react';
 
 import { FieldContext, FieldModeContext } from '#internal/field-context';
 import { useLabelTag } from '#internal/kit-context';
@@ -45,6 +55,7 @@ function FieldRoot({
 	const labelId = useId();
 	const controlRef = useRef<HTMLDivElement>(null);
 	const commonEditing = useContext(FieldModeContext);
+	const [controlErrors, setControlErrors] = useState<Readonly<Record<string, string>>>({});
 	const editing = ownEditing ?? commonEditing;
 
 	const labelWidth = labelColumns && {
@@ -57,16 +68,22 @@ function FieldRoot({
 		}
 	};
 
+	const onControlError = useCallback((controlId: string, next: string) => {
+		setControlErrors((last) => (last[controlId] ?? '') === next ? last : { ...last, [controlId]: next });
+	}, []);
+
 	return (
 		<div {...rest} className={cn(styles.root, className)} style={{ ...labelWidth, ...style }}>
 			<FieldContext
 				value={{
 					labelId,
 					error: editing && error ? error : '',
+					controlError: Object.values(controlErrors).find(Boolean) ?? '',
 					required: editing && required,
 					editing,
 					controlRef,
-					onEdit
+					onEdit,
+					onControlError
 				}}
 			>
 				{children}
@@ -151,13 +168,15 @@ function FieldControl({ className, ...rest }: FieldControlProps) {
 	return field?.editing === false ? null : <div {...rest} ref={field?.controlRef} className={cn(styles.control, className)}/>;
 }
 
-/** Текст берётся из `error` у `Field.Root`. */
+/** Текст берётся из `error` у `Field.Root`, а если там пусто, от самого контрола: «Неверная дата». */
 export type FieldErrorProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'dangerouslySetInnerHTML'>;
 
 function FieldError({ className, ...rest }: FieldErrorProps) {
 	const field = useContext(FieldContext);
 
-	return field?.error ? <div {...rest} className={cn(styles.error, className)}>{field.error}</div> : null;
+	const error = field?.error || field?.controlError;
+
+	return error ? <div {...rest} className={cn(styles.error, className)}>{error}</div> : null;
 }
 
 /** Строка формы: подпись слева, контрол или значение справа, под ним текст ошибки. Связывает их между собой. */

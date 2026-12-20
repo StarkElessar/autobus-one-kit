@@ -27,6 +27,33 @@ const openFromMenu = async () => {
 	await expect.element(windowOf('Заявка 1')).toBeVisible();
 };
 
+test('период в фильтре оставляет заявки с этими датами', async () => {
+	const start = page.getByRole('group', { name: 'Даты выезда' }).getByRole('textbox', { name: 'Начало' });
+
+	await buttonOf('Поиск').click();
+	await start.fill('21.12.2026');
+	await userEvent.keyboard('{Enter}');
+	await expect.element(page.getByText('Анна', { exact: true })).not.toBeInTheDocument();
+	await expect.element(page.getByText('Борис', { exact: true })).toBeVisible();
+});
+
+test('дата в окне заявки: Esc закрывает календарь, потом окно', async () => {
+	await openFromMenu();
+
+	const order = windowOf('Заявка 1');
+	const departure = order.getByRole('textbox', { name: 'Выезд' });
+
+	await departure.click();
+	await page.getByRole('gridcell').getByRole('button', { name: /22 декабря 2026/ }).click();
+	await expect.element(departure).toHaveValue('22.12.2026 18:30');
+	await departure.click();
+	await userEvent.keyboard('{Escape}');
+	await expect.poll(() => page.getByRole('grid').query()).toBeNull();
+	await expect.element(order).toBeVisible();
+	await userEvent.keyboard('{Escape}');
+	await expect.poll(() => order.query()).toBeNull();
+});
+
 test('Esc закрывает по одному слою: список стран, второе окно, сообщение, окно', async () => {
 	await openFromMenu();
 

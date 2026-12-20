@@ -17,8 +17,8 @@ interface ListPopupProps<T> {
 	empty: ReactNode;
 	'aria-label'?: string | undefined;
 	'aria-labelledby'?: string | undefined;
-	renderItem: ((item: T) => ReactNode) | undefined;
-	renderGroup: ((group: string) => ReactNode) | undefined;
+	renderItem?: ((item: T) => ReactNode) | undefined;
+	renderGroup?: ((group: string) => ReactNode) | undefined;
 	onSelect: (entry: ListEntry<T>) => void;
 	/** Ушли с поля: Tab или клик мимо. */
 	onLeave: () => void;

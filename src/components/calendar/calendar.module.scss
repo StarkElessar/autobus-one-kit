@@ -1,0 +1,11 @@
+.calendar {
+    border: 1px solid;
+
+    &:not([data-invalid]) {
+        border-color: var(--autobus-color-border);
+    }
+
+    &[data-invalid] {
+        border-color: var(--autobus-color-error);
+    }
+}

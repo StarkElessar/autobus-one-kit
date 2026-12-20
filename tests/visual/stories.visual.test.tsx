@@ -3,7 +3,7 @@ import '#styles/tokens.css';
 import { composeStories } from '@storybook/react-vite';
 import type { ComponentType } from 'react';
 import { userEvent, within } from 'storybook/test';
-import { beforeAll, expect, test } from 'vitest';
+import { beforeAll, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
@@ -37,8 +37,11 @@ const shots = Object.entries(modules).flatMap(([path, module]) => {
 		themeNames.map((theme) => ({ name: `${component}-${toKebabCase(story)}-${theme}`, Story, theme })));
 });
 
-// иначе в кадр попал бы номер до загрузки правил и страна без флага
 beforeAll(async () => {
+	// календарь обводит сегодняшний день
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 19, 12) });
+
+	// иначе в кадр попал бы номер до загрузки правил и страна без флага
 	await import('#phone');
 
 	for (const url of [flagsUrl, largeFlagsUrl]) {

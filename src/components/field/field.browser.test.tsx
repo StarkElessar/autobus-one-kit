@@ -6,6 +6,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import { Button } from '#components/button';
+import { DatePicker } from '#components/date-picker';
 import { Input } from '#components/input';
 import { KitProvider, type LabelTag } from '#components/kit-provider';
 import { applyTheme } from '#storybook/themes';
@@ -434,4 +435,20 @@ test('className, style и остальные пропсы страницы до�
 	expect([byId('root').classList.contains('row'), getComputedStyle(byId('root')).marginTop]).toEqual([true, '7px']);
 	expect([byId('label').classList.contains('caption'), byId('label').title]).toEqual([true, 'Подсказка']);
 	expect(byId('control').classList.contains('place')).toBe(true);
+});
+
+test('FD-11: ошибка самого контрола видна, исчезает вместе с ним', async () => {
+	const row = (hasDate: boolean) => (
+		<Field.Root>
+			<Field.Control>{hasDate && <DatePicker aria-label='Дата'/>}</Field.Control>
+			<Field.Error data-testid='date-error'/>
+		</Field.Root>
+	);
+	const screen = await render(row(true));
+
+	await page.getByLabelText('Дата', { exact: true }).fill('31.02.2026');
+	await userEvent.tab();
+	await expect.element(page.getByTestId('date-error')).toHaveTextContent('Неверная дата');
+	await screen.rerender(row(false));
+	await expect.element(page.getByTestId('date-error')).not.toBeInTheDocument();
 });
