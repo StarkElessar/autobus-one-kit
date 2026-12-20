@@ -386,6 +386,20 @@ test('GD-5: href делает значение ссылкой, newTab false от
 	expect(cell(1, 'name').textContent).toBe('');
 });
 
+test('GD-5: линия под ссылкой появляется при наведении', async () => {
+	const columns: Array<DataColumn<Row>> = [
+		{ type: 'text', field: 'name', title: 'Имя', href: () => '/a' }
+	];
+
+	await render(<DataGrid aria-label='Заказы' columns={columns} rows={[makeRow()]} getRowKey={getRowKey} height={200}/>);
+	const link = cell(0, 'name').querySelector('a') as HTMLElement;
+
+	await userEvent.hover(table().tHead as HTMLElement);
+	expect(getComputedStyle(link).textDecorationLine).toBe('none');
+	await userEvent.hover(link);
+	expect(getComputedStyle(link).textDecorationLine).toBe('underline');
+});
+
 test('GD-6: link подставляет https://, адреса сайта не меняет, text заменяет адрес', async () => {
 	const cases = [
 		{ site: 'example.com', href: 'https://example.com' },
@@ -1076,6 +1090,30 @@ test('GD-18: manualGroups меняет группы только по кнопк
 
 	await page.getByRole('button', { name: 'Применить' }).click();
 	expect(onQueryChange).toHaveBeenCalledExactlyOnceWith({ ...query, groups: [{ columnId: 'city', direction: SortDirection.Asc }] });
+});
+
+test('GD-18: maxPageButtons задаёт, сколько номеров видно самое большее', async () => {
+	const view = (total: number, maxPageButtons?: number) => (
+		<DataGrid
+			aria-label='Заказы'
+			columns={queryColumns}
+			rows={queryRows}
+			getRowKey={getRowKey}
+			query={{ page: 1, pageSize: 10 }}
+			onQueryChange={vi.fn()}
+			total={total}
+			maxPageButtons={maxPageButtons}
+			height={200}
+		/>
+	);
+	const numbers = () => page.getByRole('button', { name: /^Страница \d+$/ }).elements().length;
+	const screen = await render(view(200, 10));
+
+	expect(numbers()).toBe(10);
+	await screen.rerender(view(30, 10));
+	expect(numbers()).toBe(3);
+	await screen.rerender(view(200));
+	expect(numbers()).toBe(3);
 });
 
 test('GD-18: pager false убирает подвал', async () => {

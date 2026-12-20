@@ -109,7 +109,7 @@ type TypedColumn<T, K extends DataColumnType> =
 	& ValueSource<T, ColumnValues[K]>;
 
 /** Кнопки: по такой колонке не сортируют и не группируют. */
-interface ActionsColumn<T> extends Omit<GridColumn<T>, 'sortable' | 'groupValue' | 'groupTitle' | 'total'> {
+interface ActionsColumn<T> extends Omit<GridColumn<T>, 'sortable' | 'groupValue' | 'groupTitle' | 'total' | 'excel'> {
 	type: 'actions';
 }
 

@@ -4,6 +4,8 @@ import { DateUnit } from '#internal/date/date';
 
 import {
 	checkGridQuery,
+	type ExcelCell,
+	type ExcelValue,
 	type GridColumn,
 	type GridQuery,
 	SortDirection,
@@ -36,6 +38,26 @@ const dateCell = (value: Date | string, unit?: DateUnit) => first(toGridColumns<
 const dateTimeCell = (value: Date | string) => first(toGridColumns<{ value: Date | string }>([
 	{ type: 'dateTime', field: 'value', title: 'Дата и время' }
 ])).cell({ value });
+
+const getExcelColumn = <T>(column: GridColumn<T>) => {
+	const { excel } = column;
+
+	if (!excel) {
+		throw new Error('Нет настроек Excel');
+	}
+
+	return excel;
+};
+
+const getExcelTotal = <T>(column: GridColumn<T>) => {
+	const { total } = getExcelColumn(column);
+
+	if (typeof total !== 'function') {
+		throw new Error('Нет итога Excel');
+	}
+
+	return total;
+};
 
 test('GD-1: число без decimals показывает все знаки, отрицательные тоже', () => {
 	expect(numberCell(1234.5)).toBe('1\u00a0234,5');
@@ -384,4 +406,231 @@ test('GD-20: checkGridQuery с toGridColumns отбрасывает сортир
 	}, defaults, columns);
 
 	expect(kept.groups).toEqual([{ columnId: 'name', direction: SortDirection.Asc }]);
+});
+
+test('GX-3: number даёт число и формат по знакам на экране', () => {
+	const column = first(toGridColumns<{ value: number }>([
+		{ type: 'number', field: 'value', title: 'Число' }
+	]));
+	const fixed = first(toGridColumns<{ value: number }>([
+		{ type: 'number', field: 'value', title: 'Число', decimals: 2 }
+	]));
+
+	expect(getExcelColumn(column).cell?.({ value: 1234.5 })).toEqual({ value: 1234.5, format: '#,##0.0' });
+	expect(getExcelColumn(column).cell?.({ value: 1234 })).toEqual({ value: 1234, format: '#,##0' });
+	expect(getExcelColumn(fixed).cell?.({ value: 1.005 })).toEqual({ value: 1.005, format: '#,##0.00' });
+});
+
+test('GX-3: suffix стоит в кавычках формата', () => {
+	const percent = first(toGridColumns<{ value: number }>([
+		{ type: 'number', field: 'value', title: 'Число', suffix: '%' }
+	]));
+	const money = first(toGridColumns<{ value: number }>([
+		{ type: 'number', field: 'value', title: 'Число', decimals: 2, suffix: ' ₽' }
+	]));
+	const quoted = first(toGridColumns<{ value: number }>([
+		{ type: 'number', field: 'value', title: 'Число', suffix: 'a"b' }
+	]));
+
+	expect(getExcelColumn(percent).cell?.({ value: 12.5 })).toEqual({ value: 12.5, format: '#,##0.0"%"' });
+	expect(getExcelColumn(money).cell?.({ value: 1234.5 })).toEqual({ value: 1234.5, format: '#,##0.00" ₽"' });
+	expect(getExcelColumn(quoted).cell?.({ value: 1 })).toEqual({ value: 1, format: '#,##0"a"\\""b"' });
+});
+
+test('GX-3: minutes и seconds дают долю суток, отрицательные остаются текстом', () => {
+	const minutes = getExcelColumn(first(toGridColumns<{ value: number }>([
+		{ type: 'minutes', field: 'value', title: 'Минуты' }
+	])));
+	const seconds = getExcelColumn(first(toGridColumns<{ value: number }>([
+		{ type: 'seconds', field: 'value', title: 'Секунды' }
+	])));
+
+	expect(minutes.cell?.({ value: 90 })).toEqual({ value: 90 / 1440, format: '[hh]:mm' });
+	expect(minutes.cell?.({ value: -90 })).toBe('-01:30');
+	expect(seconds.cell?.({ value: 3725 })).toEqual({ value: 3725 / 86400, format: '[hh]:mm:ss' });
+	expect(seconds.cell?.({ value: -5 })).toBe('-00:00:05');
+	// округляется только вид: иначе сумма ячеек разойдётся с итогом
+	expect(seconds.cell?.({ value: 1.4 })).toEqual({ value: 1.4 / 86400, format: '[hh]:mm:ss' });
+});
+
+test('GX-3: yesNo пишет Да и Нет текстом', () => {
+	const column = getExcelColumn(first(toGridColumns<{ value: boolean }>([
+		{ type: 'yesNo', field: 'value', title: 'Готово' }
+	])));
+
+	expect(column.cell?.({ value: true })).toBe('Да');
+	expect(column.cell?.({ value: false })).toBe('Нет');
+});
+
+test('GX-3: id пишет целое число с форматом 0', () => {
+	const column = getExcelColumn(first(toGridColumns<{ value: number }>([
+		{ type: 'id', field: 'value', title: 'Id' }
+	])));
+
+	expect(column.cell?.({ value: 1234567 })).toEqual({ value: 1234567, format: '0' });
+});
+
+test('GX-4: date отдаёт местную полночь и формат единицы', () => {
+	const day = getExcelColumn(first(toGridColumns<{ value: Date | string }>([
+		{ type: 'date', field: 'value', title: 'Дата' }
+	])));
+	const month = getExcelColumn(first(toGridColumns<{ value: Date | string }>([
+		{ type: 'date', field: 'value', title: 'Месяц', unit: DateUnit.Month }
+	])));
+	const year = getExcelColumn(first(toGridColumns<{ value: Date | string }>([
+		{ type: 'date', field: 'value', title: 'Год', unit: DateUnit.Year }
+	])));
+
+	expect(day.cell?.({ value: '2026-12-20' })).toEqual({ value: new Date(2026, 11, 20), format: 'dd.mm.yyyy' });
+	expect(month.cell?.({ value: '2026-12-20' })).toEqual({ value: new Date(2026, 11, 1), format: 'mmmm yyyy' });
+	expect(year.cell?.({ value: '2026-12-20' })).toEqual({ value: new Date(2026, 0, 1), format: 'yyyy' });
+	expect(day.cell?.({ value: 'когда-нибудь' })).toBe('когда-нибудь');
+});
+
+test('GX-4: dateTime сохраняет время', () => {
+	const column = getExcelColumn(first(toGridColumns<{ value: Date | string }>([
+		{ type: 'dateTime', field: 'value', title: 'Дата и время' }
+	])));
+
+	expect(column.cell?.({ value: '2026-12-20T09:30:00' })).toEqual({
+		value: new Date(2026, 11, 20, 9, 30),
+		format: 'dd.mm.yyyy hh:mm'
+	});
+});
+
+test('GX-5: пустые значения дают пустую ячейку даже при empty', () => {
+	const yesNo = getExcelColumn(first(toGridColumns<{ value: boolean | null | undefined }>([
+		{ type: 'yesNo', field: 'value', title: 'Готово' }
+	], { empty: 'знак' })));
+	const text = getExcelColumn(first(toGridColumns<{ value: string | null | undefined }>([
+		{ type: 'text', field: 'value', title: 'Текст' }
+	], { empty: 'знак' })));
+
+	expect(yesNo.cell?.({ value: null })).toBeNull();
+	expect(yesNo.cell?.({ value: undefined })).toBeNull();
+	expect(text.cell?.({ value: null })).toBeNull();
+	expect(text.cell?.({ value: undefined })).toBeNull();
+	expect(text.cell?.({ value: '  ' })).toBeNull();
+});
+
+test('GX-6: link даёт полный адрес, text заменяет значение', () => {
+	const link = getExcelColumn(first(toGridColumns<{ value: string }>([
+		{ type: 'link', field: 'value', title: 'Ссылка' }
+	])));
+	const labelled = getExcelColumn(first(toGridColumns<{ value: string }>([
+		{ type: 'link', field: 'value', title: 'Ссылка', text: 'Открыть' }
+	])));
+
+	expect(link.cell?.({ value: 'example.com' })).toEqual({ value: 'example.com', href: 'https://example.com' });
+	expect(labelled.cell?.({ value: 'example.com' })).toEqual({ value: 'Открыть', href: 'https://example.com' });
+});
+
+test('GX-6: image с data: не становится ссылкой', () => {
+	const image = getExcelColumn(first(toGridColumns<{ value: string }>([
+		{ type: 'image', field: 'value', title: 'Картинка' }
+	])));
+
+	expect(image.cell?.({ value: 'data:image/png;base64,AAAA' })).toBeNull();
+	expect(image.cell?.({ value: 'https://example.com/a.png' })).toEqual({
+		value: 'https://example.com/a.png',
+		href: 'https://example.com/a.png'
+	});
+});
+
+test('GX-8: href колонки попадает в ячейку, у пустого значения ссылки нет', () => {
+	const cell = getExcelColumn(first(toGridColumns<{ id: number; name: string | null }>([
+		{ type: 'text', field: 'name', title: 'Имя', href: ({ id }) => `/orders/${String(id)}` }
+	]))).cell;
+
+	expect(cell?.({ id: 1, name: 'Анна' })).toEqual({ value: 'Анна', href: '/orders/1' });
+	expect(cell?.({ id: 1, name: null })).toBeNull();
+	expect(cell?.({ id: 1, name: '  ' })).toBeNull();
+});
+
+test('GX-8: excel.cell заменяет значение, ссылка колонки остаётся, href: null её убирает', () => {
+	const replaced = getExcelColumn(first(toGridColumns<{ id: number; name: string }>([
+		{
+			type: 'text',
+			field: 'name',
+			title: 'Имя',
+			href: ({ id }) => `/orders/${String(id)}`,
+			excel: { cell: () => 'Своё' }
+		}
+	]))).cell;
+	const unlinked = getExcelColumn(first(toGridColumns<{ id: number; name: string }>([
+		{
+			type: 'text',
+			field: 'name',
+			title: 'Имя',
+			href: ({ id }) => `/orders/${String(id)}`,
+			excel: { cell: () => ({ value: 'Своё', href: null }) }
+		}
+	]))).cell;
+
+	expect(replaced?.({ id: 7, name: 'Анна' })).toEqual({ value: 'Своё', href: '/orders/7' });
+	expect(unlinked?.({ id: 7, name: 'Анна' })).toEqual({ value: 'Своё', href: null });
+});
+
+test('GX-11: итог складывает числа, пропуская null и NaN', () => {
+	const total = getExcelTotal(first(toGridColumns<{ value: number | null }>([
+		{ type: 'number', field: 'value', title: 'Сумма', decimals: 2, total: true }
+	])));
+
+	expect(total([{ value: 0.1 }, { value: 0.2 }, { value: null }, { value: Number.NaN }])).toEqual({
+		value: 0.3,
+		format: '#,##0.00'
+	});
+});
+
+test('GX-11: без total у колонки нет итога в файле', () => {
+	const column = getExcelColumn(first(toGridColumns<{ value: number }>([
+		{ type: 'number', field: 'value', title: 'Сумма' }
+	])));
+
+	expect(column.total).toBeUndefined();
+});
+
+test('GX-11: excel.total: false убирает итог, своя функция заменяет', () => {
+	const removed = getExcelColumn(first(toGridColumns<{ value: number }>([
+		{ type: 'number', field: 'value', title: 'Сумма', total: true, excel: { total: false } }
+	]))).total;
+	const own = (rows: readonly { value: number }[]) => `Строк: ${String(rows.length)}`;
+	const custom = getExcelTotal(first(toGridColumns<{ value: number }>([
+		{ type: 'number', field: 'value', title: 'Сумма', total: true, excel: { total: own } }
+	])));
+
+	expect(removed).toBe(false);
+	expect(custom).toBe(own);
+	expect(custom([{ value: 1 }, { value: 2 }])).toBe('Строк: 2');
+});
+
+test('GX-11: со своей excel.cell складываются числа из файла', () => {
+	const getTotal = (cell: (row: { value: number }) => ExcelCell | ExcelValue) => getExcelTotal(first(toGridColumns<{ value: number }>([
+		{ type: 'number', field: 'value', title: 'Сумма', total: true, excel: { cell } }
+	])))([{ value: 1000 }, { value: 2000 }]);
+
+	expect(getTotal(({ value }) => value / 1000)).toEqual({ value: 3, format: undefined });
+	expect(getTotal(({ value }) => ({ value: value / 1000, format: '0.0' }))).toEqual({ value: 3, format: '0.0' });
+	// скрытое значение в итог не попадает
+	expect(getTotal(({ value }) => value > 1000 ? value : null)).toEqual({ value: 2000, format: undefined });
+	expect(getTotal(({ value }) => ({ value: value / 0, format: '0.0' }))).toEqual({ value: 3000, format: '#,##0' });
+	// текст не сложить, остаётся сумма значений
+	expect(getTotal(({ value }) => `${String(value)} шт.`)).toEqual({ value: 3000, format: '#,##0' });
+});
+
+test('GX-11: у text с total: true итога в файле нет', () => {
+	const column = first(toGridColumns<{ value: number }>([
+		{ type: 'text', field: 'value', title: 'Текст', total: true }
+	]));
+
+	expect(column.total?.(5)).toBe('5');
+	expect(getExcelColumn(column).total).toBeUndefined();
+});
+
+test('GX-2: у колонки actions нет настроек Excel', () => {
+	const column = first(toGridColumns<{ id: number }>([
+		{ type: 'actions', id: 'actions', title: 'Действия', cell: () => null }
+	]));
+
+	expect(column.excel).toBe(false);
 });

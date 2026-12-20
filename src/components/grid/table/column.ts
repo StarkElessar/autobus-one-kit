@@ -13,6 +13,40 @@ export interface GridCellEditor<T> {
 	invalid: boolean;
 }
 
+export type ExcelValue = string | number | boolean | Date | null | undefined;
+
+/** Ячейка файла Excel. */
+export interface ExcelCell {
+	value?: ExcelValue;
+	/** Вид числа или даты, на языке Excel: `'#,##0.00'`, `'dd.mm.yyyy'`. */
+	format?: string | undefined;
+	href?: string | null | undefined;
+	/** Заливка, цвет CSS. Текст на тёмном станет белым, на светлом чёрным. */
+	color?: string | null | undefined;
+	bold?: boolean | undefined;
+	align?: 'left' | 'center' | 'right' | undefined;
+	/** Переносить длинный текст. */
+	wrap?: boolean | undefined;
+	/** Отступ слева, в уровнях. */
+	indent?: number | undefined;
+	colSpan?: number | undefined;
+	rowSpan?: number | undefined;
+}
+
+export const isExcelCell = (content: ExcelCell | ExcelValue): content is ExcelCell =>
+	typeof content === 'object' && content !== null && !(content instanceof Date);
+
+/** Колонка в файле Excel. */
+export interface ColumnExcel<T> {
+	/** Нужен, если `title` колонки не текст. */
+	title?: string | undefined;
+	/** В пикселях. @default ширина в гриде */
+	width?: number | undefined;
+	cell?: ((row: T) => ExcelCell | ExcelValue) | undefined;
+	/** Итог по строкам группы или всего файла. @default сумма, если у колонки есть `total` */
+	total?: false | ((rows: readonly T[]) => ExcelCell | ExcelValue) | undefined;
+}
+
 export interface GridColumn<T> {
 	/** Имя колонки: по нему её находят настройки, сортировка и выгрузка. */
 	id: string;
@@ -61,6 +95,8 @@ export interface GridColumn<T> {
 	groupTitle?: ((row: T) => ReactNode) | undefined;
 	/** По колонке считают итог, и вот как он выглядит. Значения дают `useGridTotals` и `useGridGrouping`. */
 	total?: ((value: number) => ReactNode) | undefined;
+	/** Что попадёт в файл Excel. `false`: этой колонки в нём нет. */
+	excel?: false | ColumnExcel<T> | undefined;
 	/** Ячейка в строке итогов. Строка появляется, если итог есть хотя бы у одной колонки. */
 	footer?: ReactNode;
 }

@@ -17,7 +17,7 @@ import { useTranslate } from '#internal/kit-context';
 
 import { BarButton } from '../table/bar-button';
 
-import { getPageBlock, getPageCount, type GridQuery } from './query';
+import { getPageCount, getPageNumbers, type GridQuery } from './query';
 
 const defaultPageSizes = [10, 20, 50, 100, 200, 500, 1000];
 
@@ -32,6 +32,11 @@ export interface GridPagerProps<Q extends GridQuery = GridQuery> extends NativeP
 	loading?: boolean | undefined;
 	/** @default [10, 20, 50, 100, 200, 500, 1000] */
 	pageSizes?: readonly number[] | undefined;
+	/**
+	 * Сколько номеров страниц видно самое большее. Страниц меньше: видны все.
+	 * @default 3
+	 */
+	maxPageButtons?: number | undefined;
 	/** Без него кнопки обновления нет. */
 	onRefresh?: (() => void) | undefined;
 }
@@ -43,6 +48,7 @@ export function GridPager<Q extends GridQuery>({
 	total,
 	loading = false,
 	pageSizes = defaultPageSizes,
+	maxPageButtons = 3,
 	onRefresh,
 	className,
 	...rest
@@ -52,9 +58,7 @@ export function GridPager<Q extends GridQuery>({
 	const askedRef = useRef<string>(undefined);
 	const { page, pageSize } = query;
 	const pageCount = total === undefined ? page : getPageCount(total, pageSize);
-	const pages = total === undefined ? [page] : getPageBlock(Math.min(page, pageCount), pageCount);
-	const firstInBlock = pages[0] ?? 1;
-	const lastInBlock = pages[pages.length - 1] ?? 1;
+	const pages = total === undefined ? [page] : getPageNumbers(Math.min(page, pageCount), pageCount, maxPageButtons);
 	const isPageLost = total !== undefined && total > 0 && page > pageCount && !loading;
 
 	const goTo = (next: number) => {
@@ -72,9 +76,9 @@ export function GridPager<Q extends GridQuery>({
 		/>
 	);
 
-	const renderNumber = (number: number, text: string | number = number) => (
+	const renderNumber = (number: number) => (
 		<BarButton
-			key={text}
+			key={number}
 			aria-label={translate('pageNumber', { number })}
 			aria-current={number === page ? 'page' : undefined}
 			className={styles.number}
@@ -84,7 +88,7 @@ export function GridPager<Q extends GridQuery>({
 				}
 			}}
 		>
-			{text}
+			{number}
 		</BarButton>
 	);
 
@@ -110,9 +114,7 @@ export function GridPager<Q extends GridQuery>({
 			<div className={styles.pages}>
 				{renderStep(translate('firstPage'), caretAltToLeftIcon, 1, page <= 1)}
 				{renderStep(translate('previousPage'), caretAltLeftIcon, page - 1, page <= 1)}
-				{total !== undefined && firstInBlock > 1 && renderNumber(firstInBlock - 1, '…')}
-				{pages.map((number) => renderNumber(number))}
-				{lastInBlock < pageCount && renderNumber(lastInBlock + 1, '… ')}
+				{pages.map(renderNumber)}
 				{renderStep(translate('nextPage'), caretAltRightIcon, page + 1, page >= pageCount)}
 				{renderStep(translate('lastPage'), caretAltToRightIcon, pageCount, page >= pageCount)}
 			</div>

@@ -248,6 +248,10 @@ export const builtInMessages = {
 		en: 'Select row',
 		ru: 'Выбрать строку'
 	},
+	sheet: {
+		en: 'Sheet',
+		ru: 'Лист'
+	},
 	showCalendar: {
 		en: 'Show calendar',
 		ru: 'Показать календарь'

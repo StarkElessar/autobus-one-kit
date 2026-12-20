@@ -34,14 +34,13 @@ export const toggleSort = (sort: GridSort | null | undefined, columnId: string):
 
 export const getPageCount = (total: number, pageSize: number) => Math.max(1, Math.ceil(total / pageSize));
 
-/** Сколько номеров видно сразу. */
-const blockSize = 10;
+/** Текущая страница и соседние с обеих сторон, всего не больше `maxCount`. На краях ближайшие к краю. */
+export const getPageNumbers = (page: number, pageCount: number, maxCount: number) => {
+	const length = Math.min(maxCount, pageCount);
+	const before = Math.floor((length - 1) / 2);
+	const first = Math.min(Math.max(page - before, 1), pageCount - length + 1);
 
-/** Номера страниц десятками: 1-10, 11-20. */
-export const getPageBlock = (page: number, pageCount: number) => {
-	const first = Math.floor((page - 1) / blockSize) * blockSize + 1;
-
-	return Array.from({ length: Math.min(blockSize, pageCount - first + 1) }, (_, index) => first + index);
+	return Array.from({ length }, (_, index) => first + index);
 };
 
 const isSort = (value: unknown): value is GridSort => {

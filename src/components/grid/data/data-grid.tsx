@@ -19,7 +19,7 @@ import type { DataColumn, DataColumnsOptions } from './data-column';
 import { useDataColumns } from './use-data-columns';
 
 interface WithQuery<T, Q extends GridQuery>
-	extends Pick<GridPagerProps<Q>, 'query' | 'onQueryChange' | 'total' | 'pageSizes' | 'onRefresh'>,
+	extends Pick<GridPagerProps<Q>, 'query' | 'onQueryChange' | 'total' | 'pageSizes' | 'maxPageButtons' | 'onRefresh'>,
 	Pick<GridGroupingOptions<T, Q>, 'getGroupInfo'> {
 	/** `false`: без подвала, строки загружены все сразу. @default true */
 	pager?: boolean | undefined;
@@ -72,6 +72,7 @@ export function DataGrid<T, Q extends GridQuery = GridQuery>({
 	onQueryChange = ignore,
 	total,
 	pageSizes,
+	maxPageButtons,
 	onRefresh,
 	pager = true,
 	groupable = true,
@@ -124,7 +125,14 @@ export function DataGrid<T, Q extends GridQuery = GridQuery>({
 			]}
 			scrollKey={JSON.stringify(query)}
 			bottom={query && pager && (
-				<GridPager {...queryProps} total={total} loading={loading} pageSizes={pageSizes} onRefresh={onRefresh}/>
+				<GridPager
+					{...queryProps}
+					total={total}
+					loading={loading}
+					pageSizes={pageSizes}
+					maxPageButtons={maxPageButtons}
+					onRefresh={onRefresh}
+				/>
 			)}
 		/>
 	);
