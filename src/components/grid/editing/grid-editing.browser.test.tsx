@@ -1,6 +1,6 @@
 import '#styles/tokens.css';
 
-import { StrictMode, useRef, useState } from 'react';
+import { act, StrictMode, useRef, useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -8,8 +8,9 @@ import { render } from 'vitest-browser-react';
 import { Checkbox } from '#components/checkbox';
 import { DatePicker } from '#components/date-picker';
 import { DropDownList } from '#components/drop-down-list';
-import { Field } from '#components/field';
+import { type FormApi, FormField } from '#components/form';
 import { Input } from '#components/input';
+import { KitProvider } from '#components/kit-provider';
 import { NumericInput } from '#components/numeric-input';
 import { TextArea } from '#components/text-area';
 import { Window } from '#components/window';
@@ -21,8 +22,13 @@ import {
 	Grid,
 	type GridColumn,
 	type GridQuery,
+	type GridRowForm,
+	GridRowWindow,
+	type GridRowWindowProps,
 	type GridSort,
 	type RowChange,
+	type RowInfo,
+	type RowLoad,
 	useGridCellEditing,
 	useGridGrouping,
 	useGridRowForm,
@@ -371,7 +377,7 @@ interface FormRow {
 	id: number;
 	client: string;
 	city: string;
-	sum: number;
+	sum: number | null;
 }
 
 const formRows: FormRow[] = [
@@ -390,7 +396,7 @@ const formColumns: Array<GridColumn<FormRow>> = [
 	{ id: 'id', title: 'Id', width: 60, cell: ({ id }) => id },
 	{ id: 'client', title: 'Клиент', width: 180, cell: ({ client }) => client },
 	{ id: 'city', title: 'Город', width: 150, cell: ({ city }) => city },
-	{ id: 'sum', title: 'Сумма', width: 140, cell: ({ sum }) => sum }
+	{ id: 'sum', title: 'Сумма', width: 140, cell: ({ sum }) => sum ?? '' }
 ];
 
 const createFormRow = (rows: readonly FormRow[]): FormRow => ({
@@ -400,11 +406,19 @@ const createFormRow = (rows: readonly FormRow[]): FormRow => ({
 	sum: 0
 });
 
+const defaultTitle = ({ isNew, row }: RowInfo<FormRow>) => (isNew ? 'Новый заказ' : `Заказ ${String(row.id)}`);
+
 interface RowWindowProps {
 	initialRows?: readonly FormRow[];
-	onSave?: (row: FormRow, info: { isNew: boolean }) => Promise<void>;
+	onSave?: (values: FormRow, info: RowInfo<FormRow>) => Promise<void>;
 	canEdit?: (row: FormRow) => boolean;
 	newRow?: FormRow;
+	load?: RowLoad<FormRow, FormRow>;
+	title?: GridRowWindowProps<FormRow, FormRow>['title'];
+	onForm?: (form: FormApi<FormRow>) => void;
+	onTitle?: (info: RowInfo<FormRow>) => void;
+	onRows?: (setRows: (rows: readonly FormRow[]) => void) => void;
+	onRowForm?: (rowForm: GridRowForm<FormRow>) => void;
 	doubleSave?: boolean;
 }
 
@@ -413,23 +427,32 @@ function RowWindowExample({
 	onSave: givenSave,
 	canEdit,
 	newRow,
+	load,
+	title,
+	onForm,
+	onTitle,
+	onRows,
+	onRowForm,
 	doubleSave = false
 }: RowWindowProps) {
 	const [rows, setRows] = useState<readonly FormRow[]>(initialRows);
 	const [saveResult, setSaveResult] = useState('');
 	const form = useGridRowForm<FormRow>({
 		canEdit,
-		onSave: async (row, info) => {
+		load,
+		onSave: async (values, info) => {
 			if (givenSave) {
-				await givenSave(row, info);
+				await givenSave(values, info);
 			}
 
 			setRows((previous) => info.isNew
-				? [...previous, row]
-				: previous.map((item) => item.id === row.id ? row : item));
+				? [...previous, values]
+				: previous.map((item) => item.id === values.id ? values : item));
 		}
 	});
-	const error = form.error instanceof Error ? form.error.message : undefined;
+
+	onRows?.(setRows);
+	onRowForm?.(form);
 
 	return (
 		<div style={{ display: 'grid', gap: 8, inlineSize: 760 }}>
@@ -450,74 +473,49 @@ function RowWindowExample({
 				height={240}
 				features={[form.feature]}
 			/>
-			{form.row && (
-				<Window.Root
-					title={form.isNew ? 'Новый заказ' : `Заказ ${String(form.row.id)}`}
-					width={440}
-					onClose={form.close}
-				>
-					<Window.Content>
-						<div style={{ display: 'grid', gap: 8 }}>
-							<Field.Root error={error}>
-								<Field.Label>Клиент</Field.Label>
-								<Field.Control>
-									<Input
-										value={form.row.client}
-										onValueChange={(client) => {
-											form.change({ client });
-										}}
-									/>
-								</Field.Control>
-								<Field.Error/>
-							</Field.Root>
-							<Field.Root>
-								<Field.Label>Город</Field.Label>
-								<Field.Control>
-									<DropDownList
-										aria-label='Город'
-										items={cities}
-										value={form.row.city}
-										onValueChange={(city) => {
-											form.change({ city });
-										}}
-									/>
-								</Field.Control>
-							</Field.Root>
-							<Field.Root>
-								<Field.Label>Сумма</Field.Label>
-								<Field.Control>
-									<NumericInput
-										value={form.row.sum}
-										onValueChange={(sum) => {
-											form.change({ sum: sum ?? 0 });
-										}}
-									/>
-								</Field.Control>
-							</Field.Root>
-						</div>
-					</Window.Content>
-					<Window.Actions>
-						<button type='button' onClick={form.close}>Отмена</button>
-						<button
-							type='button'
-							disabled={form.isSaving}
-							onClick={() => {
-								if (!doubleSave) {
-									void form.save();
+			<GridRowWindow
+				form={form}
+				title={(info) => {
+					onTitle?.(info);
 
-									return;
-								}
+					if (typeof title === 'function') {
+						return title(info);
+					}
 
-								void Promise.all([form.save(), form.save()]).then((results) => {
-									setSaveResult(results.map((result) => result ? 'да' : 'нет').join(','));
-								});
-							}}
-						>
-							Сохранить
-						</button>
-					</Window.Actions>
-				</Window.Root>
-			)}
+					return title ?? defaultTitle(info);
+				}}
+				width={440}
+			>
+				{(form) => {
+					onForm?.(form);
+
+					return (
+						<>
+							<FormField form={form} name='client' label='Клиент'>
+								{(field) => <Input {...field}/>}
+							</FormField>
+							<FormField form={form} name='city' label='Город'>
+								{(field) => <DropDownList {...field} items={cities}/>}
+							</FormField>
+							<FormField form={form} name='sum' label='Сумма'>
+								{(field) => <NumericInput {...field} decimals={2}/>}
+							</FormField>
+							{doubleSave && (
+								<button
+									type='button'
+									onClick={() => {
+										void Promise.all([form.save(), form.save()]).then((results) => {
+											setSaveResult(results.map((result) => result ? 'да' : 'нет').join(','));
+										});
+									}}
+								>
+									Сохранить дважды
+								</button>
+							)}
+						</>
+					);
+				}}
+			</GridRowWindow>
 			{doubleSave && <output aria-label='Итог двойного сохранения'>{saveResult}</output>}
 		</div>
 	);
@@ -531,7 +529,7 @@ function FormCopyExample({ source }: FormCopyProps) {
 	const form = useGridRowForm<FormRow>({ onSave: () => Promise.resolve() });
 
 	return (
-		<>
+		<KitProvider>
 			<button
 				type='button'
 				onClick={() => {
@@ -540,8 +538,17 @@ function FormCopyExample({ source }: FormCopyProps) {
 			>
 				Открыть
 			</button>
-			{form.row && <output aria-label='Копия строки'>{form.row === source ? 'тот же' : 'копия'}</output>}
-		</>
+			<GridRowWindow form={form} title={defaultTitle} width={440}>
+				{(form) => (
+					<>
+						<FormField form={form} name='client' label='Клиент'>
+							{(field) => <Input {...field}/>}
+						</FormField>
+						<output aria-label='Копия строки'>{form.values === source ? 'тот же' : 'копия'}</output>
+					</>
+				)}
+			</GridRowWindow>
+		</KitProvider>
 	);
 }
 
@@ -563,20 +570,20 @@ function WindowGridExample({ onClose, onSave }: WindowGridProps) {
 	);
 }
 
-interface Deferred {
-	promise: Promise<void>;
-	resolve: () => void;
-	reject: (error: Error) => void;
+interface Deferred<T = void> {
+	promise: Promise<T>;
+	resolve: (value: T) => void;
+	reject: (error: unknown) => void;
 }
 
-const deferred = (): Deferred => {
-	const result: Deferred = {
-		promise: Promise.resolve(),
+const deferred = <T = void>(): Deferred<T> => {
+	const result: Deferred<T> = {
+		promise: new Promise<T>(() => undefined),
 		resolve: () => undefined,
 		reject: () => undefined
 	};
 
-	result.promise = new Promise<void>((resolve, reject) => {
+	result.promise = new Promise<T>((resolve, reject) => {
 		result.resolve = resolve;
 		result.reject = reject;
 	});
@@ -605,6 +612,14 @@ const frames = async (count = 3) => {
 	}
 };
 
+const renderRowWindow = (props: RowWindowProps) => render(
+	<StrictMode>
+		<KitProvider>
+			<RowWindowExample {...props}/>
+		</KitProvider>
+	</StrictMode>
+);
+
 beforeEach(() => {
 	applyTheme('classic');
 	vi.clearAllMocks();
@@ -616,8 +631,9 @@ afterEach(() => {
 
 test('GE-1: двойной клик открывает копию строки, исходный объект не меняется', async () => {
 	const source: FormRow = { id: 1, client: 'Анна', city: 'Минск', sum: 100 };
+	const onSave = vi.fn<(values: FormRow, info: RowInfo<FormRow>) => Promise<void>>(() => Promise.resolve());
 
-	await render(<StrictMode><RowWindowExample initialRows={[source]}/></StrictMode>);
+	await renderRowWindow({ initialRows: [source], onSave });
 	await userEvent.dblClick(cell(0, 'client'));
 
 	const dialog = page.getByRole('dialog', { name: 'Заказ 1' });
@@ -627,28 +643,77 @@ test('GE-1: двойной клик открывает копию строки, 
 	await expect.element(input).toHaveValue('Анна');
 	await input.fill('Анна новая');
 	expect(source).toEqual({ id: 1, client: 'Анна', city: 'Минск', sum: 100 });
+
+	await userEvent.click(page.getByRole('button', { name: 'Сохранить', exact: true }));
+	await expect.poll(() => page.getByRole('dialog', { name: 'Заказ 1' }).query()).toBeNull();
+	expect(onSave).toHaveBeenCalledExactlyOnceWith(
+		{ id: 1, client: 'Анна новая', city: 'Минск', sum: 100 },
+		{ isNew: false, row: source }
+	);
+	expect(source).toEqual({ id: 1, client: 'Анна', city: 'Минск', sum: 100 });
 });
 
 test('GE-1: двойной клик по запрещённой строке окно не открывает', async () => {
-	await render(
-		<StrictMode>
-			<RowWindowExample initialRows={formRows} canEdit={({ id }) => id !== 2}/>
-		</StrictMode>
-	);
+	await renderRowWindow({ initialRows: formRows, canEdit: ({ id }) => id !== 2 });
 	await userEvent.dblClick(cell(1, 'client'));
 	await frames();
 	expect(page.getByRole('dialog').query()).toBeNull();
 });
 
-test('GE-2: новая запись открывается сразу с заполненными значениями и появляется в таблице после сохранения', async () => {
-	const newRow: FormRow = { id: 4, client: 'Заранее', city: 'Казань', sum: 250 };
-	const onSave = vi.fn<(row: FormRow, info: { isNew: boolean }) => Promise<void>>(() => Promise.resolve());
+test('GE-1: синхронный load сразу даёт значения, без индикатора, и получает AbortSignal', async () => {
+	const load = vi.fn<RowLoad<FormRow, FormRow>>((row) => ({
+		...row,
+		client: 'Из загрузки',
+		city: 'Тула',
+		sum: 777
+	}));
 
-	await render(
-		<StrictMode>
-			<RowWindowExample initialRows={formRows} newRow={newRow} onSave={onSave}/>
-		</StrictMode>
-	);
+	await renderRowWindow({ initialRows: [formRows[0] as FormRow], load });
+	await userEvent.dblClick(cell(0, 'client'));
+
+	const dialog = page.getByRole('dialog', { name: 'Заказ 1' });
+
+	await expect.element(dialog).toBeVisible();
+	await expect.element(page.getByRole('textbox', { name: 'Клиент' })).toHaveValue('Из загрузки');
+	await expect.element(page.getByRole('combobox', { name: 'Город' })).toHaveTextContent('Тула');
+	await expect.element(page.getByRole('textbox', { name: 'Сумма' })).toHaveValue('777,00');
+	expect(page.getByRole('status').query()).toBeNull();
+	expect(load).toHaveBeenCalledOnce();
+	expect(load.mock.calls[0]?.[0]).toBe(formRows[0]);
+	expect(load.mock.calls[0]?.[1].signal).toBeInstanceOf(AbortSignal);
+});
+
+test('GE-1: значения синхронного load видны в том же проходе, без ожидания', async () => {
+	let rowForm: GridRowForm<FormRow> | undefined;
+	const load = vi.fn<RowLoad<FormRow, FormRow>>((row) => ({ ...row, client: 'Сразу' }));
+
+	await renderRowWindow({
+		initialRows: formRows, load, onRowForm: (current) => {
+			rowForm = current;
+		}
+	});
+
+	act(() => {
+		rowForm?.open(formRows[0] as FormRow);
+	});
+
+	expect(document.querySelector('[role="status"]')).toBeNull();
+	expect(document.querySelector<HTMLInputElement>('dialog input')?.value).toBe('Сразу');
+});
+
+test('GE-2: новая запись открывается с заполненными значениями и появляется в таблице после сохранения', async () => {
+	const newRow: FormRow = { id: 4, client: 'Заранее', city: 'Казань', sum: 250 };
+	const onSave = vi.fn<(values: FormRow, info: RowInfo<FormRow>) => Promise<void>>(() => Promise.resolve());
+	const titleInfos: RowInfo<FormRow>[] = [];
+
+	await renderRowWindow({
+		initialRows: formRows,
+		newRow,
+		onSave,
+		onTitle: (info) => {
+			titleInfos.push(info);
+		}
+	});
 	const before = lines().length;
 
 	await userEvent.click(page.getByRole('button', { name: 'Добавить', exact: true }));
@@ -658,19 +723,33 @@ test('GE-2: новая запись открывается сразу с зап�
 	await expect.element(dialog).toBeVisible();
 	await expect.element(page.getByRole('textbox', { name: 'Клиент' })).toHaveValue('Заранее');
 	await expect.element(page.getByRole('combobox', { name: 'Город' })).toHaveTextContent('Казань');
-	await expect.element(page.getByRole('textbox', { name: 'Сумма' })).toHaveValue('250');
+	await expect.element(page.getByRole('textbox', { name: 'Сумма' })).toHaveValue('250,00');
+	expect(titleInfos[titleInfos.length - 1]).toEqual({ isNew: true, row: null });
 	expect(lines()).toHaveLength(before);
 
 	await userEvent.click(page.getByRole('button', { name: 'Сохранить', exact: true }));
 	await expect.poll(() => page.getByRole('dialog', { name: 'Новый заказ' }).query()).toBeNull();
-	expect(onSave).toHaveBeenCalledExactlyOnceWith(newRow, { isNew: true });
+	expect(onSave).toHaveBeenCalledExactlyOnceWith(newRow, { isNew: true, row: null });
 	expect(lines()).toHaveLength(before + 1);
 	expect(table().textContent).toContain('Заранее');
 });
 
+test('GE-3: успешный onSave закрывает окно', async () => {
+	const next = deferred();
+	const onSave = vi.fn<(values: FormRow, info: RowInfo<FormRow>) => Promise<void>>(() => next.promise);
+
+	await renderRowWindow({ initialRows: [formRows[0] as FormRow], onSave });
+	await userEvent.dblClick(cell(0, 'client'));
+	await userEvent.click(page.getByRole('button', { name: 'Сохранить', exact: true }));
+	await expect.poll(() => onSave.mock.calls.length).toBe(1);
+	await expect.element(page.getByRole('dialog', { name: 'Заказ 1' })).toBeVisible();
+	next.resolve();
+	await expect.poll(() => page.getByRole('dialog', { name: 'Заказ 1' }).query()).toBeNull();
+});
+
 test('GE-3: пока идёт сохранение кнопка недоступна, второй раз не сохранить, ошибка оставляет введённое', async () => {
 	const queue: Deferred[] = [];
-	const onSave = vi.fn<(row: FormRow, info: { isNew: boolean }) => Promise<void>>(() => {
+	const onSave = vi.fn<(values: FormRow, info: RowInfo<FormRow>) => Promise<void>>(() => {
 		const next = deferred();
 
 		queue.push(next);
@@ -678,7 +757,7 @@ test('GE-3: пока идёт сохранение кнопка недоступ
 		return next.promise;
 	});
 
-	await render(<StrictMode><RowWindowExample initialRows={[formRows[0] as FormRow]} onSave={onSave}/></StrictMode>);
+	await renderRowWindow({ initialRows: [formRows[0] as FormRow], onSave });
 	await userEvent.dblClick(cell(0, 'client'));
 
 	const input = page.getByRole('textbox', { name: 'Клиент' });
@@ -693,39 +772,363 @@ test('GE-3: пока идёт сохранение кнопка недоступ
 	await frames();
 	expect(onSave).toHaveBeenCalledOnce();
 
-	queue[0]?.reject(new Error('Укажите клиента'));
+	queue[0]?.reject(new Error('Сервер недоступен'));
 
 	await expect.element(page.getByRole('dialog', { name: 'Заказ 1' })).toBeVisible();
 	await expect.element(input).toHaveValue('Новое имя');
 	await expect.element(save).not.toBeDisabled();
-	await expect.element(page.getByText('Укажите клиента')).toBeVisible();
+	await expect.element(page.getByText('Сервер недоступен')).toBeVisible();
 });
 
-test('GE-3: ответ на закрытую форму не закрывает открытую следом', async () => {
-	const queue: Deferred[] = [];
-	const onSave = vi.fn<(row: FormRow, info: { isNew: boolean }) => Promise<void>>(() => {
-		const next = deferred();
+test('GE-17: пока load не завершён, идёт индикатор и «Сохранить» недоступна, потом поля заполняются', async () => {
+	const pending = deferred<FormRow>();
+	const load = vi.fn<RowLoad<FormRow, FormRow>>(() => pending.promise);
 
-		queue.push(next);
+	await renderRowWindow({ initialRows: [formRows[0] as FormRow], load });
+	await userEvent.dblClick(cell(0, 'client'));
 
-		return next.promise;
+	const dialog = page.getByRole('dialog', { name: 'Заказ 1' });
+	const save = page.getByRole('button', { name: 'Сохранить', exact: true });
+
+	await expect.element(dialog).toBeVisible();
+	await expect.element(page.getByRole('status')).toBeVisible();
+	await expect.element(save).toBeDisabled();
+	expect(page.getByRole('textbox', { name: 'Клиент' }).query()).toBeNull();
+
+	pending.resolve({ id: 1, client: 'Сервер', city: 'Казань', sum: 555 });
+
+	await expect.element(page.getByRole('textbox', { name: 'Клиент' })).toHaveValue('Сервер');
+	await expect.element(page.getByRole('combobox', { name: 'Город' })).toHaveTextContent('Казань');
+	await expect.element(page.getByRole('textbox', { name: 'Сумма' })).toHaveValue('555,00');
+	expect(page.getByRole('status').query()).toBeNull();
+	await expect.element(save).not.toBeDisabled();
+});
+
+test('GE-17: отказ load показывает «Нет связи» и «Повторить», повтор загружает поля', async () => {
+	const pending = deferred<FormRow>();
+	let isFirst = true;
+	const load = vi.fn<RowLoad<FormRow, FormRow>>((row) => {
+		if (isFirst) {
+			isFirst = false;
+
+			return pending.promise;
+		}
+
+		return { ...row, client: 'После повтора', sum: 300 };
 	});
 
-	await render(<StrictMode><RowWindowExample initialRows={formRows} onSave={onSave}/></StrictMode>);
+	await renderRowWindow({ initialRows: [formRows[0] as FormRow], load });
 	await userEvent.dblClick(cell(0, 'client'));
-	await userEvent.click(page.getByRole('button', { name: 'Сохранить', exact: true }));
-	await expect.poll(() => queue.length).toBe(1);
+	await expect.element(page.getByRole('status')).toBeVisible();
+	pending.reject(new Error('Нет связи'));
+
+	await expect.element(page.getByText('Нет связи')).toBeVisible();
+	const retry = page.getByRole('button', { name: 'Повторить', exact: true });
+
+	await expect.element(retry).toBeVisible();
+	await userEvent.click(retry);
+	await expect.element(page.getByRole('textbox', { name: 'Клиент' })).toHaveValue('После повтора');
+	await expect.element(page.getByRole('textbox', { name: 'Сумма' })).toHaveValue('300,00');
+	expect(page.getByText('Нет связи').query()).toBeNull();
+	expect(load).toHaveBeenCalledTimes(2);
+	expect(load.mock.calls[1]?.[1].signal).toBeInstanceOf(AbortSignal);
+});
+
+test('GE-17: отказ load не Error показывает «Не удалось загрузить»', async () => {
+	const pending = deferred<FormRow>();
+	const load = vi.fn<RowLoad<FormRow, FormRow>>(() => pending.promise);
+
+	await renderRowWindow({ initialRows: [formRows[0] as FormRow], load });
+	await userEvent.dblClick(cell(0, 'client'));
+	await expect.element(page.getByRole('status')).toBeVisible();
+	pending.reject('не ошибка');
+
+	await expect.element(page.getByText('Не удалось загрузить')).toBeVisible();
+	await expect.element(page.getByRole('button', { name: 'Повторить', exact: true })).toBeVisible();
+});
+
+test('GE-18: закрытие во время load отменяет signal, запоздалый ответ не трогает новое окно', async () => {
+	const first = deferred<FormRow>();
+	const signals: AbortSignal[] = [];
+	const load = vi.fn<RowLoad<FormRow, FormRow>>((row, { signal }) => {
+		signals.push(signal);
+
+		return row.id === 1 ? first.promise : { ...row, client: 'Вторая строка' };
+	});
+
+	await renderRowWindow({ initialRows: formRows, load });
+	await userEvent.dblClick(cell(0, 'client'));
+	await expect.element(page.getByRole('status')).toBeVisible();
 	await userEvent.click(page.getByRole('button', { name: 'Отмена', exact: true }));
 	await expect.poll(() => page.getByRole('dialog').query()).toBeNull();
+	expect(signals[0]?.aborted).toBe(true);
+
 	await userEvent.dblClick(cell(1, 'client'));
+	const second = page.getByRole('dialog', { name: 'Заказ 2' });
 
-	const dialog = page.getByRole('dialog', { name: 'Заказ 2' });
+	await expect.element(second).toBeVisible();
+	await expect.element(page.getByRole('textbox', { name: 'Клиент' })).toHaveValue('Вторая строка');
 
-	await expect.element(dialog).toBeVisible();
-	queue[0]?.resolve();
+	first.resolve({ id: 1, client: 'Запоздалая строка', city: 'Минск', sum: 100 });
 	await frames();
-	await expect.element(dialog).toBeVisible();
+
+	await expect.element(second).toBeVisible();
+	await expect.element(page.getByRole('textbox', { name: 'Клиент' })).toHaveValue('Вторая строка');
+	expect(page.getByRole('dialog', { name: 'Заказ 1' }).query()).toBeNull();
+});
+
+test('GE-18: другое окно, открытое во время загрузки, отменяет signal прежнего', async () => {
+	let rowForm: GridRowForm<FormRow> | undefined;
+	const signals: AbortSignal[] = [];
+	const load = vi.fn<RowLoad<FormRow, FormRow>>((row, { signal }) => {
+		signals.push(signal);
+
+		return row.id === 1 ? deferred<FormRow>().promise : row;
+	});
+
+	await renderRowWindow({
+		initialRows: formRows, load, onRowForm: (current) => {
+			rowForm = current;
+		}
+	});
+	await userEvent.dblClick(cell(0, 'client'));
+	await expect.element(page.getByRole('status')).toBeVisible();
+
+	act(() => {
+		rowForm?.open(formRows[1] as FormRow);
+	});
+
+	await expect.element(page.getByRole('dialog', { name: 'Заказ 2' })).toBeVisible();
+	expect(signals[0]?.aborted).toBe(true);
+	expect(signals[1]?.aborted).toBe(false);
+});
+
+test('GE-17: load бросил ошибку сразу: окно с её текстом и «Повторить»', async () => {
+	const load = vi.fn<RowLoad<FormRow, FormRow>>(() => {
+		throw new Error('Сломалось');
+	});
+
+	await renderRowWindow({ initialRows: formRows, load });
+	await userEvent.dblClick(cell(0, 'client'));
+
+	await expect.element(page.getByText('Сломалось')).toBeVisible();
+	await expect.element(page.getByRole('button', { name: 'Повторить' })).toBeVisible();
+	expect(page.getByRole('textbox', { name: 'Клиент' }).query()).toBeNull();
+});
+
+test('GE-18: страница ушла во время загрузки: signal отменён', async () => {
+	const signals: AbortSignal[] = [];
+	const load = vi.fn<RowLoad<FormRow, FormRow>>((_row, { signal }) => {
+		signals.push(signal);
+
+		return deferred<FormRow>().promise;
+	});
+
+	const screen = await renderRowWindow({ initialRows: formRows, load });
+
+	await userEvent.dblClick(cell(0, 'client'));
+	await expect.element(page.getByRole('status')).toBeVisible();
+	expect(signals[0]?.aborted).toBe(false);
+
+	await screen.unmount();
+	expect(signals[0]?.aborted).toBe(true);
+});
+
+test('GE-18: запоздалый change из первого окна не меняет второе', async () => {
+	let currentForm: FormApi<FormRow> | undefined;
+	const load = vi.fn<RowLoad<FormRow, FormRow>>((row) => row);
+
+	await renderRowWindow({
+		initialRows: formRows,
+		load,
+		onForm: (form) => {
+			currentForm = form;
+		}
+	});
+	await userEvent.dblClick(cell(0, 'client'));
+	await expect.element(page.getByRole('textbox', { name: 'Клиент' })).toHaveValue('Анна');
+	const firstForm = currentForm;
+
+	if (!firstForm) {
+		throw new Error('Форма первого окна не открыта');
+	}
+
+	await userEvent.click(page.getByRole('button', { name: 'Отмена', exact: true }));
+	await expect.poll(() => page.getByRole('dialog').query()).toBeNull();
+
+	await userEvent.dblClick(cell(1, 'client'));
+	await expect.element(page.getByRole('dialog', { name: 'Заказ 2' })).toBeVisible();
 	await expect.element(page.getByRole('textbox', { name: 'Клиент' })).toHaveValue('Борис');
+
+	act(() => {
+		firstForm.change({ client: 'Чужая правка' });
+	});
+	await frames();
+
+	await expect.element(page.getByRole('textbox', { name: 'Клиент' })).toHaveValue('Борис');
+});
+
+test('GE-19: без изменений крестик, Esc и «Отмена» закрывают без вопроса', async () => {
+	await renderRowWindow({ initialRows: formRows });
+
+	for (const close of [
+		async () => {
+			await userEvent.click(page.getByRole('button', { name: 'Закрыть', exact: true }));
+		},
+		async () => {
+			await userEvent.keyboard('{Escape}');
+		},
+		async () => {
+			await userEvent.click(page.getByRole('button', { name: 'Отмена', exact: true }));
+		}
+	]) {
+		await userEvent.dblClick(cell(0, 'client'));
+		await expect.element(page.getByRole('dialog', { name: 'Заказ 1' })).toBeVisible();
+		await close();
+		await expect.poll(() => page.getByRole('dialog').query()).toBeNull();
+		expect(page.getByRole('alertdialog').query()).toBeNull();
+	}
+});
+
+test('GE-19: изменение спрашивает «Закрыть без сохранения?», отмена оставляет окно, «Да» закрывает', async () => {
+	await renderRowWindow({ initialRows: formRows });
+	await userEvent.dblClick(cell(0, 'client'));
+
+	const input = page.getByRole('textbox', { name: 'Клиент' });
+
+	await input.fill('Новое имя');
+	await userEvent.click(page.getByRole('button', { name: 'Закрыть', exact: true }));
+
+	const confirm = page.getByRole('alertdialog', { name: 'Закрыть без сохранения?' });
+
+	await expect.element(confirm).toBeVisible();
+	await userEvent.click(confirm.getByRole('button', { name: 'Отмена', exact: true }));
+	await expect.poll(() => page.getByRole('alertdialog').query()).toBeNull();
+	await expect.element(page.getByRole('dialog', { name: 'Заказ 1' })).toBeVisible();
+	await expect.element(input).toHaveValue('Новое имя');
+
+	await userEvent.click(page.getByRole('button', { name: 'Закрыть', exact: true }));
+	await expect.element(page.getByRole('alertdialog', { name: 'Закрыть без сохранения?' })).toBeVisible();
+	await userEvent.click(page.getByRole('alertdialog').getByRole('button', { name: 'Да', exact: true }));
+	await expect.poll(() => page.getByRole('dialog').query()).toBeNull();
+});
+
+test('GE-19: Esc в поле и отказ в вопросе возвращают фокус в это поле', async () => {
+	await renderRowWindow({ initialRows: formRows });
+	await userEvent.dblClick(cell(0, 'client'));
+
+	const input = page.getByRole('textbox', { name: 'Клиент' });
+
+	await input.fill('Новое имя');
+	await userEvent.keyboard('{Escape}');
+
+	const confirm = page.getByRole('alertdialog', { name: 'Закрыть без сохранения?' });
+
+	await expect.element(confirm).toBeVisible();
+	await userEvent.click(confirm.getByRole('button', { name: 'Отмена', exact: true }));
+	await expect.poll(() => page.getByRole('alertdialog').query()).toBeNull();
+	await expect.element(input).toHaveFocus();
+});
+
+test('GE-19: набранное в NumericInput без ухода с поля считается изменением при Esc', async () => {
+	await renderRowWindow({ initialRows: [formRows[0] as FormRow] });
+	await userEvent.dblClick(cell(0, 'client'));
+
+	const sum = page.getByRole('textbox', { name: 'Сумма' });
+
+	await sum.fill('250');
+	await userEvent.keyboard('{Escape}');
+
+	await expect.element(page.getByRole('alertdialog', { name: 'Закрыть без сохранения?' })).toBeVisible();
+});
+
+test('GE-20: пока идёт сохранение, крестик, Esc и «Отмена» окно не закрывают и вопроса нет', async () => {
+	const pending = deferred();
+	const onSave = vi.fn<(values: FormRow, info: RowInfo<FormRow>) => Promise<void>>(() => pending.promise);
+
+	await renderRowWindow({ initialRows: [formRows[0] as FormRow], onSave });
+	await userEvent.dblClick(cell(0, 'client'));
+
+	const input = page.getByRole('textbox', { name: 'Клиент' });
+
+	await input.fill('Новое имя');
+	await userEvent.click(page.getByRole('button', { name: 'Сохранить', exact: true }));
+	await expect.poll(() => onSave.mock.calls.length).toBe(1);
+
+	await userEvent.click(page.getByRole('button', { name: 'Закрыть', exact: true }));
+	await frames();
+	await expect.element(page.getByRole('dialog', { name: 'Заказ 1' })).toBeVisible();
+	expect(page.getByRole('alertdialog').query()).toBeNull();
+
+	await userEvent.keyboard('{Escape}');
+	await frames();
+	await expect.element(page.getByRole('dialog', { name: 'Заказ 1' })).toBeVisible();
+	expect(page.getByRole('alertdialog').query()).toBeNull();
+
+	const cancel = page.getByRole('button', { name: 'Отмена', exact: true });
+
+	await expect.element(cancel).toBeDisabled();
+	cancel.element().dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+	await frames();
+	await expect.element(page.getByRole('dialog', { name: 'Заказ 1' })).toBeVisible();
+	expect(page.getByRole('alertdialog').query()).toBeNull();
+
+	pending.resolve();
+	await expect.poll(() => page.getByRole('dialog').query()).toBeNull();
+});
+
+test('GE-21: окно модальное, с кнопками и заголовком от строки, форма монтируется только при открытии', async () => {
+	await renderRowWindow({
+		initialRows: formRows,
+		title: ({ isNew, row }) => (isNew ? 'Новый заказ' : `Заказ ${String(row.id)} ${row.client}`)
+	});
+	expect(page.getByRole('textbox', { name: 'Клиент' }).query()).toBeNull();
+	expect(page.getByRole('dialog').query()).toBeNull();
+
+	await userEvent.dblClick(cell(0, 'client'));
+
+	const dialog = page.getByRole('dialog', { name: 'Заказ 1 Анна' });
+
+	await expect.element(dialog).toBeVisible();
+	expect(dialog.element().matches(':modal')).toBe(true);
+	await expect.element(page.getByRole('button', { name: 'Сохранить', exact: true })).toBeVisible();
+	await expect.element(page.getByRole('button', { name: 'Отмена', exact: true })).toBeVisible();
+	await expect.element(page.getByRole('textbox', { name: 'Клиент' })).toBeVisible();
+
+	await userEvent.click(page.getByRole('button', { name: 'Отмена', exact: true }));
+	await expect.poll(() => page.getByRole('dialog').query()).toBeNull();
+	expect(page.getByRole('textbox', { name: 'Клиент' }).query()).toBeNull();
+	expect(page.getByRole('textbox', { name: 'Сумма' }).query()).toBeNull();
+});
+
+test('GE-22: обновление rows таблицы не стирает введённое в открытом окне', async () => {
+	let updateRows: ((rows: readonly FormRow[]) => void) | undefined;
+
+	await renderRowWindow({
+		initialRows: formRows,
+		onRows: (setRows) => {
+			updateRows = setRows;
+		}
+	});
+	await userEvent.dblClick(cell(0, 'client'));
+
+	const input = page.getByRole('textbox', { name: 'Клиент' });
+
+	await input.fill('В процессе');
+	const update = updateRows;
+
+	if (!update) {
+		throw new Error('Обновление строк недоступно');
+	}
+
+	act(() => {
+		update([...formRows, { id: 4, client: 'Галина', city: 'Тула', sum: 500 }]);
+	});
+	await frames();
+
+	await expect.element(page.getByRole('dialog', { name: 'Заказ 1' })).toBeVisible();
+	await expect.element(input).toHaveValue('В процессе');
+	expect(lines()).toHaveLength(4);
 });
 
 test('GE-4: клик открывает контрол и ставит в него фокус', async () => {
@@ -1303,17 +1706,22 @@ test('GE-13: правка одной ячейки перерисовывает �
 	expect(new Set(drawn.mock.calls.map(([id]) => id))).toEqual(new Set([1]));
 });
 
-test('GE-1: форма отдаёт копию строки, а не тот же объект', async () => {
+test('GE-1: open из кнопки открывает окно с копией строки, а не тем же объектом', async () => {
 	const source: FormRow = { id: 1, client: 'Анна', city: 'Минск', sum: 100 };
 
 	await render(<FormCopyExample source={source}/>);
+	expect(page.getByRole('dialog').query()).toBeNull();
+
 	await userEvent.click(page.getByRole('button', { name: 'Открыть', exact: true }));
+
+	await expect.element(page.getByRole('dialog', { name: 'Заказ 1' })).toBeVisible();
+	await expect.element(page.getByRole('textbox', { name: 'Клиент' })).toHaveValue('Анна');
 	await expect.element(page.getByLabelText('Копия строки')).toHaveTextContent('копия');
 });
 
 test('GE-3: два вызова save подряд в одном обработчике сохраняют один раз, второй возвращает false', async () => {
 	const queue: Deferred[] = [];
-	const onSave = vi.fn<(row: FormRow, info: { isNew: boolean }) => Promise<void>>(() => {
+	const onSave = vi.fn<(values: FormRow, info: RowInfo<FormRow>) => Promise<void>>(() => {
 		const next = deferred();
 
 		queue.push(next);
@@ -1321,13 +1729,9 @@ test('GE-3: два вызова save подряд в одном обработч
 		return next.promise;
 	});
 
-	await render(
-		<StrictMode>
-			<RowWindowExample initialRows={[formRows[0] as FormRow]} onSave={onSave} doubleSave/>
-		</StrictMode>
-	);
+	await renderRowWindow({ initialRows: [formRows[0] as FormRow], onSave, doubleSave: true });
 	await userEvent.dblClick(cell(0, 'client'));
-	await userEvent.click(page.getByRole('button', { name: 'Сохранить', exact: true }));
+	await userEvent.click(page.getByRole('button', { name: 'Сохранить дважды', exact: true }));
 	await frames();
 	expect(onSave).toHaveBeenCalledOnce();
 	queue[0]?.resolve();
@@ -1635,8 +2039,9 @@ test('GE-10: flush во время первого запроса закрыва�
 });
 
 test('GE-3: во время сохранения form.change ничего не меняет, после ошибки снова меняет', async () => {
+	let currentForm: FormApi<FormRow> | undefined;
 	const queue: Deferred[] = [];
-	const onSave = vi.fn<(row: FormRow, info: { isNew: boolean }) => Promise<void>>(() => {
+	const onSave = vi.fn<(values: FormRow, info: RowInfo<FormRow>) => Promise<void>>(() => {
 		const next = deferred();
 
 		queue.push(next);
@@ -1644,7 +2049,13 @@ test('GE-3: во время сохранения form.change ничего не �
 		return next.promise;
 	});
 
-	await render(<StrictMode><RowWindowExample initialRows={[formRows[0] as FormRow]} onSave={onSave}/></StrictMode>);
+	await renderRowWindow({
+		initialRows: [formRows[0] as FormRow],
+		onSave,
+		onForm: (form) => {
+			currentForm = form;
+		}
+	});
 	await userEvent.dblClick(cell(0, 'client'));
 
 	const input = page.getByRole('textbox', { name: 'Клиент' });
@@ -1653,8 +2064,17 @@ test('GE-3: во время сохранения form.change ничего не �
 	await input.fill('Первое');
 	await userEvent.click(save);
 	await expect.poll(() => queue.length).toBe(1);
-	await input.fill('Во время сохранения');
+	const form = currentForm;
+
+	if (!form) {
+		throw new Error('Форма не открыта');
+	}
+
+	act(() => {
+		form.change({ client: 'Во время сохранения' });
+	});
 	await frames();
+	expect(onSave.mock.calls[0]?.[0]?.client).toBe('Первое');
 	queue[0]?.reject(new Error('Не сохранилось'));
 	await expect.element(page.getByText('Не сохранилось')).toBeVisible();
 	await expect.element(input).toHaveValue('Первое');

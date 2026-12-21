@@ -1,19 +1,20 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 
-import { Button, ButtonVariant } from '#components/button';
+import { Button } from '#components/button';
 import { Checkbox } from '#components/checkbox';
 import { DatePicker } from '#components/date-picker';
 import { DropDownList } from '#components/drop-down-list';
-import { Field } from '#components/field';
+import { FormError, FormField } from '#components/form';
 import { Input } from '#components/input';
+import { KitProvider } from '#components/kit-provider';
 import { NumericInput } from '#components/numeric-input';
 import { TextArea } from '#components/text-area';
-import { Window } from '#components/window';
 
 import {
 	Grid,
 	type GridColumn,
+	GridRowWindow,
 	type RowChange,
 	useGridCellEditing,
 	useGridRowForm
@@ -24,6 +25,14 @@ interface Order {
 	client: string;
 	city: string;
 	sum: number;
+}
+
+interface OrderValues {
+	id: number;
+	client: string;
+	city: string;
+	sum: number | null;
+	comment: string;
 }
 
 interface CellRow {
@@ -196,37 +205,49 @@ const applyChanges = <T extends { id: number }>(rows: readonly T[], changes: Rea
 	return [...added, ...kept];
 };
 
-const createNextOrder = (orders: readonly Order[]): Order => ({
+const createNextOrder = (orders: readonly Order[]): OrderValues => ({
 	id: Math.max(0, ...orders.map(({ id }) => id)) + 1,
 	client: '',
 	city: 'Минск',
-	sum: 0
+	sum: 0,
+	comment: ''
 });
 
-/** Двойной клик открывает строку в окне, кнопка «Добавить» открывает новую запись. */
+/**
+ * Двойной клик открывает строку в окне, кнопка «Добавить» открывает новую запись.
+ * Для Тулы нужен комментарий, клиента «Занят» сервер не примет.
+ */
 function RowWindowExample() {
 	const [orders, setOrders] = useState(createOrders);
-	const form = useGridRowForm<Order>({
-		onSave: async (order, { isNew }) => {
+	const rowForm = useGridRowForm<Order, OrderValues>({
+		load: async (order) => {
+			await delay(300);
+
+			return { ...order, comment: '' };
+		},
+		required: ({ city }) => city === 'Тула' ? ['client', 'sum', 'comment'] : ['client', 'sum'],
+		validate: ({ sum }) => ({ sum: sum !== null && sum < 0 ? 'Сумма не может быть меньше нуля' : undefined }),
+		onSave: async ({ id, client, city, sum }, { isNew }) => {
 			await delay(600);
 
-			if (!order.client.trim()) {
-				throw new Error('Укажите клиента');
+			if (client.trim() === 'Занят') {
+				throw new FormError('', { client: 'Такой клиент уже есть' });
 			}
 
+			const saved: Order = { id, client, city, sum: sum ?? 0 };
+
 			setOrders((previous) => isNew
-				? [...previous, order]
-				: previous.map((item) => item.id === order.id ? order : item));
+				? [...previous, saved]
+				: previous.map((item) => item.id === id ? saved : item));
 		}
 	});
-	const error = form.error instanceof Error ? form.error.message : undefined;
 
 	return (
 		<div style={{ display: 'grid', gap: 12, inlineSize: 780, maxInlineSize: '100%' }}>
 			<div>
 				<Button
 					onClick={() => {
-						form.add(createNextOrder(orders));
+						rowForm.add(createNextOrder(orders));
 					}}
 				>
 					Добавить
@@ -238,72 +259,32 @@ function RowWindowExample() {
 				rows={orders}
 				getRowKey={getOrderKey}
 				height={260}
-				features={[form.feature]}
+				features={[rowForm.feature]}
 			/>
-			{form.row && (
-				<Window.Root
-					title={form.isNew ? 'Новый заказ' : `Заказ ${String(form.row.id)}`}
-					width={460}
-					modal
-					onClose={form.close}
-				>
-					<Window.Content>
-						<fieldset
-							disabled={form.isSaving}
-							style={{ display: 'grid', gap: 8, minInlineSize: 0, margin: 0, padding: 0, border: 0 }}
-						>
-							<Field.Root error={error}>
-								<Field.Label>Клиент</Field.Label>
-								<Field.Control>
-									<Input
-										value={form.row.client}
-										onValueChange={(client) => {
-											form.change({ client });
-										}}
-									/>
-								</Field.Control>
-								<Field.Error/>
-							</Field.Root>
-							<Field.Root>
-								<Field.Label>Город</Field.Label>
-								<Field.Control>
-									<DropDownList
-										items={cities}
-										value={form.row.city}
-										onValueChange={(city) => {
-											form.change({ city });
-										}}
-									/>
-								</Field.Control>
-							</Field.Root>
-							<Field.Root>
-								<Field.Label>Сумма</Field.Label>
-								<Field.Control>
-									<NumericInput
-										decimals={2}
-										value={form.row.sum}
-										onValueChange={(sum) => {
-											form.change({ sum: sum ?? 0 });
-										}}
-									/>
-								</Field.Control>
-							</Field.Root>
-						</fieldset>
-					</Window.Content>
-					<Window.Actions>
-						<Button onClick={form.close}>Отмена</Button>
-						<Button
-							variant={ButtonVariant.Primary}
-							disabled={form.isSaving}
-							onClick={() => {
-								void form.save();
-							}}
-						>
-							Сохранить
-						</Button>
-					</Window.Actions>
-				</Window.Root>
-			)}
+			<GridRowWindow
+				form={rowForm}
+				title={({ isNew, row }) => isNew ? 'Новый заказ' : `Заказ ${String(row.id)}`}
+				width={460}
+			>
+				{(form) => (
+					<>
+						<FormField form={form} name='client' label='Клиент'>
+							{(field) => <Input {...field}/>}
+						</FormField>
+						<FormField form={form} name='city' label='Город'>
+							{(field) => <DropDownList {...field} items={cities}/>}
+						</FormField>
+						<FormField form={form} name='sum' label='Сумма'>
+							{(field) => <NumericInput {...field} decimals={2}/>}
+						</FormField>
+						{form.values.city === 'Тула' && (
+							<FormField form={form} name='comment' label='Комментарий'>
+								{(field) => <Input {...field}/>}
+							</FormField>
+						)}
+					</>
+				)}
+			</GridRowWindow>
 		</div>
 	);
 }
@@ -432,7 +413,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const RowWindow: Story = {
-	render: () => <RowWindowExample/>
+	render: () => (
+		<KitProvider>
+			<RowWindowExample/>
+		</KitProvider>
+	)
 };
 
 export const Cells: Story = {
