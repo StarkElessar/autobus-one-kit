@@ -40,6 +40,10 @@ export const builtInMessages = {
 		en: 'Close',
 		ru: 'Закрыть'
 	},
+	closeWithoutSaving: {
+		en: 'Close without saving?',
+		ru: 'Закрыть без сохранения?'
+	},
 	collapseAll: {
 		en: 'Collapse all',
 		ru: 'Свернуть всё'
@@ -127,6 +131,10 @@ export const builtInMessages = {
 	lastPage: {
 		en: 'Last page',
 		ru: 'Последняя страница'
+	},
+	loadFailed: {
+		en: 'Could not load',
+		ru: 'Не удалось загрузить'
 	},
 	loading: {
 		en: 'Loading…',
@@ -220,9 +228,25 @@ export const builtInMessages = {
 		en: 'Remove: {name}',
 		ru: 'Убрать: {name}'
 	},
+	requiredField: {
+		en: 'Fill in the field',
+		ru: 'Заполните поле'
+	},
 	restore: {
 		en: 'Restore size',
 		ru: 'Вернуть размер'
+	},
+	retry: {
+		en: 'Retry',
+		ru: 'Повторить'
+	},
+	save: {
+		en: 'Save',
+		ru: 'Сохранить'
+	},
+	saveFailed: {
+		en: 'Could not save',
+		ru: 'Не удалось сохранить'
 	},
 	selectAllRows: {
 		en: 'Select all rows',

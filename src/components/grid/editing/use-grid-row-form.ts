@@ -1,108 +1,111 @@
-import { useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+
+import type { FormOptions } from '#components/form';
 
 import type { GridFeature } from '../table/feature';
 
-export interface GridRowFormOptions<T> {
-	/** Сохраняет строку. Завершился: форма закрывается. Ошибка: остаётся открытой вместе с введённым. */
-	onSave: (row: T, info: { isNew: boolean }) => Promise<void>;
+/** Какую запись правит окно. */
+export type RowInfo<R> = { isNew: true; row: null } | { isNew: false; row: R };
+
+/** Значения формы для строки. Окно закрыли раньше ответа: `signal` отменяет запрос. */
+export type RowLoad<R, F> = (row: R, options: { signal: AbortSignal }) => F | Promise<F>;
+
+interface RowFormBaseOptions<R, F> extends Pick<FormOptions<F>, 'required' | 'validate'> {
+	/** Завершился: окно закрывается. Ошибка: остаётся вместе с введённым, отказ по полям бросайте как `FormError`. */
+	onSave: (values: F, info: RowInfo<R>) => Promise<void>;
 	/** Какие строки двойной клик не открывает. */
-	canEdit?: ((row: T) => boolean) | undefined;
+	canEdit?: ((row: R) => boolean) | undefined;
 }
 
-interface FormState<T> {
-	row: T;
-	isNew: boolean;
-	isSaving: boolean;
-	error: unknown;
+/** Без `load` форма получает копию строки, поэтому `load` можно не задавать, только когда строка подходит форме. */
+export type GridRowFormOptions<R, F = R> = RowFormBaseOptions<R, F>
+	& ([R] extends [F] ? { load?: RowLoad<R, F> | undefined } : { load: RowLoad<R, F> });
+
+/** Значения окна: готовые, запрос или ошибка, которую `load` бросил сразу. */
+export type RowSource<F> = { values: F } | { promise: Promise<F> } | { error: unknown };
+
+export interface RowSession<R, F> {
+	/** Новое окно, даже если открыли ту же строку. */
+	key: number;
+	info: RowInfo<R>;
+	source: RowSource<F>;
+	/** Отменяет загрузку, когда окно закрыли, открыли другое или страница ушла. */
+	controller: AbortController | null;
 }
 
-export interface GridRowForm<T> extends Omit<FormState<T>, 'row'> {
+/** Ключ частей, которые нужны `GridRowWindow`, а странице нет. */
+export const gridRowFormParts = Symbol('gridRowFormParts');
+
+export interface GridRowForm<R, F = R> {
 	/** Для `features`: открывает строку двойным кликом. */
-	feature: GridFeature<T>;
-	/** Строка, которую правят, вместе с изменениями. `null`: форма закрыта. */
-	row: T | null;
+	feature: GridFeature<R>;
 	/** Открывает строку на правку, например из меню. */
-	open: (row: T) => void;
+	open: (row: R) => void;
 	/** Открывает новую запись с этими значениями. */
-	add: (row: T) => void;
-	/** Пока идёт сохранение, ничего не меняет: поля на это время сделайте недоступными. */
-	change: (patch: Partial<T>) => void;
-	/** `true`: сохранилось. Пока идёт сохранение, повторный вызов ничего не делает. */
-	save: () => Promise<boolean>;
-	/** Закрывает без сохранения. */
+	add: (values: F) => void;
+	/** Закрывает без сохранения и без вопроса. */
 	close: () => void;
+	readonly [gridRowFormParts]: {
+		session: RowSession<R, F> | null;
+		options: GridRowFormOptions<R, F>;
+	};
 }
 
-/** Правка строки в окне. Само окно собирает страница, форма хранит копию строки и следит за сохранением. */
-export function useGridRowForm<T extends object>({ onSave, canEdit }: GridRowFormOptions<T>): GridRowForm<T> {
-	const [form, setForm] = useState<FormState<T> | null>(null);
-	/** Номер открытой формы. Ответ на запрос прежней новую не трогает. */
-	const sessionRef = useRef(0);
-	const isSavingRef = useRef(false);
+/** Правка строки в окне. Окно рисует `GridRowWindow`, значения и проверки живут в форме внутри него. */
+export function useGridRowForm<R extends object, F extends object = R>(options: GridRowFormOptions<R, F>): GridRowForm<R, F> {
+	const [session, setSession] = useState<RowSession<R, F> | null>(null);
+	const { load, canEdit } = options as RowFormBaseOptions<R, F> & { load?: RowLoad<R, F> | undefined };
 
-	const start = (row: T, isNew: boolean) => {
-		sessionRef.current++;
-		isSavingRef.current = false;
-		setForm({ row: { ...row }, isNew, isSaving: false, error: undefined });
-	};
-	const open = (row: T) => {
-		start(row, false);
+	const start = (info: RowInfo<R>, source: RowSource<F>, controller: AbortController | null = null) => {
+		setSession((last) => ({ key: (last?.key ?? 0) + 1, info, source, controller }));
 	};
 
-	const close = () => {
-		sessionRef.current++;
-		isSavingRef.current = false;
-		setForm(null);
+	/** Запрос уходит сразу: значения, которые `load` вернул без ожидания, окно показывает без индикатора. */
+	const open = (row: R) => {
+		const info = { isNew: false, row } as const;
+
+		if (!load) {
+			// без load типы строки и формы совпадают: так велит GridRowFormOptions
+			start(info, { values: { ...row } as unknown as F });
+
+			return;
+		}
+
+		const controller = new AbortController();
+
+		try {
+			const result = load(row, { signal: controller.signal });
+
+			start(info, result instanceof Promise ? { promise: result } : { values: result }, controller);
+		}
+		catch (error) {
+			start(info, { error });
+		}
 	};
+
+	// окно закрыли, открыли другое или страницу покинули: загрузка прежнего не нужна
+	useEffect(
+		() => () => {
+			session?.controller?.abort();
+		},
+		[session]
+	);
 
 	return {
-		row: form && form.row,
-		isNew: form?.isNew ?? false,
-		isSaving: form?.isSaving ?? false,
-		error: form?.error,
 		open,
-		add: (row) => {
-			start(row, true);
+		add: (values) => {
+			start({ isNew: true, row: null }, { values });
 		},
-		change: (patch) => {
-			setForm((current) => current && !current.isSaving ? { ...current, row: { ...current.row, ...patch } } : current);
+		close: () => {
+			setSession(null);
 		},
-		save: async () => {
-			if (!form || isSavingRef.current) {
-				return false;
-			}
-
-			const { row, isNew } = form;
-			const session = sessionRef.current;
-
-			isSavingRef.current = true;
-			setForm({ ...form, isSaving: true, error: undefined });
-
-			try {
-				await onSave(row, { isNew });
-			}
-			catch (error) {
-				if (session === sessionRef.current) {
-					isSavingRef.current = false;
-					setForm((current) => current && { ...current, isSaving: false, error });
-				}
-
-				return false;
-			}
-
-			if (session === sessionRef.current) {
-				close();
-			}
-
-			return true;
-		},
-		close,
 		feature: {
 			onRowDoubleClick: (row, _column, event) => {
 				if ((canEdit?.(row) ?? true) && !event.currentTarget.closest('fieldset:disabled')) {
 					open(row);
 				}
 			}
-		}
+		},
+		[gridRowFormParts]: { session, options }
 	};
 }

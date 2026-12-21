@@ -1,0 +1,22 @@
+.root {
+    margin: 0;
+}
+
+/* Только блокирует поля: раскладку задают форма и окно */
+.fieldset {
+    display: contents;
+}
+
+/* Сервер присылает текст с переносами строк */
+.field-error {
+    white-space: pre-line;
+}
+
+.message {
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-error);
+    overflow-wrap: break-word;
+    white-space: pre-line;
+}

@@ -1,3 +1,9 @@
+@keyframes turn {
+    to {
+        rotate: 1turn;
+    }
+}
+
 .cell {
     position: relative;
 
@@ -37,4 +43,31 @@
 
 .failed {
     background-color: color-mix(in srgb, var(--autobus-color-error) 15%, transparent);
+}
+
+/* Строки формы в окне правки */
+.window-fields {
+    display: grid;
+    gap: calc(var(--autobus-space) * 2);
+    align-content: start;
+}
+
+/* Общая строка ошибок формы над кнопками окна */
+.window-message {
+    padding-inline: calc(var(--autobus-space) * 4);
+}
+
+.window-state {
+    display: grid;
+    place-items: center;
+}
+
+.window-loader {
+    inline-size: calc(var(--autobus-space) * 14);
+    block-size: calc(var(--autobus-space) * 14);
+    border: 3px solid var(--autobus-color-on-surface);
+    border-block-end-color: transparent;
+    border-radius: 50%;
+
+    animation: turn 0.8s linear infinite;
 }
