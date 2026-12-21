@@ -32,6 +32,10 @@ export const builtInMessages = {
 		en: 'Choose a year',
 		ru: 'Выбрать год'
 	},
+	clearColor: {
+		en: 'Clear color',
+		ru: 'Очистить цвет'
+	},
 	clearSelection: {
 		en: 'Clear',
 		ru: 'Снять'
@@ -55,6 +59,26 @@ export const builtInMessages = {
 	collapseLevel: {
 		en: 'Collapse level',
 		ru: 'Свернуть уровень'
+	},
+	colorFormat: {
+		en: 'Format',
+		ru: 'Формат'
+	},
+	colorGradient: {
+		en: 'Gradient view',
+		ru: 'Градиент'
+	},
+	colorHue: {
+		en: 'Hue',
+		ru: 'Оттенок'
+	},
+	colorPalette: {
+		en: 'Palette view',
+		ru: 'Палитра'
+	},
+	colorSaturation: {
+		en: 'Saturation and brightness',
+		ru: 'Насыщенность и яркость'
 	},
 	columnMenu: {
 		en: 'Column menu: {name}',
@@ -152,6 +176,10 @@ export const builtInMessages = {
 		en: 'Move right',
 		ru: 'Сдвинуть вправо'
 	},
+	newColor: {
+		en: 'New color',
+		ru: 'Новый цвет'
+	},
 	next: {
 		en: 'Next',
 		ru: 'Вперёд'
@@ -163,6 +191,10 @@ export const builtInMessages = {
 	no: {
 		en: 'No',
 		ru: 'Нет'
+	},
+	noColor: {
+		en: 'No color',
+		ru: 'Нет цвета'
 	},
 	noData: {
 		en: 'No data',
@@ -212,9 +244,21 @@ export const builtInMessages = {
 		en: 'Previous',
 		ru: 'Назад'
 	},
+	previousColor: {
+		en: 'Previous color',
+		ru: 'Прежний цвет'
+	},
 	previousPage: {
 		en: 'Previous page',
 		ru: 'Предыдущая страница'
+	},
+	rangeEnd: {
+		en: 'Range end',
+		ru: 'Конец диапазона'
+	},
+	rangeStart: {
+		en: 'Range start',
+		ru: 'Начало диапазона'
 	},
 	recordRange: {
 		en: 'Showing records {from} - {to} of {total}',
@@ -279,6 +323,10 @@ export const builtInMessages = {
 	showCalendar: {
 		en: 'Show calendar',
 		ru: 'Показать календарь'
+	},
+	showColorPicker: {
+		en: 'Choose a color',
+		ru: 'Выбрать цвет'
 	},
 	showList: {
 		en: 'Show list',

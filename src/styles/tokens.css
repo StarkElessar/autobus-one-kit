@@ -43,6 +43,11 @@
     --autobus-color-base-active: color-mix(in oklch, var(--autobus-color-base), var(--autobus-color-on-base) 20%);
     --autobus-color-primary-hover: color-mix(in oklch, var(--autobus-color-primary), var(--autobus-color-on-primary) 10%);
     --autobus-color-primary-active: color-mix(in oklch, var(--autobus-color-primary), var(--autobus-color-on-primary) 20%);
+    --autobus-color-primary-emphasis: color-mix(in oklch, var(--autobus-color-primary), var(--autobus-color-on-primary) 15%);
+
+    /* Дорожка ползунка */
+    --autobus-color-track: color-mix(in oklch, var(--autobus-color-surface), var(--autobus-color-on-surface) 25%);
+    --autobus-slider-handle-size: 16px;
 
     /* Производные: ссылка и нерабочий день в календаре */
     --autobus-color-link: var(--autobus-color-primary);

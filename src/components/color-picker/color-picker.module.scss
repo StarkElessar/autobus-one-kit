@@ -1,0 +1,348 @@
+/* Поле с образцом и панель выбора цвета в виде Kendo coloreditor. */
+.popup {
+    overflow-y: auto;
+    border-radius: var(--autobus-radius);
+}
+
+.frame {
+    inline-size: min-content;
+
+    .picker {
+        cursor: pointer;
+        flex: 0 0 auto;
+
+        &:disabled,
+        &[aria-readonly] {
+            cursor: default;
+        }
+
+        /* в поле образец квадратный, как у Kendo icon-picker */
+        .field-sample {
+            align-self: center;
+            inline-size: calc(var(--autobus-space) * 6);
+            block-size: calc(var(--autobus-space) * 6);
+            margin-inline: calc(var(--autobus-space) * 1.5);
+        }
+    }
+}
+
+.sample {
+    position: relative;
+
+    overflow: hidden;
+    display: inline-flex;
+    flex-shrink: 0;
+
+    box-sizing: border-box;
+    inline-size: calc(var(--autobus-space) * 8);
+    block-size: calc(var(--autobus-space) * 3);
+    border: 1px solid var(--autobus-color-border);
+    border-radius: var(--autobus-radius);
+
+    &[data-empty] .sample-mask::before {
+        content: "";
+
+        position: absolute;
+        inset: 0;
+
+        background-color: var(--autobus-color-surface);
+        background-image:
+            linear-gradient(
+                to top right,
+                transparent calc(50% - var(--autobus-space) / 8),
+                var(--autobus-color-error) calc(50% - var(--autobus-space) / 8),
+                var(--autobus-color-error) calc(50% + var(--autobus-space) / 8),
+                transparent calc(50% + var(--autobus-space) / 8)
+            );
+    }
+}
+
+.sample-mask {
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+}
+
+.swatch {
+    display: inline-flex;
+    gap: calc(var(--autobus-space) * 2);
+    align-items: center;
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-on-surface);
+
+    /* образец такой же квадратный, как в поле */
+    .sample {
+        inline-size: calc(var(--autobus-space) * 6);
+        block-size: calc(var(--autobus-space) * 6);
+    }
+}
+
+.swatch-text {
+    white-space: nowrap;
+}
+
+.editor {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: stretch;
+
+    box-sizing: border-box;
+    min-inline-size: calc(var(--autobus-space) * 82);
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    font-weight: 400;
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-on-surface);
+
+    background-color: var(--autobus-color-surface);
+    outline: none;
+}
+
+.header {
+    display: flex;
+    gap: calc(var(--autobus-space) * 2);
+    align-items: flex-start;
+    justify-content: space-between;
+
+    box-sizing: border-box;
+    padding-block-start: calc(var(--autobus-space) * 4);
+    padding-inline: calc(var(--autobus-space) * 4);
+}
+
+.header-actions {
+    display: flex;
+    gap: calc(var(--autobus-space) * 2);
+    align-items: center;
+}
+
+.preview {
+    position: relative;
+    z-index: 1;
+
+    display: flex;
+    flex-flow: column nowrap;
+    gap: var(--autobus-space);
+    align-items: stretch;
+    justify-content: center;
+}
+
+.previous {
+    cursor: pointer;
+
+    display: inline-flex;
+
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--autobus-radius);
+
+    background: none;
+    outline: none;
+
+    &:focus-visible {
+        box-shadow: 0 0 0 var(--autobus-focus-ring-width) var(--autobus-focus-ring-base);
+    }
+}
+
+.current {
+    display: inline-flex;
+}
+
+.views {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--autobus-space) * 4);
+
+    box-sizing: border-box;
+    min-inline-size: calc(var(--autobus-space) * 60);
+    padding-block: calc(var(--autobus-space) * 4);
+    padding-inline: calc(var(--autobus-space) * 4);
+}
+
+.footer {
+    display: flex;
+    gap: calc(var(--autobus-space) * 2);
+    align-items: center;
+    justify-content: flex-end;
+
+    box-sizing: border-box;
+
+    /* кнопки стоят с тем же отступом от края, что и содержимое панели */
+    padding-block: 0 calc(var(--autobus-space) * 4);
+    padding-inline: calc(var(--autobus-space) * 4);
+}
+
+.gradient {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--autobus-space) * 4);
+}
+
+.canvas {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--autobus-space) * 3);
+    padding-inline: calc(var(--autobus-space) * 2);
+}
+
+.square {
+    touch-action: none;
+    user-select: none;
+
+    position: relative;
+
+    block-size: calc(var(--autobus-space) * 62.5);
+    border-radius: var(--autobus-radius);
+}
+
+.square-gradient {
+    pointer-events: none;
+
+    position: absolute;
+    inset: 0;
+
+    border-radius: var(--autobus-radius);
+
+    /* stylelint-disable function-disallowed-list -- цвет краёв квадрата постоянный, не из темы */
+    background-image:
+        linear-gradient(to bottom, transparent, rgb(0 0 0)),
+        linear-gradient(to right, rgb(255 255 255), transparent);
+    /* stylelint-enable function-disallowed-list */
+}
+
+.hue {
+    touch-action: none;
+    user-select: none;
+
+    position: relative;
+
+    block-size: calc(var(--autobus-space) * 2.5);
+    border-radius: calc(var(--autobus-space) * 2.5);
+}
+
+.handle {
+    touch-action: none;
+    cursor: pointer;
+
+    position: absolute;
+    z-index: 1;
+    transform: translate(-50%, -50%);
+
+    box-sizing: border-box;
+    inline-size: calc(var(--autobus-space) * 3.5);
+    block-size: calc(var(--autobus-space) * 3.5);
+    margin: 0;
+    border: 1px solid color-mix(in srgb, var(--autobus-color-surface) 80%, transparent);
+    border-radius: 50%;
+
+    background-color: transparent;
+    outline: 1px solid var(--autobus-color-on-surface);
+    box-shadow:
+        0 calc(var(--autobus-space)) calc(var(--autobus-space) * 2)
+        color-mix(in srgb, var(--autobus-color-on-surface) 10%, transparent);
+
+    &:hover,
+    &:focus-visible,
+    &:active {
+        border-color: var(--autobus-color-surface);
+        outline-color: var(--autobus-color-on-surface);
+    }
+}
+
+.hue-handle {
+    inset-block-start: 50%;
+    border-width: 3px;
+}
+
+.inputs {
+    display: flex;
+    gap: calc(var(--autobus-space) * 2);
+    align-items: flex-start;
+}
+
+.format {
+    flex-shrink: 0;
+    inline-size: calc(var(--autobus-space) * 14);
+}
+
+.hex {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.channels {
+    display: flex;
+    flex: 1;
+    gap: calc(var(--autobus-space) * 2);
+}
+
+.channel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--autobus-space);
+    align-items: stretch;
+}
+
+.channel-input {
+    inline-size: calc(var(--autobus-space) * 14);
+}
+
+.channel-label {
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-placeholder);
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.palette {
+    display: grid;
+    align-self: center;
+    line-height: 0;
+}
+
+.tile {
+    --tile-shadow: color-mix(in srgb, var(--autobus-color-on-surface) 30%, transparent);
+
+    cursor: pointer;
+
+    overflow: hidden;
+
+    box-sizing: border-box;
+    inline-size: calc(var(--autobus-space) * 6);
+    block-size: calc(var(--autobus-space) * 6);
+
+    outline: none;
+
+    transition: box-shadow var(--autobus-transition-duration);
+
+    &:hover {
+        position: relative;
+        z-index: 2;
+        box-shadow:
+            0 0 calc(var(--autobus-space) * 3 / 4) calc(var(--autobus-space) / 4) var(--tile-shadow),
+            inset 0 0 0 1px color-mix(in srgb, var(--autobus-color-surface) 80%, transparent);
+    }
+
+    &:focus {
+        position: relative;
+        z-index: 1;
+        box-shadow:
+            0 0 calc(var(--autobus-space) * 3 / 4) calc(var(--autobus-space) / 4) var(--tile-shadow),
+            inset 0 0 0 1px color-mix(in srgb, var(--autobus-color-surface) 50%, transparent);
+    }
+
+    &[aria-selected="true"] {
+        position: relative;
+        z-index: 1;
+        box-shadow:
+            0 1px calc(var(--autobus-space) * 3 / 4) calc(var(--autobus-space) / 4) var(--tile-shadow),
+            inset 0 0 0 1px var(--autobus-color-surface);
+    }
+}
