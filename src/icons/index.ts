@@ -20,6 +20,7 @@ export { dropletSliderIcon } from './droplet-slider-icon';
 export { eyeIcon } from './eye-icon';
 export { eyeSlashIcon } from './eye-slash-icon';
 export { fileExcelIcon } from './file-excel-icon';
+export { gripVerticalIcon } from './grip-vertical-icon';
 export { groupIcon } from './group-icon';
 export type { IconDefinition } from './icon-definition';
 export { infoCircleIcon } from './info-circle-icon';
