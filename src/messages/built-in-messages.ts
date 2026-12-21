@@ -340,6 +340,10 @@ export const builtInMessages = {
 		en: 'Show time',
 		ru: 'Показать время'
 	},
+	sortableHandle: {
+		en: 'Drag',
+		ru: 'Перетащить'
+	},
 	sortAscending: {
 		en: 'Sort ascending',
 		ru: 'Сортировка по возрастанию'

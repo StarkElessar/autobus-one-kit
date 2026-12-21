@@ -1,0 +1,63 @@
+.root {
+    display: flex;
+    flex-direction: column;
+
+    /* пустой список тоже должен принимать элемент */
+    min-block-size: var(--autobus-control-height);
+
+    &[data-disabled] {
+        opacity: var(--autobus-disabled-opacity);
+    }
+
+    /* без ручки элемент берут удержанием пальца: выделение текста и меню iOS ему мешают */
+    &:not([data-handle]) > .item {
+        user-select: none;
+
+        -webkit-touch-callout: none;
+    }
+}
+
+.item {
+    &[data-dragging] {
+        outline: 1px solid var(--autobus-color-primary);
+        outline-offset: -1px;
+    }
+
+    &[data-disabled] {
+        cursor: default;
+        opacity: var(--autobus-disabled-opacity);
+    }
+}
+
+.hidden {
+    display: none;
+}
+
+.handle {
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+}
+
+.placeholder {
+    box-sizing: border-box;
+    border: 1px dashed var(--autobus-color-primary);
+    border-radius: var(--autobus-radius);
+    background-color: transparent;
+}
+
+.ghost {
+    pointer-events: none;
+
+    position: fixed;
+    z-index: var(--autobus-window-layer);
+
+    overflow: hidden;
+
+    box-sizing: border-box;
+    margin: 0;
+
+    opacity: 0.6;
+    background-color: var(--autobus-color-surface);
+    box-shadow: var(--autobus-shadow-panel);
+}

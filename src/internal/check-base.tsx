@@ -46,7 +46,7 @@ export function CheckBase({
 	};
 
 	return (
-		<span className={cn(styles.root, className)} data-invalid={invalid || undefined}>
+		<span className={cn(styles.root, className)} data-check-control data-invalid={invalid || undefined}>
 			<input {...rest} aria-labelledby={labelledBy} className={styles.mark}/>
 			{hasCaption && <Caption id={captionId} className={styles.caption} onClick={handleClick}>{children}</Caption>}
 		</span>
