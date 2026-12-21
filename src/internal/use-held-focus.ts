@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
 
 /** Под слоем загрузки строки недоступны и теряют фокус. Когда загрузка кончилась, он возвращается, если его не забрал кто-то другой. */
-export function useHeldFocus(isHeld: boolean) {
-	const bodyRef = useRef<HTMLTableSectionElement>(null);
+export function useHeldFocus<T extends HTMLElement>(isHeld: boolean) {
+	const bodyRef = useRef<T>(null);
 
 	useLayoutEffect(
 		() => {

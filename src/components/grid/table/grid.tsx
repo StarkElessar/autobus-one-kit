@@ -12,6 +12,7 @@ import {
 	useRef
 } from 'react';
 
+import { useHeldFocus } from '#internal';
 import { useTranslate } from '#internal/kit-context';
 
 import type { GridColumn, RowKey } from './column';
@@ -26,7 +27,6 @@ import { type TableContent, TableContext } from './table-context';
 import { useFeatureColumns } from './use-feature-columns';
 import { useFeatureLines } from './use-feature-lines';
 import { useGridRows } from './use-grid-rows';
-import { useHeldFocus } from './use-held-focus';
 import { useRowWindow } from './use-row-window';
 
 /** Пустое тело, когда высота грида считается по строкам. Сюда же помещается индикатор загрузки. */
@@ -136,7 +136,7 @@ export function Grid<T>({
 	});
 	const tableRef = useRef<TableContent<T>>({ lines, columns });
 	const isCovered = loading && loadingView === 'overlay';
-	const bodyRef = useHeldFocus(isCovered);
+	const bodyRef = useHeldFocus<HTMLTableSectionElement>(isCovered);
 	const isCollapsed = !rows.length && !loading && !keepEmptyBody;
 	/** Когда высота по строкам, свободного места нет: оно растянуло бы само себя. */
 	const contentSpace = rows.length ? 0 : emptyHeight;

@@ -21,3 +21,4 @@ export { Popup, PopupCloseReason } from './popup';
 export { ScrollStrip } from './scroll-strip';
 export { SliderBase, type SliderCommonProps } from './slider-base';
 export { ToastOutlet } from './toast-outlet';
+export { useHeldFocus } from './use-held-focus';
