@@ -37,6 +37,8 @@ interface PopupProps {
 	 * @default 'list'
 	 */
 	look?: 'list' | 'menu' | undefined;
+	/** Фокус ходит по контролам внутри панели: Tab в ней панель не закрывает. */
+	isTabInside?: boolean | undefined;
 	/** Пора закрыться. Убирает панель тот, кто её отрисовал. */
 	onClose: (reason: PopupCloseReason) => void;
 	className?: string | undefined;
@@ -52,6 +54,7 @@ export function Popup({
 	placement = 'bottom-start',
 	fit,
 	look = 'list',
+	isTabInside = false,
 	onClose,
 	className,
 	children
@@ -101,7 +104,9 @@ export function Popup({
 			};
 
 			const handleKeyDown = (event: KeyboardEvent) => {
-				if (event.key === 'Tab' && !event.isComposing) {
+				const isInside = isTabInside && popupRef.current?.contains(document.activeElement);
+
+				if (event.key === 'Tab' && !event.isComposing && !isInside) {
 					onCloseRef.current(PopupCloseReason.Tab);
 				}
 			};
@@ -115,7 +120,7 @@ export function Popup({
 				document.removeEventListener('keydown', handleKeyDown, { capture: true });
 			};
 		},
-		[anchor]
+		[anchor, isTabInside]
 	);
 
 	// вместе с содержимым: поиск внутри панели забрал бы фокус раньше, чем она закроется

@@ -1,0 +1,141 @@
+.root {
+    touch-action: none;
+    user-select: none;
+
+    position: relative;
+
+    display: flex;
+    gap: calc(var(--autobus-slider-handle-size) / 2);
+    align-items: center;
+
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: var(--autobus-control-height);
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-on-surface);
+
+    &[data-disabled] {
+        opacity: var(--autobus-disabled-opacity);
+        filter: var(--autobus-disabled-filter);
+
+        .track,
+        .handle {
+            cursor: default;
+        }
+    }
+
+    &[data-invalid] {
+        .track {
+            background-color: var(--autobus-color-error);
+        }
+
+        .selection {
+            background-color: var(--autobus-color-error);
+        }
+    }
+}
+
+.track {
+    cursor: pointer;
+
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline: calc(var(--autobus-slider-handle-size) / 2);
+    transform: translateY(-50%);
+
+    block-size: calc(var(--autobus-space) * 2);
+    border-radius: var(--autobus-radius);
+
+    background-color: var(--autobus-color-track);
+}
+
+.selection {
+    pointer-events: none;
+
+    position: absolute;
+    inset-block: 0;
+
+    border-radius: inherit;
+
+    background-color: var(--autobus-color-primary);
+}
+
+.handle {
+    cursor: pointer;
+
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 50%;
+    transform: translate(-50%, -50%);
+
+    box-sizing: border-box;
+    inline-size: var(--autobus-slider-handle-size);
+    block-size: var(--autobus-slider-handle-size);
+    border: 1px solid var(--autobus-color-primary);
+    border-radius: 50%;
+
+    color: var(--autobus-color-on-primary);
+
+    background-color: var(--autobus-color-primary);
+    outline: none;
+
+    /* на телефоне ручку легче поймать пальцем: зона нажатия шире видимого круга */
+    &::before {
+        content: "";
+        position: absolute;
+        inset: calc(var(--autobus-space) * -2.5);
+        border-radius: 50%;
+    }
+
+    &:hover {
+        border-color: var(--autobus-color-primary-emphasis);
+        background-color: var(--autobus-color-primary-hover);
+    }
+
+    &:active {
+        border-color: var(--autobus-color-primary-emphasis);
+        background-color: var(--autobus-color-primary-active);
+    }
+
+    /* как у Kendo: кольцо и после клика мышью, иначе не видно, какая ручка ходит от клавиш */
+    &:focus {
+        box-shadow: 0 0 0 var(--autobus-focus-ring-width) var(--autobus-focus-ring-primary);
+    }
+
+    &[aria-readonly="true"] {
+        cursor: default;
+    }
+}
+
+.tooltip {
+    pointer-events: none;
+
+    position: absolute;
+    z-index: 2;
+    inset-block-end: calc(50% + var(--autobus-space) * 3);
+    transform: translateX(-50%);
+
+    box-sizing: border-box;
+    inline-size: max-content;
+    max-inline-size: min(calc(var(--autobus-space) * 120), 100%);
+    margin: 0;
+    padding-block: var(--autobus-space);
+    padding-inline: calc(var(--autobus-space) * 2);
+    border: 0;
+    border-radius: var(--autobus-radius);
+
+    font-family: var(--autobus-font-family);
+    font-size: calc(var(--autobus-font-size) * 11 / 12);
+    font-weight: 400;
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-on-base);
+    text-align: start;
+    overflow-wrap: break-word;
+    white-space: normal;
+
+    background-color: var(--autobus-color-base);
+    box-shadow: var(--autobus-shadow-panel);
+}

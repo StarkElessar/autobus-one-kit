@@ -19,4 +19,5 @@ export { OverlayDialog } from './overlay-dialog';
 export { Panel } from './panel';
 export { Popup, PopupCloseReason } from './popup';
 export { ScrollStrip } from './scroll-strip';
+export { SliderBase, type SliderCommonProps } from './slider-base';
 export { ToastOutlet } from './toast-outlet';

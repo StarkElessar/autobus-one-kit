@@ -2,6 +2,7 @@ import { Button, ButtonVariant } from '#components/button';
 import { ButtonGroup } from '#components/button-group';
 import { Calendar } from '#components/calendar';
 import { Checkbox } from '#components/checkbox';
+import { ColorPicker } from '#components/color-picker';
 import { ComboBox } from '#components/combo-box';
 import { DatePicker } from '#components/date-picker';
 import { DropDownList } from '#components/drop-down-list';
@@ -11,6 +12,7 @@ import { MainMenu } from '#components/main-menu';
 import { Menu } from '#components/menu';
 import { NumericInput } from '#components/numeric-input';
 import { RadioGroup } from '#components/radio-group';
+import { RangeSlider } from '#components/range-slider';
 import { Tabs } from '#components/tabs';
 import { TextArea } from '#components/text-area';
 import { calendarIcon, caretAltDownIcon, type IconDefinition, saveIcon } from '#icons';
@@ -74,6 +76,19 @@ const datePickerHtml = [
 	`<input class="k-input-inner" value="18.12.2026">${openButtonHtml(calendarIcon)}`,
 	'</span>'
 ].join('');
+
+const trackInset = 'Дорожка отступает на полручки от краёв, чтобы ручки на краях не вылезали за ползунок, RS-11';
+
+const colorPickerHtml = (previewClass = '', maskStyle = ' style="background-color: #1e88e5"') => [
+	'<span class="k-colorpicker k-picker k-icon-picker k-picker-md k-picker-solid k-rounded-md">',
+	'<span class="k-input-inner">',
+	`<span class="k-value-icon k-color-preview${previewClass}"><span class="k-color-preview-mask"${maskStyle}></span></span>`,
+	'</span>',
+	arrowHtml,
+	'</span>'
+].join('');
+
+const renderColorPicker = (value: string | null = '#1e88e5') => <ColorPicker defaultValue={value}/>;
 
 /** Неделя с 14 декабря, выбрано 18-е. */
 const calendarHtml = [
@@ -234,6 +249,23 @@ const sectionHeader = { reference: '.k-panelbar-header > .k-link', kit: 'button'
 
 const menuItem = { reference: '.k-link', kit: '[role="menuitem"]' };
 
+const rangeSliderHtml = [
+	'<div style="width: 300px">',
+	'<div class="k-slider k-rangeslider k-slider-horizontal" style="width: 100%; --kendo-slider-start: 20; --kendo-slider-end: 60">',
+	'<div class="k-slider-track-wrap">',
+	'<div class="k-slider-track"></div>',
+	'<div class="k-slider-selection"></div>',
+	'<div class="k-draghandle k-draghandle-start" tabindex="0"></div>',
+	'<div class="k-draghandle k-draghandle-end" tabindex="0"></div>',
+	'</div></div></div>'
+].join('');
+
+const renderRangeSlider = () => (
+	<div style={{ inlineSize: 300 }}>
+		<RangeSlider min={0} max={100} defaultValue={[20, 60]}/>
+	</div>
+);
+
 export const cases: readonly StandCase[] = [
 	{
 		name: 'menu-item',
@@ -378,6 +410,30 @@ export const cases: readonly StandCase[] = [
 		target: button,
 		states: [StandState.Normal, StandState.Hover],
 		accepted: arrowAccepted
+	},
+	{
+		name: 'color-picker',
+		referenceHtml: colorPickerHtml(),
+		render: () => renderColorPicker(),
+		target: { reference: '.k-colorpicker', kit: 'span:has(> button)' },
+		states: [StandState.Normal],
+		accepted: { height }
+	},
+	{
+		name: 'color-picker-swatch',
+		referenceHtml: colorPickerHtml(),
+		render: () => renderColorPicker(),
+		target: { reference: '.k-color-preview', kit: 'button > span:first-child' },
+		states: [StandState.Normal],
+		accepted: {}
+	},
+	{
+		name: 'color-picker-empty-swatch',
+		referenceHtml: colorPickerHtml(' k-no-color', ''),
+		render: () => renderColorPicker(null),
+		target: { reference: '.k-color-preview.k-no-color', kit: 'button > span:first-child[data-empty]' },
+		states: [StandState.Normal],
+		accepted: {}
 	},
 	{
 		name: 'calendar-day',
@@ -598,5 +654,37 @@ export const cases: readonly StandCase[] = [
 		target: { reference: '.k-item:nth-child(1)', kit: '[role="menuitem"]:nth-child(1)' },
 		states: [StandState.Normal],
 		accepted: barAccepted('255,255,255,255')
+	},
+	{
+		name: 'range-slider',
+		referenceHtml: rangeSliderHtml,
+		render: renderRangeSlider,
+		target: { reference: '.k-slider', kit: '[role="group"]' },
+		states: [StandState.Normal],
+		accepted: { height: { kit: '30px', reason: 'Высота контрола, решение проекта RS-11' } }
+	},
+	{
+		name: 'range-slider-track',
+		referenceHtml: rangeSliderHtml,
+		render: renderRangeSlider,
+		target: { reference: '.k-slider-track', kit: '[data-slider-track]' },
+		states: [StandState.Normal],
+		accepted: { width: { kit: '284px', reason: trackInset } }
+	},
+	{
+		name: 'range-slider-selection',
+		referenceHtml: rangeSliderHtml,
+		render: renderRangeSlider,
+		target: { reference: '.k-slider-selection', kit: '[data-slider-selection]' },
+		states: [StandState.Normal],
+		accepted: { width: { kit: '113.59375px', reason: trackInset } }
+	},
+	{
+		name: 'range-slider-handle',
+		referenceHtml: rangeSliderHtml,
+		render: renderRangeSlider,
+		target: { reference: '.k-draghandle-start', kit: '[data-slider-track] + [role="slider"]' },
+		states: [StandState.Normal, StandState.Hover, StandState.Focus],
+		accepted: {}
 	}
 ];

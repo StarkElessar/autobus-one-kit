@@ -120,9 +120,10 @@ try {
 
 				const element = frame.locator(target[side]);
 				const controls = page.locator('button, input, textarea, [tabindex]');
+				const control = element.and(controls).or(element.locator(controls)).first();
 
-				// у поля со стрелкой внутри ещё и кнопка, первым идёт сам ввод
-				await enterState(page, element.and(controls).or(element.locator(controls)).first(), state);
+				// у поля со стрелкой внутри ещё и кнопка, первым идёт сам ввод; образец и стрелка получают мышь сами
+				await enterState(page, await control.count() > 0 ? control : element, state);
 				await frame.screenshot({ path: resolve(shotsDir, `${name}-${state}-${side}.png`) });
 
 				return frame.locator(target[side]).evaluate(readStyles);

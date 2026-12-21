@@ -41,6 +41,8 @@
     --autobus-color-primary-hover: #3f7ea3;
     --autobus-color-primary-active: #6fbddd;
     --autobus-color-link: #039;
+    --autobus-color-primary-emphasis: #5890ff;
+    --autobus-color-track: #c2c8cb;
 
     /* Невыбранная вкладка цветом ссылки */
     --autobus-color-tab: var(--autobus-color-link);
