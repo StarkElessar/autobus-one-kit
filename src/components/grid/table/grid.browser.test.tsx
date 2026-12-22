@@ -142,7 +142,8 @@ test('GT-4: свободное место делится пропорциона�
 	const wide = columns.map((column) => ({ ...column, cell: () => <div style={{ inlineSize: 200 }}>Картинка</div> }));
 
 	await rerender(frame(grid({ columns: wide }), { inlineSize: 250 }));
-	expect(widths(table().tHead)).toEqual([60, 120, 180]);
+	// новую ширину браузер сообщает гриду кадром позже
+	await expect.poll(() => widths(table().tHead)).toEqual([60, 120, 180]);
 	expect(scroller().scrollWidth).toBe(360);
 });
 
