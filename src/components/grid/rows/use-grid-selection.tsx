@@ -31,6 +31,14 @@ const noSelection: readonly RowKey[] = [];
 const canSelect = ({ target, currentTarget }: MouseEvent<HTMLElement>) =>
 	!currentTarget.closest('fieldset:disabled') && !(target as Element).closest('tr[data-new]');
 
+/** Кликом выделили текст строки. Выделенное в другом месте не в счёт: на строке, которую можно нести, браузер его не сбрасывает. */
+const hasTextSelected = ({ target }: MouseEvent<HTMLElement>) => {
+	const selection = document.getSelection();
+	const row = (target as Element).closest('tr[data-index]');
+
+	return row !== null && selection?.isCollapsed === false && selection.containsNode(row, true);
+};
+
 /** Выбор строк: одна строка или много, с флажками в колонке и полосой над таблицей. */
 export function useGridSelection<T>({
 	getRowKey,
@@ -126,7 +134,7 @@ export function useGridSelection<T>({
 			? <SelectAll rows={rows} getRowKey={getRowKey} selected={selected} onChange={changeAll}/>
 			: title,
 		onRowClick: (row, _column, event) => {
-			const hasSelectedText = document.getSelection()?.isCollapsed === false;
+			const hasSelectedText = hasTextSelected(event);
 			const isSecondClick = event.detail === 2;
 
 			if (!canSelect(event)) {

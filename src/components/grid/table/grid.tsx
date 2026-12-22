@@ -7,6 +7,7 @@ import {
 	Fragment,
 	type ReactNode,
 	type RefObject,
+	useEffect,
 	useLayoutEffect,
 	useMemo,
 	useRef
@@ -123,6 +124,7 @@ export function Grid<T>({
 		headRef,
 		footRef,
 		items,
+		scrollToIndex,
 		measureRow,
 		before,
 		after,
@@ -135,6 +137,11 @@ export function Grid<T>({
 		scrollKey: [scrollKey, ...features.map((feature) => feature.scrollKey)].join(' ')
 	});
 	const tableRef = useRef<TableContent<T>>({ lines, columns });
+	const lastScrollRequestRef = useRef<GridFeature<T>['scrollToRow']>(undefined);
+	const scrollRequest = features.reduce<GridFeature<T>['scrollToRow']>(
+		(request, feature) => feature.scrollToRow ?? request,
+		undefined
+	);
 	const isCovered = loading && loadingView === 'overlay';
 	const bodyRef = useHeldFocus<HTMLTableSectionElement>(isCovered);
 	const isCollapsed = !rows.length && !loading && !keepEmptyBody;
@@ -163,6 +170,30 @@ export function Grid<T>({
 			tableRef.current = { lines, columns };
 		},
 		[lines, columns]
+	);
+
+	useEffect(
+		() => {
+			if (scrollRequest === undefined) {
+				lastScrollRequestRef.current = undefined;
+
+				return;
+			}
+
+			if (scrollRequest === lastScrollRequestRef.current) {
+				return;
+			}
+
+			const index = lines.findIndex((line) => !(line instanceof GridLine) && getRowKey(line) === scrollRequest.key);
+
+			if (index < 0) {
+				return;
+			}
+
+			lastScrollRequestRef.current = scrollRequest;
+			scrollToIndex(index, { align: 'auto' });
+		},
+		[scrollRequest, lines, getRowKey, scrollToIndex]
 	);
 
 	return (

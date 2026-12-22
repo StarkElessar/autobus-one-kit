@@ -2113,3 +2113,111 @@ test('TV-9: вложенный узел со значением 0 отмечае
 	await expect.poll(() => onCheckedChange.mock.calls.length).toBe(1);
 	expect(onCheckedChange.mock.calls[0]?.[0]).toEqual([0]);
 });
+
+const finger = { pointerType: 'touch' };
+
+test('TV-11: свайп пальцем прокручивает дерево, а удержание берёт узел', async () => {
+	const onDrop = vi.fn<(event: TreeDropEvent<Node>) => void>();
+
+	await render(
+		<TreeView
+			data={tree}
+			getKey={getKey}
+			getChildren={getChildren}
+			getText={getText}
+			draggable
+			onDrop={onDrop}
+		/>
+	);
+
+	const start = centerOf(itemByKey(2));
+	const touchMove = () => {
+		const event = new Event('touchmove', { bubbles: true, cancelable: true });
+
+		itemByKey(2).dispatchEvent(event);
+
+		return event.defaultPrevented;
+	};
+
+	pointer('pointerdown', itemByKey(2), start.clientX, start.clientY, finger);
+	pointer('pointermove', document, start.clientX, start.clientY + 20, finger);
+	expect(touchMove()).toBe(false);
+	await wait(400);
+	expect(root().hasAttribute('data-dragging')).toBe(false);
+	pointer('pointerup', document, start.clientX, start.clientY + 20, finger);
+
+	pointer('pointerdown', itemByKey(2), start.clientX, start.clientY, finger);
+	pointer('pointermove', document, start.clientX + 5, start.clientY, finger);
+	await frames();
+	expect(root().hasAttribute('data-dragging')).toBe(false);
+	await expect.poll(() => root().hasAttribute('data-dragging'), { timeout: 2000 }).toBe(true);
+	expect(touchMove()).toBe(true);
+	const point = pointAt(itemByKey(3), 'inside');
+
+	pointer('pointermove', document, point.clientX, point.clientY, finger);
+	pointer('pointerup', document, point.clientX, point.clientY, finger);
+	await frames();
+	expect(onDrop).toHaveBeenCalledOnce();
+	expect(onDrop.mock.lastCall?.[0]).toMatchObject({ position: 'inside' });
+});
+
+test('TV-11: после прокрутки колесом узел встаёт туда, где стоит указатель, и сам остаётся в разметке', async () => {
+	const onDrop = vi.fn<(event: TreeDropEvent<Node>) => void>();
+
+	await render(
+		<TreeView
+			data={bigTree}
+			getKey={getKey}
+			getChildren={getChildren}
+			getText={getText}
+			draggable
+			defaultExpandedKeys={bigRootKeys}
+			height={300}
+			onDrop={onDrop}
+		/>
+	);
+	await expect.poll(() => maybeItemByKey(1) !== null).toBe(true);
+	const items = itemElements();
+	const source = items[2];
+	const target = items[4];
+
+	if (!source || !target) {
+		throw new Error('Узлы не найдены');
+	}
+
+	const sourceKey = Number(source.dataset.key);
+
+	startDrag(source);
+	const point = moveTo(target, 'inside');
+
+	await frames();
+	scroller().scrollTop = 3000;
+	await frames(5);
+	expect(maybeItemByKey(sourceKey)).not.toBeNull();
+	const under = document.elementFromPoint(point.clientX, point.clientY)?.closest<HTMLElement>('[data-tree-item]')?.dataset.key;
+
+	expect(under).not.toBe(target.dataset.key);
+	expect(itemByKey(Number(under)).hasAttribute('data-drop-position')).toBe(true);
+	pointer('pointerup', document, point.clientX, point.clientY);
+	await frames();
+	expect(String(onDrop.mock.lastCall && getKey(onDrop.mock.lastCall[0].target))).toBe(under);
+});
+
+test('TV-12: свёрнутый узел раскрывается, даже если класть в него самого нельзя', async () => {
+	await render(
+		<TreeView
+			data={tree}
+			getKey={getKey}
+			getChildren={getChildren}
+			getText={getText}
+			draggable
+			canDrop={() => false}
+		/>
+	);
+
+	startDrag(itemByKey(2));
+	moveTo(itemByKey(3), 'inside');
+	await expect.poll(() => maybeItemByKey(31) !== null, { timeout: 2000 }).toBe(true);
+	await userEvent.keyboard('{Escape}');
+	await frames();
+});

@@ -6,6 +6,7 @@ import { Button } from '#components/button';
 import { useTranslate } from '#internal/kit-context';
 
 import type { RowKey } from '../table/column';
+import { TopBar } from '../table/top-bar';
 
 interface SelectionBarProps<T> {
 	/** Загруженные строки. */
@@ -61,7 +62,7 @@ export function SelectionBar<T>({
 	}
 
 	return (
-		<div role='group' aria-label={translate('selection')} className={styles.bar}>
+		<TopBar aria-label={translate('selection')}>
 			<span className={styles.count}>{translate('selectedCount', { count: selectedKeys.length })}</span>
 			<Button
 				disabled={!selectedKeys.length}
@@ -71,6 +72,6 @@ export function SelectionBar<T>({
 			>
 				{translate('clearSelection')}
 			</Button>
-		</div>
+		</TopBar>
 	);
 }

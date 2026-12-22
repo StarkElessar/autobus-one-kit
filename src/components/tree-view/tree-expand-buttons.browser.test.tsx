@@ -5,6 +5,7 @@ import { beforeEach, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
+import { chevronDoubleDownIcon, chevronDoubleUpIcon, chevronDownIcon, chevronUpIcon } from '#icons';
 import { applyTheme } from '#storybook/themes';
 
 import { getTreePath, TreeExpandButtons, type TreeKey, TreeView } from '.';
@@ -135,6 +136,14 @@ test('TV-19: кнопки идут в заданном порядке, с под
 	expect(buttons.every((button) => button.tagName === 'BUTTON')).toBe(true);
 	expect(buttons.every((button) => button.textContent.trim() === '')).toBe(true);
 	expect(buttons.every((button) => button.querySelector('svg') !== null)).toBe(true);
+});
+
+test('TV-19: иконки те же, что у кнопок групп грида', async () => {
+	await render(<Page/>);
+
+	expect(expandButtons().map((button) => button.querySelector('path')?.getAttribute('d'))).toEqual(
+		[chevronUpIcon, chevronDoubleUpIcon, chevronDownIcon, chevronDoubleDownIcon].map(({ path }) => path)
+	);
 });
 
 test('TV-19: в свёрнутом дереве выключены сворачивание уровня и всего', async () => {

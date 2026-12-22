@@ -520,6 +520,21 @@ test('GS-4: выделенный текст не выделяет строку �
 	document.getSelection()?.removeAllRanges();
 });
 
+test('GS-4: текст, выделенный в другом месте страницы, не мешает выделить строку, которую можно нести', async () => {
+	const onChange = vi.fn<(keys: readonly RowKey[]) => void>();
+
+	await render(
+		<>
+			<p>Выделенный текст над таблицей</p>
+			<DragExample onSelectedKeysChange={onChange}/>
+		</>
+	);
+	document.getSelection()?.selectAllChildren(page.getByText('Выделенный текст над таблицей').element());
+	await userEvent.click(cell(0, 'name'));
+	expect(onChange).toHaveBeenCalledExactlyOnceWith([1]);
+	document.getSelection()?.removeAllRanges();
+});
+
 test('GS-4: двойной клик возвращает выбор к исходному', async () => {
 	const onChange = vi.fn<(keys: readonly RowKey[]) => void>();
 

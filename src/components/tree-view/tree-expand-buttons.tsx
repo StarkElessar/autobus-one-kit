@@ -4,13 +4,9 @@ import cn from 'classnames';
 import { type ComponentPropsWithRef, useMemo } from 'react';
 
 import { Button } from '#components/button';
-import {
-	arrowDownIcon,
-	arrowUpIcon,
-	chevronDoubleDownIcon,
-	chevronDoubleUpIcon
-} from '#icons';
 import { useTranslate } from '#internal/kit-context';
+
+import { LevelAction, levelIcons } from '../grid/table/level-action';
 
 import { getTreeExpandActions } from './tree-expand-actions';
 import type { TreeKey } from './tree-types';
@@ -42,26 +38,22 @@ export function TreeExpandButtons<T>({
 	);
 	const buttons = [
 		{
-			action: 'collapse-level',
-			icon: arrowUpIcon,
+			action: LevelAction.CollapseLevel,
 			message: 'treeCollapseLevel' as const,
 			next: actions.collapseLevel
 		},
 		{
-			action: 'collapse-all',
-			icon: chevronDoubleUpIcon,
+			action: LevelAction.CollapseAll,
 			message: 'treeCollapseAll' as const,
 			next: actions.collapseAll
 		},
 		{
-			action: 'expand-level',
-			icon: arrowDownIcon,
+			action: LevelAction.ExpandLevel,
 			message: 'treeExpandLevel' as const,
 			next: actions.expandLevel
 		},
 		{
-			action: 'expand-all',
-			icon: chevronDoubleDownIcon,
+			action: LevelAction.ExpandAll,
 			message: 'treeExpandAll' as const,
 			next: actions.expandAll
 		}
@@ -69,14 +61,14 @@ export function TreeExpandButtons<T>({
 
 	return (
 		<div {...rest} role='group' className={cn(styles.root, className)}>
-			{buttons.map(({ action, icon, message, next }) => {
+			{buttons.map(({ action, message, next }) => {
 				const label = translate(message);
 
 				return (
 					<Button
 						key={action}
 						className={styles.button}
-						icon={icon}
+						icon={levelIcons[action]}
 						aria-label={label}
 						title={label}
 						data-tree-expand={action}

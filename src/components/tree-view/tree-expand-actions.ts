@@ -17,27 +17,28 @@ export function getTreeExpandActions<T>(
 	const expanded = new Set(expandedKeys);
 	const nodes: Array<{ key: TreeKey; level: number; hasChildren: boolean; expanded: boolean; visible: boolean }> = [];
 
-	const walk = (list: readonly T[], level: number, visible: boolean) => {
-		for (const node of list) {
-			const key = getKey(node);
-			const children = getChildren?.(node);
-			const hasChildren = children !== undefined && children !== null && children.length > 0;
-			const nodeExpanded = hasChildren && expanded.has(key);
+	// свой стек вместо рекурсии: у очень глубокого дерева стек вызовов кончается
+	const stack = data.map((node) => ({ node, level: 0, visible: true })).reverse();
 
-			nodes.push({ key, level, hasChildren, expanded: nodeExpanded, visible });
+	for (let item = stack.pop(); item; item = stack.pop()) {
+		const { node, level, visible } = item;
+		const key = getKey(node);
+		const children = getChildren?.(node) ?? [];
+		const hasChildren = children.length > 0;
+		const nodeExpanded = hasChildren && expanded.has(key);
 
-			if (hasChildren) {
-				walk(children, level + 1, visible && nodeExpanded);
-			}
+		nodes.push({ key, level, hasChildren, expanded: nodeExpanded, visible });
+
+		for (let index = children.length - 1; index >= 0; index--) {
+			stack.push({ node: children[index] as T, level: level + 1, visible: visible && nodeExpanded });
 		}
-	};
+	}
 
-	walk(data, 0, true);
-
-	const expandedWithChildren = nodes.filter((node) => node.hasChildren && node.expanded);
+	// раскрытые внутри свёрнутых веток не считаются: на экране от них ничего не изменится
+	const visibleExpanded = nodes.filter((node) => node.visible && node.expanded);
 	let deepest = -1;
 
-	for (const node of expandedWithChildren) {
+	for (const node of visibleExpanded) {
 		if (node.level > deepest) {
 			deepest = node.level;
 		}
@@ -46,7 +47,7 @@ export function getTreeExpandActions<T>(
 	let collapseLevel: readonly TreeKey[] | null = null;
 
 	if (deepest >= 0) {
-		const remove = new Set(nodes.filter((node) => node.hasChildren && node.expanded && node.level === deepest).map((node) => node.key));
+		const remove = new Set(visibleExpanded.filter((node) => node.level === deepest).map((node) => node.key));
 
 		collapseLevel = expandedKeys.filter((key) => !remove.has(key));
 	}
