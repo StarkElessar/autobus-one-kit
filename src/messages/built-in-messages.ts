@@ -368,6 +368,66 @@ export const builtInMessages = {
 		en: 'Unpin',
 		ru: 'Открепить'
 	},
+	uploadCancel: {
+		en: 'Cancel upload',
+		ru: 'Отменить загрузку'
+	},
+	uploadDone: {
+		en: 'Done',
+		ru: 'Готово'
+	},
+	uploadDropHint: {
+		en: 'drop files here to upload',
+		ru: 'перетащите сюда файлы для загрузки'
+	},
+	uploadInvalidExtension: {
+		en: 'File type not allowed',
+		ru: 'Недопустимый тип файла'
+	},
+	uploadInvalidMaxSize: {
+		en: 'File size too large',
+		ru: 'Файл слишком большой'
+	},
+	uploadRemove: {
+		en: 'Remove',
+		ru: 'Удалить'
+	},
+	uploadRemoveFailed: {
+		en: 'Could not remove',
+		ru: 'Не удалось удалить'
+	},
+	uploadRetry: {
+		en: 'Retry',
+		ru: 'Повторить'
+	},
+	uploadSelect: {
+		en: 'Select files...',
+		ru: 'Выбрать...'
+	},
+	uploadSizeKb: {
+		en: 'KB',
+		ru: 'КБ'
+	},
+	uploadSizeMb: {
+		en: 'MB',
+		ru: 'МБ'
+	},
+	uploadStatusFailed: {
+		en: 'upload failed',
+		ru: 'загрузка прервана'
+	},
+	uploadStatusUploaded: {
+		en: 'uploaded',
+		ru: 'загружено'
+	},
+	uploadStatusUploading: {
+		en: 'uploading',
+		ru: 'загружается'
+	},
+	uploadUploading: {
+		en: 'Uploading...',
+		ru: 'Загружается...'
+	},
 	week: {
 		en: 'Week {number}',
 		ru: 'Неделя {number}'
