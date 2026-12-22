@@ -356,6 +356,22 @@ export const builtInMessages = {
 		en: 'Today, {date}',
 		ru: 'Сегодня, {date}'
 	},
+	treeCollapseAll: {
+		en: 'Collapse all',
+		ru: 'Свернуть всё'
+	},
+	treeCollapseLevel: {
+		en: 'Collapse level',
+		ru: 'Свернуть уровень'
+	},
+	treeExpandAll: {
+		en: 'Expand all',
+		ru: 'Развернуть всё'
+	},
+	treeExpandLevel: {
+		en: 'Expand level',
+		ru: 'Развернуть уровень'
+	},
 	typeToSearch: {
 		en: 'Start typing, minimum length: {count}',
 		ru: 'Начните вводить, минимум {count} симв.'

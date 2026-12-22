@@ -1,4 +1,6 @@
+export { arrowDownIcon } from './arrow-down-icon';
 export { arrowRotateCwIcon } from './arrow-rotate-cw-icon';
+export { arrowUpIcon } from './arrow-up-icon';
 export { calendarIcon } from './calendar-icon';
 export { caretAltDownIcon } from './caret-alt-down-icon';
 export { caretAltLeftIcon } from './caret-alt-left-icon';

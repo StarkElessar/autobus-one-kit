@@ -1,0 +1,222 @@
+@keyframes turn {
+    to {
+        rotate: 1turn;
+    }
+}
+
+.root {
+    --tree-indent: calc(var(--autobus-space) * 6);
+
+    display: flex;
+    flex-direction: column;
+
+    box-sizing: border-box;
+    min-inline-size: 0;
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-text);
+
+    background-color: var(--autobus-color-surface);
+
+    &[data-disabled] {
+        opacity: var(--autobus-disabled-opacity);
+        filter: var(--autobus-disabled-filter);
+
+        .item {
+            cursor: default;
+        }
+    }
+}
+
+.body {
+    position: relative;
+
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+
+    min-block-size: 0;
+}
+
+.scroller {
+    overflow: auto;
+    overscroll-behavior: contain;
+    flex: 1 1 auto;
+
+    min-block-size: 0;
+
+    outline: none;
+}
+
+/* Высота всего дерева, хотя нарисованы только видимые строки */
+.content {
+    position: relative;
+}
+
+.row {
+    position: absolute;
+    inset: 0 0 auto;
+}
+
+.item {
+    user-select: none;
+
+    display: flex;
+    gap: calc(var(--autobus-space) * 1);
+    align-items: center;
+
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding-block: var(--autobus-space);
+    padding-inline:
+        calc(
+            var(--autobus-space) * 3 + var(--tree-level, 0) * var(--tree-indent)
+        ) calc(var(--autobus-space) * 3);
+
+    outline: none;
+
+    transition-duration: var(--autobus-transition-duration);
+    transition-property: color, background-color, box-shadow;
+
+    &:hover {
+        background-color: var(--autobus-color-panel-hover);
+    }
+
+    &[data-selected] {
+        color: var(--autobus-color-on-primary);
+        background-color: var(--autobus-color-primary);
+
+        &:hover {
+            background-color: var(--autobus-color-primary-hover);
+        }
+    }
+
+    &:focus-visible {
+        box-shadow: inset 0 0 0 var(--autobus-focus-ring-width) var(--autobus-focus-ring-check);
+    }
+
+    &[data-drop-position="before"] {
+        box-shadow: inset 0 calc(var(--autobus-space) * 0.75) 0 0 var(--autobus-color-primary);
+    }
+
+    &[data-drop-position="after"] {
+        box-shadow: inset 0 calc(var(--autobus-space) * -0.75) 0 0 var(--autobus-color-primary);
+    }
+
+    &[data-drop-position="inside"] {
+        background-color: color-mix(in srgb, var(--autobus-color-primary) 15%, var(--autobus-color-surface));
+        outline: 1px solid var(--autobus-color-primary);
+        outline-offset: -1px;
+    }
+
+    &[data-drop-denied] {
+        cursor: not-allowed;
+
+        &[data-drop-position="inside"] {
+            background-color: color-mix(in srgb, var(--autobus-color-error) 12%, var(--autobus-color-surface));
+            outline-color: var(--autobus-color-error);
+        }
+    }
+
+    .checkbox input[data-tree-checkbox]:indeterminate {
+        border-color: var(--autobus-color-primary);
+        color: var(--autobus-color-on-primary);
+        background-color: var(--autobus-color-primary);
+
+        &::before {
+            content: "";
+
+            display: block;
+
+            block-size: 100%;
+
+            background-color: currentcolor;
+            clip-path: inset(42% 18% round var(--autobus-check-radius));
+        }
+    }
+}
+
+.toggle {
+    cursor: pointer;
+
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+
+    inline-size: calc(var(--autobus-space) * 6);
+    block-size: calc(var(--autobus-space) * 6);
+}
+
+.toggle-placeholder {
+    flex: none;
+    align-self: stretch;
+    inline-size: calc(var(--autobus-space) * 6);
+}
+
+.checkbox {
+    flex: none;
+    align-self: center;
+    padding-inline: var(--autobus-space);
+}
+
+.text {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.empty {
+    padding: calc(var(--autobus-space) * 2);
+    color: var(--autobus-color-placeholder);
+}
+
+.veil {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+
+    display: grid;
+    place-items: center;
+
+    background-color: color-mix(in srgb, var(--autobus-color-surface) 60%, transparent);
+}
+
+.loader {
+    inline-size: calc(var(--autobus-space) * 14);
+    block-size: calc(var(--autobus-space) * 14);
+    border: 3px solid var(--autobus-color-on-surface);
+    border-block-end-color: transparent;
+    border-radius: 50%;
+
+    animation: turn 0.8s linear infinite;
+}
+
+.ghost {
+    pointer-events: none;
+
+    position: fixed;
+    z-index: var(--autobus-window-layer);
+
+    overflow: hidden;
+
+    box-sizing: border-box;
+    max-inline-size: calc(var(--autobus-space) * 80);
+    padding-block: var(--autobus-space);
+    padding-inline: calc(var(--autobus-space) * 2);
+    border: 1px solid var(--autobus-color-border);
+    border-radius: var(--autobus-radius);
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    opacity: 0.85;
+    background-color: var(--autobus-color-surface);
+    box-shadow: var(--autobus-shadow-panel);
+}
