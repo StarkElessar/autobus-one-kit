@@ -364,6 +364,10 @@ export const builtInMessages = {
 		en: 'Collapse level',
 		ru: 'Свернуть уровень'
 	},
+	treeCollapseRow: {
+		en: 'Collapse row',
+		ru: 'Свернуть строку'
+	},
 	treeExpandAll: {
 		en: 'Expand all',
 		ru: 'Развернуть всё'
@@ -371,6 +375,14 @@ export const builtInMessages = {
 	treeExpandLevel: {
 		en: 'Expand level',
 		ru: 'Развернуть уровень'
+	},
+	treeExpandRow: {
+		en: 'Expand row',
+		ru: 'Развернуть строку'
+	},
+	treeLevels: {
+		en: 'Tree levels',
+		ru: 'Уровни дерева'
 	},
 	typeToSearch: {
 		en: 'Start typing, minimum length: {count}',

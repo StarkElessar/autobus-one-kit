@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
 
 import type { GridColumn } from '../table/column';
+import { LevelAction } from '../table/level-action';
 
-import { createGroups, getActionGroups, getGroupColumns, LevelAction } from './group';
+import { createGroups, getActionGroups, getGroupColumns } from './group';
 
 interface Order {
 	city: string;

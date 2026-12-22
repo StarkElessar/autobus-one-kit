@@ -1,4 +1,5 @@
 import type { GridColumn, GroupValue } from '../table/column';
+import { LevelAction } from '../table/level-action';
 
 export const indentPrefix = '$group-';
 
@@ -70,15 +71,6 @@ const getAllGroups = <T>(groups: ReadonlyArray<GridGroup<T>>): Array<GridGroup<T
 /** Группы, у которых виден заголовок. */
 const getShownGroups = <T>(groups: ReadonlyArray<GridGroup<T>>, collapsed: ReadonlySet<string>): Array<GridGroup<T>> =>
 	groups.flatMap((group) => [group, ...collapsed.has(group.key) ? [] : getShownGroups(group.groups, collapsed)]);
-
-export const LevelAction = {
-	CollapseLevel: 'collapse-level',
-	CollapseAll: 'collapse-all',
-	ExpandLevel: 'expand-level',
-	ExpandAll: 'expand-all'
-} as const;
-
-export type LevelAction = typeof LevelAction[keyof typeof LevelAction];
 
 /** Группы, которые должна свернуть или раскрыть кнопка. Пустой список: ей нечего делать. */
 export const getActionGroups = <T>(action: LevelAction, groups: ReadonlyArray<GridGroup<T>>, collapsed: ReadonlySet<string>) => {

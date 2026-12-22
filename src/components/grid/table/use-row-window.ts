@@ -103,6 +103,7 @@ export function useRowWindow({
 		headRef,
 		footRef,
 		items,
+		scrollToIndex: virtualizer.scrollToIndex,
 		measureRow: virtualizer.measureElement,
 		/** Место строк над отрисованными. */
 		before: items[0]?.start ?? 0,

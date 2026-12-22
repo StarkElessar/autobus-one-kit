@@ -9,6 +9,7 @@ import { useTranslate } from '#internal/kit-context';
 
 import { type GridSort, SortDirection } from '../query/query';
 import type { GridColumn } from '../table/column';
+import { TopBar } from '../table/top-bar';
 
 interface GroupBarProps<T> {
 	ref: Ref<HTMLDivElement>;
@@ -82,7 +83,7 @@ export function GroupBar<T>({
 	};
 
 	return (
-		<div ref={ref} role='group' aria-label={translate('grouping')} className={styles.bar}>
+		<TopBar ref={ref} aria-label={translate('grouping')}>
 			<div className={styles.groups}>
 				{groups.map(renderGroup)}
 				<span data-drop={dropIndex === groups.length || undefined} className={styles.end}>
@@ -91,6 +92,6 @@ export function GroupBar<T>({
 			</div>
 			{onApply && <Button disabled={!isChanged} onClick={onApply}>{translate('apply')}</Button>}
 			{children}
-		</div>
+		</TopBar>
 	);
 }

@@ -7,6 +7,7 @@ import { autoScrollAt } from '../sortable/auto-scroll';
 import type { TreeFlatResult, TreeFlatRow } from './flatten-tree';
 import { isInDisabledFieldset } from './is-in-disabled-fieldset';
 import { isTreeControl } from './is-tree-control';
+import { listenTouchHold } from './listen-touch-hold';
 import type { TreeDropEvent, TreeDropPosition, TreeKey } from './tree-types';
 
 /** Сдвиг указателя, после которого строка начинает перетаскиваться. */
@@ -22,6 +23,8 @@ interface TreeDragOptions<T> {
 	canDrop?: ((node: T, target: T, position: TreeDropPosition) => boolean) | undefined;
 	onDrop?: ((event: TreeDropEvent<T>) => void) | undefined;
 	onExpand: (key: TreeKey) => void;
+	/** Какой узел несут; `null`: никакого. */
+	onDraggingKeyChange: (key: TreeKey | null) => void;
 }
 
 export interface TreeDropTarget {
@@ -31,7 +34,6 @@ export interface TreeDropTarget {
 }
 
 export interface TreeDragResult {
-	draggingKey: TreeKey | null;
 	dropTarget: TreeDropTarget | null;
 	onPointerDown: (key: TreeKey, event: ReactPointerEvent<HTMLDivElement>) => void;
 }
@@ -47,7 +49,6 @@ interface InternalDrop<T> {
 export function useTreeDrag<T>(options: TreeDragOptions<T>): TreeDragResult {
 	const optionsRef = useRef(options);
 	const cleanupRef = useRef<(() => void) | null>(null);
-	const [draggingKey, setDraggingKey] = useState<TreeKey | null>(null);
 	const [dropTarget, setDropTarget] = useState<TreeDropTarget | null>(null);
 
 	const startDrag = useCallback(
@@ -86,6 +87,8 @@ export function useTreeDrag<T>(options: TreeDragOptions<T>): TreeDragResult {
 			let previousCursor = '';
 			let cursorChanged = false;
 			let currentDrop: InternalDrop<T> | null = null;
+			/** С какими настройками проверено `currentDrop`: с теми же `canDrop` второй раз не спрашивают. */
+			let checkedOptions: TreeDragOptions<T> | null = null;
 			let lastX = startX;
 			let lastY = startY;
 
@@ -162,7 +165,7 @@ export function useTreeDrag<T>(options: TreeDragOptions<T>): TreeDragResult {
 				}
 
 				if (clearState) {
-					setDraggingKey(null);
+					optionsRef.current.onDraggingKeyChange(null);
 					setDropTarget(null);
 				}
 			};
@@ -209,13 +212,10 @@ export function useTreeDrag<T>(options: TreeDragOptions<T>): TreeDragResult {
 				return false;
 			};
 
-			const isAllowed = (draggedNode: T, row: TreeFlatRow<T>, position: TreeDropPosition, latest: TreeDragOptions<T>) => {
-				if (row.key === key || isDescendant(row, latest)) {
-					return false;
-				}
+			const isOwn = (row: TreeFlatRow<T>, latest: TreeDragOptions<T>) => row.key === key || isDescendant(row, latest);
 
-				return latest.canDrop ? latest.canDrop(draggedNode, row.node, position) : true;
-			};
+			const isAllowed = (draggedNode: T, row: TreeFlatRow<T>, position: TreeDropPosition, latest: TreeDragOptions<T>) =>
+				!isOwn(row, latest) && (latest.canDrop ? latest.canDrop(draggedNode, row.node, position) : true);
 
 			const updateDrop = (x: number, y: number) => {
 				const latest = optionsRef.current;
@@ -243,6 +243,12 @@ export function useTreeDrag<T>(options: TreeDragOptions<T>): TreeDragResult {
 				const rect = itemElement.getBoundingClientRect();
 				const ratio = rect.height > 0 ? (y - rect.top) / rect.height : 0.5;
 				const position: TreeDropPosition = ratio < 0.25 ? 'before' : ratio > 0.75 ? 'after' : 'inside';
+
+				if (currentDrop?.key === row.key && currentDrop.position === position && checkedOptions === latest) {
+					return;
+				}
+
+				checkedOptions = latest;
 				const draggedNode = latest.flat.rowByKey.get(key)?.node ?? startRow.node;
 				const allowed = isAllowed(draggedNode, row, position, latest);
 
@@ -253,7 +259,8 @@ export function useTreeDrag<T>(options: TreeDragOptions<T>): TreeDragResult {
 					allowed
 				});
 
-				if (allowed && row.hasChildren && !row.expanded) {
+				// раскрывается и тот узел, куда класть нельзя: разрешённое место может быть внутри
+				if (!isOwn(row, latest) && row.hasChildren && !row.expanded) {
 					if (expandKey !== row.key) {
 						clearExpandTimer();
 						expandKey = row.key;
@@ -288,9 +295,12 @@ export function useTreeDrag<T>(options: TreeDragOptions<T>): TreeDragResult {
 
 				const scroller = optionsRef.current.scrollerRef.current;
 
-				if (scroller && autoScrollAt(scroller, lastX, lastY)) {
-					updateDrop(lastX, lastY);
+				if (scroller) {
+					autoScrollAt(scroller, lastX, lastY);
 				}
+
+				// в каждом кадре: узлы под указателем сдвигают и колесо, и раскрытие, и новые данные
+				updateDrop(lastX, lastY);
 
 				frame = window.requestAnimationFrame(tick);
 			};
@@ -316,7 +326,7 @@ export function useTreeDrag<T>(options: TreeDragOptions<T>): TreeDragResult {
 				document.body.style.cursor = 'grabbing';
 				ghost = createGhost(x, y);
 				window.getSelection()?.removeAllRanges();
-				setDraggingKey(key);
+				optionsRef.current.onDraggingKeyChange(key);
 				updateDrop(x, y);
 				frame = window.requestAnimationFrame(tick);
 			};
@@ -330,15 +340,16 @@ export function useTreeDrag<T>(options: TreeDragOptions<T>): TreeDragResult {
 			);
 
 			if (pointerType === 'touch') {
-				document.addEventListener(
-					'touchmove',
-					(moveEvent) => {
-						if (active) {
-							moveEvent.preventDefault();
-						}
+				listenTouchHold({
+					startX,
+					startY,
+					signal,
+					isActive: () => active,
+					onHold: () => {
+						activate(lastX, lastY);
 					},
-					{ passive: false, signal }
-				);
+					onCancel: stop
+				});
 			}
 
 			document.addEventListener(
@@ -355,7 +366,7 @@ export function useTreeDrag<T>(options: TreeDragOptions<T>): TreeDragResult {
 					lastY = y;
 
 					if (!active) {
-						if (Math.hypot(x - startX, y - startY) >= threshold) {
+						if (pointerType !== 'touch' && Math.hypot(x - startX, y - startY) >= threshold) {
 							activate(x, y);
 						}
 
@@ -380,6 +391,12 @@ export function useTreeDrag<T>(options: TreeDragOptions<T>): TreeDragResult {
 					}
 
 					const wasActive = active;
+
+					if (wasActive) {
+						// дерево могли прокрутить уже после последнего кадра
+						updateDrop(lastX, lastY);
+					}
+
 					const drop = currentDrop;
 
 					finish(true);
@@ -461,5 +478,5 @@ export function useTreeDrag<T>(options: TreeDragOptions<T>): TreeDragResult {
 		[]
 	);
 
-	return { draggingKey, dropTarget, onPointerDown: startDrag };
+	return { dropTarget, onPointerDown: startDrag };
 }

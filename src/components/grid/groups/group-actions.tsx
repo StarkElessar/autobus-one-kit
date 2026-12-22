@@ -1,15 +1,12 @@
-import styles from './group-bar.module.scss';
-
 import { useMemo } from 'react';
 
-import { Tooltip } from '#components/tooltip';
-import { chevronDoubleDownIcon, chevronDoubleUpIcon, chevronDownIcon, chevronUpIcon } from '#icons';
 import { useTranslate } from '#internal/kit-context';
 
-import { BarButton } from '../table/bar-button';
 import type { GridColumn } from '../table/column';
+import { LevelAction } from '../table/level-action';
+import { LevelButtons } from '../table/level-buttons';
 
-import { createGroups, getActionGroups, getGroupColumns, LevelAction } from './group';
+import { createGroups, getActionGroups, getGroupColumns } from './group';
 
 interface GroupActionsProps<T> {
 	rows: readonly T[];
@@ -21,10 +18,10 @@ interface GroupActionsProps<T> {
 }
 
 const actions = [
-	{ action: LevelAction.CollapseLevel, icon: chevronUpIcon, message: 'collapseLevel' },
-	{ action: LevelAction.CollapseAll, icon: chevronDoubleUpIcon, message: 'collapseAll' },
-	{ action: LevelAction.ExpandLevel, icon: chevronDownIcon, message: 'expandLevel' },
-	{ action: LevelAction.ExpandAll, icon: chevronDoubleDownIcon, message: 'expandAll' }
+	{ action: LevelAction.CollapseLevel, message: 'collapseLevel' },
+	{ action: LevelAction.CollapseAll, message: 'collapseAll' },
+	{ action: LevelAction.ExpandLevel, message: 'expandLevel' },
+	{ action: LevelAction.ExpandAll, message: 'expandAll' }
 ] as const;
 
 /** Кнопки, которые сворачивают и раскрывают сразу много групп. */
@@ -39,26 +36,23 @@ export function GroupActions<T>({
 	const groups = useMemo(() => createGroups(rows, getGroupColumns(groupIds, columns)), [rows, columns, groupIds]);
 
 	return (
-		<div className={styles.actions}>
-			{actions.map(({ action, icon, message }) => {
+		<LevelButtons
+			buttons={actions.map(({ action, message }) => {
 				const keys = new Set(getActionGroups(action, groups, collapsed).map(({ key }) => key));
 				const isCollapsing = action === LevelAction.CollapseAll || action === LevelAction.CollapseLevel;
 
-				return (
-					<Tooltip key={action} content={translate(message)}>
-						<BarButton
-							aria-label={translate(message)}
-							icon={icon}
-							isDisabled={!keys.size}
-							onClick={() => {
-								onCollapsedChange(new Set(isCollapsing
-									? [...collapsed, ...keys]
-									: [...collapsed].filter((key) => !keys.has(key))));
-							}}
-						/>
-					</Tooltip>
-				);
+				return {
+					action,
+					label: translate(message),
+					onClick: keys.size
+						? () => {
+							onCollapsedChange(new Set(isCollapsing
+								? [...collapsed, ...keys]
+								: [...collapsed].filter((key) => !keys.has(key))));
+						}
+						: undefined
+				};
 			})}
-		</div>
+		/>
 	);
 }

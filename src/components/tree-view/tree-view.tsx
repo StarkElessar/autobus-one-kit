@@ -144,6 +144,8 @@ export function TreeView<T>({
 	const interactive = !disabled && !loading;
 	const tabbableKey = interactive ? effectiveFocusKey ?? selectedVisible ?? firstKey : null;
 	const keepFocusIndex = focusIndex ?? -1;
+	const [draggingKey, setDraggingKey] = useState<TreeKey | null>(null);
+	const keepDraggingIndex = draggingKey === null ? -1 : flat.indexByKey.get(draggingKey) ?? -1;
 	const keepTabIndex = tabbableKey === null ? -1 : flat.indexByKey.get(tabbableKey) ?? -1;
 	const getVirtualKey = useCallback(
 		(index: number) => {
@@ -163,14 +165,14 @@ export function TreeView<T>({
 		rangeExtractor: useCallback(
 			(range: Range) => {
 				const indexes = defaultRangeExtractor(range);
-				// Узел с фокусом и узел, в который входит Tab, остаются в разметке, даже когда их прокрутили
-				const extra = [keepFocusIndex, keepTabIndex].filter((index) => index >= 0 && !indexes.includes(index));
+				// Узел с фокусом, узел, в который входит Tab, и узел, который несут, остаются в разметке, даже когда их прокрутили
+				const extra = [keepFocusIndex, keepTabIndex, keepDraggingIndex].filter((index) => index >= 0 && !indexes.includes(index));
 
 				return extra.length === 0
 					? indexes
 					: [...new Set([...indexes, ...extra])].sort((first, second) => first - second);
 			},
-			[keepFocusIndex, keepTabIndex]
+			[keepFocusIndex, keepTabIndex, keepDraggingIndex]
 		),
 		overscan: 10
 	});
@@ -320,7 +322,8 @@ export function TreeView<T>({
 		getText,
 		canDrop,
 		onDrop,
-		onExpand: expandForDrag
+		onExpand: expandForDrag,
+		onDraggingKeyChange: setDraggingKey
 	});
 
 	const handleKeyDown = useCallback(
@@ -573,7 +576,7 @@ export function TreeView<T>({
 			aria-disabled={disabled || undefined}
 			data-loading={loading || undefined}
 			data-disabled={disabled || undefined}
-			data-dragging={drag.draggingKey !== null || undefined}
+			data-dragging={draggingKey !== null || undefined}
 			className={cn(styles.root, className)}
 			style={style}
 			onKeyDown={handleKeyDown}

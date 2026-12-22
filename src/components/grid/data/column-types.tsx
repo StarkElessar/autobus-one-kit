@@ -10,6 +10,7 @@ import { countFraction, formatNumber, roundNumber } from '#internal/number/numbe
 import type { ExcelCell, ExcelValue, GridColumn, GroupValue } from '../table/column';
 
 import type { DataColumnsOptions, DataColumnType } from './data-column';
+import { readDate } from './read-date';
 
 /** Настройки всех типов вместе: какие из них есть у колонки, проверил TypeScript. */
 export interface TypeSettings {
@@ -77,13 +78,6 @@ const dateFormats = {
 	[DateUnit.Day]: 'dd.mm.yyyy',
 	[DateUnit.Month]: 'mmmm yyyy',
 	[DateUnit.Year]: 'yyyy'
-};
-
-/** `null`: это не дата. Строку без времени браузер считает полуночью по Гринвичу, а это день пользователя. */
-const readDate = (value: Date | string) => {
-	const date = value instanceof Date ? value : new Date(/^\d{4}(?:-\d{2}){0,2}$/.test(value) ? `${value}T00:00` : value);
-
-	return Number.isNaN(date.getTime()) ? null : date;
 };
 
 const defineDate = (

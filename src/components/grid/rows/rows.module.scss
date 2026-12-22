@@ -23,20 +23,6 @@
     }
 }
 
-.bar {
-    display: flex;
-    flex: none;
-    gap: calc(var(--autobus-space) * 4);
-    align-items: center;
-
-    padding: calc(var(--autobus-space) * 1);
-    border-block-end: 1px solid var(--autobus-color-border);
-
-    color: var(--autobus-color-on-base);
-
-    background-color: var(--autobus-color-base);
-}
-
 .count {
     flex: 1;
     padding-inline: var(--autobus-space);

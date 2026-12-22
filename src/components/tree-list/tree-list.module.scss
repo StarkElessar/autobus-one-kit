@@ -1,0 +1,97 @@
+.cell {
+    --autobus-tree-indent: calc(var(--autobus-space) * 6);
+
+    /* стрелке и хотя бы короткому слову место остаётся на любом уровне */
+    --autobus-tree-max-indent: max(0px, 100% - var(--autobus-space) * 6 - 4em);
+
+    display: flex;
+    align-items: flex-start;
+    min-inline-size: 0;
+}
+
+.toggle {
+    --grid-button-size: calc(var(--autobus-space) * 6);
+
+    flex: none;
+}
+
+.toggle-space {
+    display: grid;
+    flex: none;
+    place-items: center;
+
+    inline-size: calc(var(--autobus-space) * 6);
+    block-size: calc(var(--autobus-space) * 6);
+}
+
+.value {
+    flex: 1 1 auto;
+    align-self: center;
+
+    min-inline-size: 0;
+
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+/* пальцем строку берут удержанием: выделение текста и меню iOS ему мешают */
+.draggable-row {
+    user-select: none;
+
+    -webkit-touch-callout: none;
+}
+
+.drop-row {
+    &[data-drop-position="before"] > td {
+        box-shadow: inset 0 calc(var(--autobus-space) * 0.75) 0 0 var(--autobus-color-primary);
+    }
+
+    &[data-drop-position="after"] > td {
+        box-shadow: inset 0 calc(var(--autobus-space) * -0.75) 0 0 var(--autobus-color-primary);
+    }
+
+    &[data-drop-position="inside"] > td {
+        background-color: color-mix(in srgb, var(--autobus-color-primary) 15%, var(--autobus-color-surface));
+        outline: 1px solid var(--autobus-color-primary);
+        outline-offset: -1px;
+    }
+
+    &[data-drop-denied] {
+        cursor: not-allowed;
+
+        > td {
+            cursor: not-allowed;
+        }
+
+        &[data-drop-position="inside"] > td {
+            background-color: color-mix(in srgb, var(--autobus-color-error) 12%, var(--autobus-color-surface));
+            outline-color: var(--autobus-color-error);
+        }
+    }
+}
+
+.ghost {
+    pointer-events: none;
+
+    position: fixed;
+    z-index: var(--autobus-window-layer);
+
+    overflow: hidden;
+
+    max-inline-size: calc(var(--autobus-space) * 80);
+    padding-block: var(--autobus-space);
+    padding-inline: calc(var(--autobus-space) * 2);
+    border: 1px solid var(--autobus-color-border);
+    border-radius: var(--autobus-radius);
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    opacity: 0.85;
+    background-color: var(--autobus-color-surface);
+    box-shadow: var(--autobus-shadow-panel);
+}

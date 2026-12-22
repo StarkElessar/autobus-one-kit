@@ -35,6 +35,8 @@ export interface GridFeature<T> {
 	renderHeadEnd?: ((column: GridColumn<T>, columns: ReadonlyArray<GridColumn<T>>) => ReactNode) | undefined;
 	/** Изменился: строки прокручиваются к началу. */
 	scrollKey?: string | number | undefined;
+	/** Прокрутить к строке по ключу: новый объект запроса запускает прокрутку. */
+	scrollToRow?: { key: RowKey } | undefined;
 	/** Ключ строки, которая остаётся в разметке, даже когда её прокрутили за край: в ней что-то открыто. */
 	keepRow?: RowKey | undefined;
 	/** Вызывается для каждой видимой строки данных при каждой отрисовке грида. Содержимому ячеек атрибуты даёт `RowContext`. */

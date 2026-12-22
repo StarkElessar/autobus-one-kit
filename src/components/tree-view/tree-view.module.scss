@@ -80,6 +80,8 @@
     transition-duration: var(--autobus-transition-duration);
     transition-property: color, background-color, box-shadow;
 
+    -webkit-touch-callout: none;
+
     &:hover {
         background-color: var(--autobus-color-panel-hover);
     }
