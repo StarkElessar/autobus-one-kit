@@ -130,8 +130,14 @@ const expectSpan = (element: Element, track: Element, from: number, to: number, 
 	const rect = element.getBoundingClientRect();
 	const trackRect = track.getBoundingClientRect();
 
-	expect(Math.abs(rect.left - trackRect.left - trackRect.width * from / total)).toBeLessThanOrEqual(1);
-	expect(Math.abs(rect.width - trackRect.width * (to - from) / total)).toBeLessThanOrEqual(1);
+	const start = rect.left - trackRect.left - trackRect.width * from / total;
+	const end = trackRect.left + trackRect.width * to / total - rect.right;
+
+	// с зазором до линий сетки
+	expect(start).toBeGreaterThanOrEqual(-1);
+	expect(start).toBeLessThanOrEqual(5);
+	expect(end).toBeGreaterThanOrEqual(-1);
+	expect(end).toBeLessThanOrEqual(4);
 };
 
 const expectNowAt = (line: Element, track: Element, from: number, total: number) => {
@@ -1696,4 +1702,32 @@ test('TM-15: rowHeaderWidth задаёт ширину столбца строк 
 	expect(Math.abs(headWidth() - 120)).toBeLessThanOrEqual(1);
 	await screen.rerender(timeline({ view: 'day', rowHeaderWidth: 600 }));
 	expect(Math.abs(headWidth() - 400)).toBeLessThanOrEqual(1);
+});
+
+test('SD-17: между событием и линиями сетки зазор, а у продолжения за границей периода его нет', async () => {
+	const events = [
+		makeTrip('a', 'Аэропорт', 'bus-1', december(23, 8), december(23, 9)),
+		makeTrip('b', 'Вокзал', 'bus-1', december(23, 9), december(23, 10)),
+		makeTrip('before', 'Ремонт', 'bus-2', december(22, 8), december(23, 8)),
+		makeTrip('after', 'Экскурсия', 'bus-2', december(23, 10), december(24, 8))
+	];
+	const screen = await render(timeline({ view: 'day', hours: 'all', events }));
+	const track = trackOf(rowOf('bus-1')).getBoundingClientRect();
+	const [a, b, before, after] = events.map(({ id }) => eventOf(id).getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect, DOMRect];
+
+	// слева ещё линия столбца в 1px
+	expect(a.left - (track.left + track.width / 24 * 8)).toBeCloseTo(4, 0);
+	expect(a.top - track.top).toBeCloseTo(3, 0);
+	expect(b.left - a.right).toBeCloseTo(7, 0);
+	expect(before.left - track.left).toBeCloseTo(0, 0);
+	expect(track.left + track.width / 24 * 8 - before.right).toBeCloseTo(3, 0);
+	expect(track.right - after.right).toBeCloseTo(0, 0);
+
+	// узкий столбец: зазор не съедает событие
+	await screen.rerender(timeline({
+		view: 'week', hours: 'all', columnWidth: 20, events: [
+			makeTrip('a', 'Аэропорт', 'bus-1', december(23, 8), december(23, 8, 30))
+		]
+	}));
+	expect(eventOf('a').getBoundingClientRect().width).toBeGreaterThanOrEqual(7);
 });

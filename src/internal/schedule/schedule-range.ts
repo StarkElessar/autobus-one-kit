@@ -17,6 +17,13 @@ export function getScheduleRange(date: Date, view: ScheduleView): ScheduleRange 
 
 			return { start, end: addDays(start, 6) };
 		}
+		case ScheduleView.WorkWeek: {
+			const start = addDays(day, -getWeekday(day));
+
+			return { start, end: addDays(start, 4) };
+		}
+		case ScheduleView.Agenda:
+			return { start: day, end: addDays(day, 6) };
 		case ScheduleView.Month:
 			return { start: startOf(day, DateUnit.Month), end: startOf(endOf(day, DateUnit.Month), DateUnit.Day) };
 	}
@@ -26,15 +33,18 @@ export function getScheduleRange(date: Date, view: ScheduleView): ScheduleRange 
 export function moveScheduleDate(date: Date, view: ScheduleView, step: 1 | -1): Date {
 	return view === ScheduleView.Month
 		? addMonths(date, step)
-		: addDays(date, view === ScheduleView.Week ? step * 7 : step);
+		: addDays(date, view === ScheduleView.Day ? step : step * 7);
 }
 
 export function getScheduleTitle(date: Date, view: ScheduleView, locale: string): string {
 	const { start, end } = getScheduleRange(date, view);
 
-	return {
-		[ScheduleView.Day]: () => getDateNames(locale).formatFull(date),
-		[ScheduleView.Week]: () => `${formatDate(start)} - ${formatDate(end)}`,
-		[ScheduleView.Month]: () => formatDate(date, { unit: DateUnit.Month, locale })
-	}[view]();
+	switch (view) {
+		case ScheduleView.Day:
+			return getDateNames(locale).formatFull(date);
+		case ScheduleView.Month:
+			return formatDate(date, { unit: DateUnit.Month, locale });
+		default:
+			return `${formatDate(start)} - ${formatDate(end)}`;
+	}
 }

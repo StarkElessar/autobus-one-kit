@@ -3,21 +3,26 @@ import { toValidDate } from '../date/use-date-value';
 import { useControllableState } from '../use-controllable-value';
 
 import type { ScheduleProps, ScheduleRange } from './schedule-props';
-import { getScheduleRange } from './schedule-range';
-import { ScheduleView } from './schedule-view';
+import type { ScheduleView } from './schedule-view';
 import { useNow } from './use-now';
 import { toLocalDay, toWallTime } from './wall-time';
 
-type StateOptions = Pick<
-	ScheduleProps<unknown>,
+type StateOptions<V extends ScheduleView> = Pick<
+	ScheduleProps<unknown, V>,
 	'date' | 'defaultDate' | 'onDateChange' | 'view' | 'defaultView' | 'onViewChange' | 'onRangeChange' | 'timeZone'
-> & { views: readonly ScheduleView[] };
+> & {
+	views: readonly V[];
+	/** Вид, если `views` пуст. */
+	fallbackView: V;
+	/** Видимые дни. */
+	getRange: (date: Date, view: V) => ScheduleRange;
+};
 
 const isSameRange = (first: ScheduleRange, second: ScheduleRange) =>
 	isSame(first.start, second.start, DateUnit.Day) && isSame(first.end, second.end, DateUnit.Day);
 
 /** Дата, вид и переходы между периодами. */
-export function useScheduleState({
+export function useScheduleState<V extends ScheduleView>({
 	date: givenDate,
 	defaultDate,
 	onDateChange,
@@ -26,8 +31,10 @@ export function useScheduleState({
 	onViewChange,
 	onRangeChange,
 	timeZone,
-	views
-}: StateOptions) {
+	views,
+	fallbackView,
+	getRange
+}: StateOptions<V>) {
 	const now = useNow();
 	const today = toLocalDay(toWallTime(now, timeZone));
 	const [ownDate, setDate] = useControllableState({
@@ -36,14 +43,14 @@ export function useScheduleState({
 		onValueChange: onDateChange,
 		isEqual: (first, second) => isSame(first, second, DateUnit.Day)
 	});
-	const [view, setView] = useControllableState<ScheduleView>({
+	const [view, setView] = useControllableState<V>({
 		value: givenView,
-		defaultValue: defaultView ?? views[0] ?? ScheduleView.Day,
+		defaultValue: defaultView ?? views[0] ?? fallbackView,
 		onValueChange: onViewChange
 	});
 	// дата из адреса страницы бывает неверной
 	const date = toValidDate(ownDate) ?? today;
-	const range = getScheduleRange(date, view);
+	const range = getRange(date, view);
 
 	return {
 		now,
@@ -52,8 +59,8 @@ export function useScheduleState({
 		view,
 		range,
 		/** Человек выбрал другой день или вид. */
-		go: (nextDate: Date, nextView: ScheduleView = view) => {
-			const next = getScheduleRange(nextDate, nextView);
+		go: (nextDate: Date, nextView: V = view) => {
+			const next = getRange(nextDate, nextView);
 
 			setDate(nextDate);
 			setView(nextView);

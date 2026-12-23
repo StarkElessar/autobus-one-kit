@@ -1,4 +1,4 @@
-import type { CellSpan } from './timeline-axis';
+import type { CellSpan } from './schedule-axis';
 
 interface Lanes {
 	/** Номер дорожки каждого события, в порядке `spans`. */
@@ -6,7 +6,7 @@ interface Lanes {
 	count: number;
 }
 
-/** Раскладывает события строки по дорожкам: первая свободная, раньше начавшиеся выше. */
+/** Раскладывает события по дорожкам: первая свободная, раньше начавшиеся выше. */
 export function packLanes(spans: readonly CellSpan[]): Lanes {
 	const lanes = spans.map(() => 0);
 	const laneEnds: number[] = [];

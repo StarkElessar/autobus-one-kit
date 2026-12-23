@@ -1,10 +1,10 @@
 import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react';
 
-import { countCells, getCellStart, type TimelineAxis } from './timeline-axis';
+import { countCells, getCellStart, type ScheduleAxis } from '#internal/schedule/schedule-axis';
 
 interface TimelineScrollOptions {
 	scrollerRef: RefObject<HTMLDivElement | null>;
-	axis: TimelineAxis;
+	axis: ScheduleAxis;
 	/** Ячейка, с которой лента открывается. */
 	startCell: number;
 	columnWidth: number;
@@ -54,7 +54,7 @@ export function useTimelineScroll({
 
 	useLayoutEffect(showLeft, [showLeft, columnWidth, axis.from, axis.to]);
 
-	useLayoutEffect(scrollToStart, [scrollToStart, axis.start, axis.days, axis.isMonth]);
+	useLayoutEffect(scrollToStart, [scrollToStart, axis.start, axis.days, axis.isDaily]);
 
 	useLayoutEffect(
 		() => {

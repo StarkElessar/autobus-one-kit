@@ -2,6 +2,8 @@ import type { MouseEvent, ReactNode } from 'react';
 
 import type { ScheduleKey, ScheduleProps } from '#internal/schedule/schedule-props';
 
+import type { TimelineView } from './timeline-view';
+
 /** Место, на которое нажали. */
 export interface TimelineSlot<R> {
 	row: R;
@@ -9,7 +11,7 @@ export interface TimelineSlot<R> {
 	end: Date;
 }
 
-export interface TimelineProps<T, R> extends ScheduleProps<T> {
+export interface TimelineProps<T, R> extends ScheduleProps<T, TimelineView> {
 	/** Строки в нужном порядке, вместе со своими строками вроде «без машины». */
 	rows: readonly R[];
 	getRowKey: (row: R) => ScheduleKey;
@@ -27,10 +29,6 @@ export interface TimelineProps<T, R> extends ScheduleProps<T> {
 	columnWidth?: number | undefined;
 	/** Ширина столбца строк. @default 200 */
 	rowHeaderWidth?: number | undefined;
-	/** `fill`: всё место, которое дала страница. @default 'fill' */
-	height?: number | 'fill' | undefined;
-	/** Вместо строк, когда их нет. */
-	emptyText?: ReactNode;
 	/** Под лентой вместо числа строк. `null`: ничего. */
 	footer?: ReactNode;
 	onSlotClick?: ((slot: TimelineSlot<R>, nativeEvent: MouseEvent<HTMLElement>) => void) | undefined;

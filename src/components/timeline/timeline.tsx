@@ -1,29 +1,29 @@
 import styles from './timeline.module.scss';
 
 import { useVirtualizer } from '@tanstack/react-virtual';
-import cn from 'classnames';
 import { type CSSProperties, useLayoutEffect, useMemo, useRef } from 'react';
 
-import { ScheduleToolbar, useHeldFocus } from '#internal';
+import { ScheduleFrame, ScheduleToolbar, useHeldFocus } from '#internal';
 import { DateUnit, isSame } from '#internal/date/date';
 import { useTranslate } from '#internal/kit-context';
+import { getAxisDays, getAxisPosition } from '#internal/schedule/schedule-axis';
 import { ScheduleHours } from '#internal/schedule/schedule-hours';
 import type { ScheduleEventLook } from '#internal/schedule/schedule-props';
-import { ScheduleView } from '#internal/schedule/schedule-view';
+import { getScheduleRange } from '#internal/schedule/schedule-range';
 import { useScheduleState } from '#internal/schedule/use-schedule-state';
 import { hourMs, toWallTime } from '#internal/schedule/wall-time';
 
-import { getAxisPosition } from './timeline-axis';
-import { getAxisDays, TimelineHead } from './timeline-head';
+import { TimelineHead } from './timeline-head';
 import { TimelineLines } from './timeline-lines';
 import { TimelineRow } from './timeline-row';
 import type { TimelineProps } from './timeline-types';
+import { TimelineView } from './timeline-view';
 import { useTimelineLayout } from './use-timeline-layout';
 import { useTimelineScroll } from './use-timeline-scroll';
 
-const allViews = Object.values(ScheduleView);
+const allViews = Object.values(TimelineView);
 /** Промежуток между дорожками и линия под строкой: для расчёта высоты до измерения. */
-const laneGap = 2;
+const laneGap = 3;
 const rowBorder = 1;
 
 /** Лента занятости: слева строки, вправо идёт время. Рисует только видимые строки. */
@@ -66,8 +66,6 @@ export function Timeline<T, R>({
 	toolbarStart,
 	toolbarEnd,
 	loading = false,
-	className,
-	style,
 	...rest
 }: TimelineProps<T, R>) {
 	const translate = useTranslate();
@@ -82,7 +80,9 @@ export function Timeline<T, R>({
 		onViewChange,
 		onRangeChange,
 		timeZone,
-		views
+		views,
+		fallbackView: TimelineView.Day,
+		getRange: getScheduleRange
 	});
 	const { axis, layouts } = useTimelineLayout({
 		rows,
@@ -99,7 +99,7 @@ export function Timeline<T, R>({
 		workDayStart,
 		workDayEnd
 	});
-	const look = useMemo<ScheduleEventLook<T>>(
+	const look = useMemo<ScheduleEventLook<T, TimelineView>>(
 		() => ({
 			view,
 			timeZone,
@@ -113,9 +113,9 @@ export function Timeline<T, R>({
 		}),
 		[view, timeZone, getStart, getEnd, getEventTitle, getEventColor, renderEvent, onEventClick, onEventDoubleClick]
 	);
-	const nowPosition = axis.isMonth ? null : getAxisPosition(axis, toWallTime(now, timeZone));
+	const nowPosition = axis.isDaily ? null : getAxisPosition(axis, toWallTime(now, timeZone));
 	const todayIndex = Math.max(0, getAxisDays(axis).findIndex((day) => isSame(day, today, DateUnit.Day)));
-	const isWholeDay = !axis.isMonth && axis.from === 0 && axis.to === 24;
+	const isWholeDay = !axis.isDaily && axis.from === 0 && axis.to === 24;
 	const startCell = todayIndex * axis.cellsInDay + (isWholeDay ? workDayStart * hourMs / axis.cellMs : 0);
 
 	const estimateHeight = (index: number) => {
@@ -167,96 +167,90 @@ export function Timeline<T, R>({
 	);
 
 	return (
-		<div
-			role='group'
+		<ScheduleFrame
 			{...rest}
 			data-timeline
-			className={cn(styles.root, className)}
-			data-height={height === 'fill' ? height : undefined}
-			style={height === 'fill' ? style : { blockSize: height, ...style }}
-		>
-			<ScheduleToolbar
-				date={date}
-				today={today}
-				view={view}
-				views={views}
-				start={toolbarStart}
-				end={toolbarEnd}
-				onGo={(nextDate, nextView) => {
-					go(nextDate, nextView);
+			height={height}
+			loading={loading}
+			toolbar={(
+				<ScheduleToolbar
+					date={date}
+					today={today}
+					view={view}
+					views={views}
+					start={toolbarStart}
+					end={toolbarEnd}
+					onGo={(nextDate, nextView) => {
+						go(nextDate, nextView);
 
-					// период прежний, но от сегодняшнего дня могли уйти прокруткой
-					if (isSame(nextDate, today, DateUnit.Day)) {
-						scrollToStart();
-					}
-				}}
-			/>
-			<div className={styles.body}>
-				<div
-					ref={scrollerRef}
-					data-timeline-scroller
-					aria-busy={loading || undefined}
-					className={styles.scroller}
-					style={{
-						'--timeline-row-header': `${String(rowHeaderWidth)}px`,
-						'--timeline-gap': `${String(laneGap)}px`,
-						'--timeline-event-height': `${String(eventHeight)}px`,
-						'--timeline-columns-width': `${String(columnWidth * axis.days * (axis.isMonth ? 1 : axis.to - axis.from))}px`
-					} as CSSProperties}
-				>
-					<div ref={canvasRef} inert={loading} className={styles.canvas}>
-						<TimelineHead axis={axis} today={today} title={rowsTitle}/>
-						<div className={styles.rows}>
-							{rows.length > 0 && <TimelineLines axis={axis}/>}
-							<div style={{ blockSize: before }}/>
-							{items.map(({ index, key }) => {
-								const row = rows[index];
-								const previous = rows[index - 1];
-
-								return row !== undefined && (
-									<TimelineRow
-										key={key}
-										ref={virtualizer.measureElement}
-										index={index}
-										row={row}
-										rowKey={getRowKey(row)}
-										isGroupStart={previous !== undefined && getRowGroup?.(previous) !== getRowGroup?.(row)}
-										axis={axis}
-										layout={layouts.get(getRowKey(row))}
-										look={look}
-										renderRow={renderRow}
-										onSlotClick={onSlotClick}
-										onSlotDoubleClick={onSlotDoubleClick}
-									/>
-								);
-							})}
-							<div style={{ blockSize: after }}/>
-							{rows.length === 0 && !loading && (
-								<div data-timeline-empty className={styles.empty}>{emptyText ?? translate('noRecords')}</div>
-							)}
-							{nowPosition !== null && (
-								<div aria-hidden className={styles.nowLayer}>
-									<div
-										data-timeline-now
-										className={styles.now}
-										style={{ insetInlineStart: `${String(nowPosition / axis.cells * 100)}%` }}
-									/>
-								</div>
-							)}
-						</div>
-					</div>
-				</div>
-				{loading && (
-					<div className={styles.veil}>
-						<span role='status' aria-label={translate('loading')} className={styles.loader}/>
-					</div>
-				)}
-			</div>
-			{footer !== null && (
+						// период прежний, но от сегодняшнего дня могли уйти прокруткой
+						if (isSame(nextDate, today, DateUnit.Day)) {
+							scrollToStart();
+						}
+					}}
+				/>
+			)}
+			footer={footer !== null && (
 				<div data-timeline-footer className={styles.footer}>
 					{footer ?? translate('timelineRows', { count: String(rows.length) })}
 				</div>
 			)}
-		</div>
+		>
+			<div
+				ref={scrollerRef}
+				data-timeline-scroller
+				aria-busy={loading || undefined}
+				className={styles.scroller}
+				style={{
+					'--timeline-row-header': `${String(rowHeaderWidth)}px`,
+					'--timeline-gap': `${String(laneGap)}px`,
+					'--timeline-cells': axis.cells,
+					'--timeline-event-height': `${String(eventHeight)}px`,
+					'--timeline-columns-width': `${String(columnWidth * axis.days * (axis.isDaily ? 1 : axis.to - axis.from))}px`
+				} as CSSProperties}
+			>
+				<div ref={canvasRef} inert={loading} className={styles.canvas}>
+					<TimelineHead axis={axis} today={today} title={rowsTitle}/>
+					<div className={styles.rows}>
+						{rows.length > 0 && <TimelineLines axis={axis}/>}
+						<div style={{ blockSize: before }}/>
+						{items.map(({ index, key }) => {
+							const row = rows[index];
+							const previous = rows[index - 1];
+
+							return row !== undefined && (
+								<TimelineRow
+									key={key}
+									ref={virtualizer.measureElement}
+									index={index}
+									row={row}
+									rowKey={getRowKey(row)}
+									isGroupStart={previous !== undefined && getRowGroup?.(previous) !== getRowGroup?.(row)}
+									axis={axis}
+									layout={layouts.get(getRowKey(row))}
+									look={look}
+									renderRow={renderRow}
+									onSlotClick={onSlotClick}
+									onSlotDoubleClick={onSlotDoubleClick}
+								/>
+							);
+						})}
+						<div style={{ blockSize: after }}/>
+						{rows.length === 0 && !loading && (
+							<div data-timeline-empty className={styles.empty}>{emptyText ?? translate('noRecords')}</div>
+						)}
+						{nowPosition !== null && (
+							<div aria-hidden className={styles.nowLayer}>
+								<div
+									data-timeline-now
+									className={styles.now}
+									style={{ insetInlineStart: `${String(nowPosition / axis.cells * 100)}%` }}
+								/>
+							</div>
+						)}
+					</div>
+				</div>
+			</div>
+		</ScheduleFrame>
 	);
 }

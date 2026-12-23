@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
 
 import { toEventDate, toEventSpan } from '#internal/schedule/event-span';
+import { packLanes } from '#internal/schedule/pack-lanes';
+import { type CellSpan, createAxis, getSpanCells } from '#internal/schedule/schedule-axis';
 import type { ScheduleHours } from '#internal/schedule/schedule-hours';
 import type { ScheduleKey, ScheduleProps, ScheduleRange } from '#internal/schedule/schedule-props';
 import { ScheduleView } from '#internal/schedule/schedule-view';
 import { getVisibleHours } from '#internal/schedule/visible-hours';
 import { dayMs, toWallDay } from '#internal/schedule/wall-time';
 
-import { packLanes } from './pack-lanes';
-import { type CellSpan, createAxis, getSpanCells } from './timeline-axis';
 import type { TimelineProps } from './timeline-types';
 
 /** Событие на своём месте в строке. */
@@ -81,7 +81,7 @@ export function useTimelineLayout<T, R>({
 		[isMonth, hours, workDayStart, workDayEnd, events, spans, rows, getRowKey, getEventRow, start, end]
 	);
 	const axis = useMemo(
-		() => createAxis({ start, days: Math.round((end - start) / dayMs), from, to, isMonth }),
+		() => createAxis({ start, days: Math.round((end - start) / dayMs), from, to, isDaily: isMonth }),
 		[start, end, from, to, isMonth]
 	);
 

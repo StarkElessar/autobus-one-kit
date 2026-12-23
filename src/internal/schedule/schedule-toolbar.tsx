@@ -15,20 +15,22 @@ import { Popup, PopupCloseReason } from '../popup';
 import { getScheduleTitle, moveScheduleDate } from './schedule-range';
 import { ScheduleView } from './schedule-view';
 
-interface ScheduleToolbarProps {
+interface ScheduleToolbarProps<V extends ScheduleView> {
 	date: Date;
 	today: Date;
-	view: ScheduleView;
-	views: readonly ScheduleView[];
-	onGo: (date: Date, view?: ScheduleView) => void;
+	view: V;
+	views: readonly V[];
+	onGo: (date: Date, view?: V) => void;
 	start: ReactNode;
 	end: ReactNode;
 }
 
 const viewLabels = {
 	[ScheduleView.Day]: 'scheduleDay',
+	[ScheduleView.WorkWeek]: 'scheduleWorkWeek',
 	[ScheduleView.Week]: 'scheduleWeek',
-	[ScheduleView.Month]: 'scheduleMonth'
+	[ScheduleView.Month]: 'scheduleMonth',
+	[ScheduleView.Agenda]: 'scheduleAgenda'
 } as const;
 
 /** Календарь открывается с фокусом на выбранном дне, иначе Tab с названия закрыл бы панель. */
@@ -37,7 +39,7 @@ const focusActive = (calendar: HTMLDivElement | null) => {
 };
 
 /** Шапка календаря с событиями: переходы, название периода и виды. */
-export function ScheduleToolbar({
+export function ScheduleToolbar<V extends ScheduleView>({
 	date,
 	today,
 	view,
@@ -45,7 +47,7 @@ export function ScheduleToolbar({
 	onGo,
 	start,
 	end
-}: ScheduleToolbarProps) {
+}: ScheduleToolbarProps<V>) {
 	const translate = useTranslate();
 	const locale = useLocale();
 	const titleRef = useRef<HTMLButtonElement>(null);
@@ -127,11 +129,11 @@ export function ScheduleToolbar({
 				{views.length > 1 && (
 					<ButtonGroup.Root
 						value={view}
-						onValueChange={(next: ScheduleView) => {
+						onValueChange={(next: V) => {
 							onGo(date, next);
 						}}
 					>
-						{views.map((item) => (
+						{views.map((item: ScheduleView) => (
 							<ButtonGroup.Item key={item} value={item}>{translate(viewLabels[item])}</ButtonGroup.Item>
 						))}
 					</ButtonGroup.Root>
