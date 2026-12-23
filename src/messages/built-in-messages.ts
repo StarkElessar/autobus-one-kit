@@ -100,6 +100,86 @@ export const builtInMessages = {
 		en: 'Drag a column header here to group by it',
 		ru: 'Перетащите сюда название столбца, чтобы сгруппировать по нему'
 	},
+	editorAddress: {
+		en: 'Address',
+		ru: 'Адрес'
+	},
+	editorBackColor: {
+		en: 'Background color',
+		ru: 'Цвет фона'
+	},
+	editorBold: {
+		en: 'Bold',
+		ru: 'Жирный'
+	},
+	editorClearFormat: {
+		en: 'Clear formatting',
+		ru: 'Очистить формат'
+	},
+	editorForeColor: {
+		en: 'Text color',
+		ru: 'Цвет текста'
+	},
+	editorHeight: {
+		en: 'Height',
+		ru: 'Высота'
+	},
+	editorHint: {
+		en: 'Tooltip',
+		ru: 'Подсказка'
+	},
+	editorHtml: {
+		en: 'HTML',
+		ru: 'HTML'
+	},
+	editorImage: {
+		en: 'Image',
+		ru: 'Картинка'
+	},
+	editorInvalidAddress: {
+		en: 'Invalid address',
+		ru: 'Неверный адрес'
+	},
+	editorItalic: {
+		en: 'Italic',
+		ru: 'Курсив'
+	},
+	editorLink: {
+		en: 'Link',
+		ru: 'Ссылка'
+	},
+	editorOpenInNewTab: {
+		en: 'Open in new tab',
+		ru: 'Открывать в новой вкладке'
+	},
+	editorOrderedList: {
+		en: 'Numbered list',
+		ru: 'Нумерованный список'
+	},
+	editorSelectFile: {
+		en: 'Choose file',
+		ru: 'Выбрать файл'
+	},
+	editorSize: {
+		en: 'Size',
+		ru: 'Размер'
+	},
+	editorText: {
+		en: 'Text',
+		ru: 'Текст'
+	},
+	editorUnderline: {
+		en: 'Underline',
+		ru: 'Подчёркнутый'
+	},
+	editorUnorderedList: {
+		en: 'Bulleted list',
+		ru: 'Маркированный список'
+	},
+	editorWidth: {
+		en: 'Width',
+		ru: 'Ширина'
+	},
 	enterData: {
 		en: 'Enter a value',
 		ru: 'Введите данные'
