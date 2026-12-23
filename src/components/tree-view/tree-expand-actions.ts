@@ -12,7 +12,8 @@ export function getTreeExpandActions<T>(
 	data: readonly T[],
 	getKey: (node: T) => TreeKey,
 	getChildren: ((node: T) => readonly T[] | null | undefined) | undefined,
-	expandedKeys: readonly TreeKey[]
+	expandedKeys: readonly TreeKey[],
+	hasChildren?: ((node: T) => boolean)
 ): TreeExpandActions {
 	const expanded = new Set(expandedKeys);
 	const nodes: Array<{ key: TreeKey; level: number; hasChildren: boolean; expanded: boolean; visible: boolean }> = [];
@@ -24,10 +25,11 @@ export function getTreeExpandActions<T>(
 		const { node, level, visible } = item;
 		const key = getKey(node);
 		const children = getChildren?.(node) ?? [];
-		const hasChildren = children.length > 0;
-		const nodeExpanded = hasChildren && expanded.has(key);
+		const isMissing = children.length === 0 && (hasChildren?.(node) ?? false);
+		const nodeHasChildren = children.length > 0 || isMissing;
+		const nodeExpanded = nodeHasChildren && expanded.has(key);
 
-		nodes.push({ key, level, hasChildren, expanded: nodeExpanded, visible });
+		nodes.push({ key, level, hasChildren: nodeHasChildren, expanded: nodeExpanded, visible });
 
 		for (let index = children.length - 1; index >= 0; index--) {
 			stack.push({ node: children[index] as T, level: level + 1, visible: visible && nodeExpanded });

@@ -25,6 +25,8 @@ interface ListOptions<T> {
 	entries: ListEntry<T>[];
 	/** Если отмеченного среди пунктов нет, отмечен первый доступный. */
 	startFromFirst?: boolean | undefined;
+	/** Кого отметить первым, когда начали искать. По умолчанию первый доступный. */
+	isStart?: ((entry: ListEntry<T>) => boolean) | undefined;
 	/** Отмечен с самого начала, если список открыт сразу. */
 	initialId?: ListId | undefined;
 }
@@ -56,7 +58,7 @@ export interface List<T> {
 }
 
 /** Отметка в списке. Фокус остаётся в поле, поэтому хранит её поле, а рисует `ListBox`. */
-export function useList<T>({ entries, startFromFirst = false, initialId }: ListOptions<T>): List<T> {
+export function useList<T>({ entries, startFromFirst = false, isStart, initialId }: ListOptions<T>): List<T> {
 	const domId = useId();
 	const viewRef = useRef<HTMLDivElement>(null);
 	const [{ id, source, resetCount }, setState] = useState<ActiveState>({
@@ -69,9 +71,15 @@ export function useList<T>({ entries, startFromFirst = false, initialId }: ListO
 		() => {
 			const index = id === null ? -1 : entries.findIndex((entry) => entry.id === id);
 
-			return index === -1 && startFromFirst ? entries.findIndex(({ disabled }) => !disabled) : index;
+			if (index !== -1 || !startFromFirst) {
+				return index;
+			}
+
+			const preferred = isStart ? entries.findIndex((entry) => !entry.disabled && isStart(entry)) : -1;
+
+			return preferred === -1 ? entries.findIndex(({ disabled }) => !disabled) : preferred;
 		},
-		[entries, id, startFromFirst]
+		[entries, id, startFromFirst, isStart]
 	);
 	const current = entries[activeIndex];
 	const active = current && !current.disabled ? current : null;
@@ -86,7 +94,7 @@ export function useList<T>({ entries, startFromFirst = false, initialId }: ListO
 		const view = viewRef.current;
 		const { top = 0, bottom = 0 } = view?.getBoundingClientRect() ?? {};
 		// строки разной высоты, поэтому считаем их, а не делим. Одна остаётся с прошлого экрана
-		const shown = [...view?.querySelectorAll('[role="option"]') ?? []].filter((option) => {
+		const shown = [...view?.querySelectorAll('[role="option"], [role="treeitem"]') ?? []].filter((option) => {
 			const rect = option.getBoundingClientRect();
 
 			return rect.top >= top - 1 && rect.bottom <= bottom + 1;

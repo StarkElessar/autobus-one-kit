@@ -1,13 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { type ComponentProps, type ComponentType, useState } from 'react';
-import { expect } from 'storybook/test';
+import { type ComponentProps, type ComponentType, useRef, useState } from 'react';
+import { expect, waitFor } from 'storybook/test';
 
 import { Input } from '#components/input';
+import { KitProvider } from '#components/kit-provider';
 import { Menu } from '#components/menu';
+import { showToast, ToastKind } from '#components/toast';
 import { pencilIcon, plusIcon, trashIcon } from '#icons';
 
 import {
 	type DataColumn,
+	type GridSort,
 	SortDirection,
 	useGridCellEditing
 } from '../grid';
@@ -153,6 +156,48 @@ function SelectionExample() {
 	);
 }
 
+const sortArticles = (rows: readonly Article[], sort: GridSort | null): readonly Article[] => {
+	if (!sort) {
+		return rows;
+	}
+
+	const field = sort.columnId as keyof Article;
+	const sign = sort.direction === SortDirection.Asc ? 1 : -1;
+
+	return [...rows].sort((left, right) => (
+		sign * String(left[field]).localeCompare(String(right[field]), 'ru', { numeric: true })
+	));
+};
+
+/** Ответ «сервера» приходит с задержкой, до него строки прежние. */
+function ServerSortingExample() {
+	const [rows, setRows] = useState<readonly Article[]>(articles);
+	const [loading, setLoading] = useState(false);
+	const timerRef = useRef<number>(undefined);
+
+	return (
+		<TreeList
+			aria-label='Справочник статей'
+			columns={columns}
+			rows={rows}
+			getRowKey={articleKey}
+			getParentKey={articleParentKey}
+			height={360}
+			defaultExpandedKeys={[1, 2]}
+			loading={loading}
+			manualSort
+			onSortChange={(sort) => {
+				window.clearTimeout(timerRef.current);
+				setLoading(true);
+				timerRef.current = window.setTimeout(() => {
+					setRows(sortArticles(articles, sort));
+					setLoading(false);
+				}, 600);
+			}}
+		/>
+	);
+}
+
 function DragAndDropExample() {
 	const [data, setData] = useState<readonly Article[]>(articles);
 
@@ -255,6 +300,59 @@ function CellEditingExample() {
 	);
 }
 
+const lazyArticles: Article[] = [
+	{ id: 501, parentId: null, code: '01', name: 'Склад', amount: 0, active: true },
+	{ id: 502, parentId: null, code: '02', name: 'Архив', amount: 0, active: true },
+	{ id: 503, parentId: null, code: '03', name: 'Пусто', amount: 0, active: true }
+];
+
+const lazyChildArticles: Record<number, Article[]> = {
+	501: [
+		{ id: 5011, parentId: 501, code: '01.01', name: 'Зона А', amount: 140, active: true },
+		{ id: 5012, parentId: 501, code: '01.02', name: 'Зона Б', amount: 260, active: true }
+	],
+	502: [{ id: 5021, parentId: 502, code: '02.01', name: 'Документы 2025', amount: 80, active: true }]
+};
+
+const lazyHasChildren = (row: Article) => row.id === 501 || row.id === 502 || row.id === 503;
+
+function LazyChildrenExample() {
+	const [rows, setRows] = useState<readonly Article[]>(lazyArticles);
+	const archiveFailed = useRef(false);
+	const loadChildren = (row: Article) => new Promise<void>((resolve, reject) => {
+		window.setTimeout(() => {
+			if (row.id === 502 && !archiveFailed.current) {
+				archiveFailed.current = true;
+				showToast({ kind: ToastKind.Error, content: '«Архив» не загрузился, раскройте его ещё раз' });
+				reject(new Error('Архив недоступен'));
+
+				return;
+			}
+
+			if (row.id !== 503) {
+				const children = lazyChildArticles[row.id] ?? [];
+
+				setRows((current) => [...current, ...children]);
+			}
+
+			resolve();
+		}, 600);
+	});
+
+	return (
+		<TreeList
+			aria-label='Склад'
+			columns={columns}
+			rows={rows}
+			getRowKey={articleKey}
+			getParentKey={articleParentKey}
+			height={360}
+			hasChildren={lazyHasChildren}
+			onLoadChildren={loadChildren}
+		/>
+	);
+}
+
 type StoryProps = ComponentProps<typeof TreeList<Article>>;
 
 const meta = {
@@ -328,6 +426,11 @@ export const Sorting: Story = {
 	}
 };
 
+/** Сортирует страница: клик по шапке отправляет запрос, строки меняются, когда пришёл ответ. */
+export const ServerSorting: Story = {
+	render: () => <ServerSortingExample/>
+};
+
 export const Selection: Story = {
 	render: () => <SelectionExample/>
 };
@@ -358,4 +461,23 @@ export const Empty: Story = {
 
 export const Loading: Story = {
 	args: { loading: true }
+};
+
+/** Подгрузка детей: дети приходят с задержкой, «Архив» первый раз отвечает отказом, «Пусто» остаётся без детей. */
+export const LazyChildren: Story = {
+	render: () => <LazyChildrenExample/>,
+	// сообщение об ошибке рисует провайдер
+	decorators: [(Story) => <KitProvider><Story/></KitProvider>],
+	play: async ({ canvas, userEvent }) => {
+		const table = await canvas.findByRole('table', { name: 'Склад' });
+		const row = table.querySelector<HTMLTableRowElement>('tr[data-tree-key="501"]');
+		const toggle = row?.querySelector<HTMLElement>('[data-tree-toggle]');
+
+		if (!toggle) {
+			throw new Error('Стрелка строки не найдена');
+		}
+
+		await userEvent.click(toggle);
+		await waitFor(() => expect(canvas.getByText('Зона А')).toBeVisible(), { timeout: 2000 });
+	}
 };

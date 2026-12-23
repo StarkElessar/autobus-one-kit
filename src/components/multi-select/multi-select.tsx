@@ -1,18 +1,11 @@
-import styles from './multi-select.module.scss';
-import frameStyles from '#internal/field-frame.module.scss';
-
-import cn from 'classnames';
 import { type ComponentPropsWithRef, type CSSProperties, useMemo, useRef } from 'react';
 
-import { Icon } from '#components/icon';
-import { chevronDownIcon, xCircleIcon } from '#icons';
-import { ListPopup } from '#internal';
+import { ListPopup, TagField } from '#internal';
 import { useFieldControl } from '#internal/field-context';
 import { useTranslate } from '#internal/kit-context';
 import type { ListEntry, ListId } from '#internal/list';
 import { useControllableValue } from '#internal/use-controllable-value';
 import { type IdOf, type ItemSource, useItems } from '#internal/use-items';
-import { useMergedRef } from '#internal/use-merged-ref';
 import { useSearchList } from '#internal/use-search-list';
 
 const none: never[] = [];
@@ -80,13 +73,7 @@ export function MultiSelect<T, Id extends ListId = IdOf<T>>({
 	onOpenChange,
 	onSearchChange,
 	minSearchLength = 3,
-	invalid: ownInvalid,
 	readOnly = false,
-	placeholder,
-	className,
-	style,
-	onClick,
-	onKeyDown,
 	onBlur,
 	ref,
 	...rest
@@ -94,8 +81,7 @@ export function MultiSelect<T, Id extends ListId = IdOf<T>>({
 	const translate = useTranslate();
 	const frameRef = useRef<HTMLSpanElement>(null);
 	const controlRef = useRef<HTMLInputElement>(null);
-	const mergedRef = useMergedRef(controlRef, ref);
-	const { invalid, labelledBy } = useFieldControl({ ...rest, invalid: ownInvalid });
+	const { labelledBy } = useFieldControl(rest);
 	const isOnServer = onSearchChange !== undefined;
 	const hasAll = withAll && !isOnServer;
 
@@ -201,97 +187,31 @@ export function MultiSelect<T, Id extends ListId = IdOf<T>>({
 	};
 
 	const summary = getSummary();
-	const isEmpty = value.length === 0;
 
 	return (
-		<span
-			ref={frameRef}
-			className={cn(frameStyles.frame, styles.root, className)}
-			style={style}
-			data-invalid={invalid || undefined}
-			data-grow={hasChips || undefined}
-			data-filled={!isEmpty || undefined}
-			data-searching={Boolean(query) || undefined}
-			onMouseDown={(event) => {
-				// плашки и место между ними фокус у поля не забирают
-				// а в поле только для чтения выбранное можно выделить и скопировать
-				if (event.target !== controlRef.current && !readOnly) {
-					event.preventDefault();
-				}
-			}}
-			onClick={({ target }) => {
-				// фокус снял бы выделение
-				if (readOnly) {
-					return;
-				}
-
-				controlRef.current?.focus({ preventScroll: true });
-
-				// плашка убрана, список при этом не открывается
-				if ((target as Element).closest('button')) {
-					return;
-				}
-
-				(isOpen && (target as Element).closest('[data-summary]') ? close : show)();
+		<TagField<T>
+			{...rest}
+			{...comboboxProps}
+			ref={ref}
+			frameRef={frameRef}
+			controlRef={controlRef}
+			readOnly={readOnly}
+			summary={summary}
+			chips={hasChips ? chips : null}
+			isEmpty={value.length === 0}
+			isOpen={isOpen}
+			query={query}
+			onQueryChange={type}
+			onListKey={handleKey}
+			onRemove={toggle}
+			onClear={clear}
+			onShow={show}
+			onHide={close}
+			onBlur={(event) => {
+				handleBlur(event.currentTarget, close);
+				onBlur?.(event);
 			}}
 		>
-			{!isEmpty && !hasChips && (
-				<span className={styles.tag} data-summary>
-					<span className={styles.text}>{summary}</span>
-					<Icon icon={chevronDownIcon}/>
-				</span>
-			)}
-			{hasChips && chips.map((entry) => (
-				<span key={entry.id} className={styles.tag}>
-					{!entry.disabled && (
-						<button
-							type='button'
-							tabIndex={-1}
-							data-affix
-							disabled={rest.disabled === true || readOnly}
-							aria-label={translate('remove', { name: entry.text })}
-							className={styles.remove}
-							onClick={() => {
-								toggle(entry);
-							}}
-						>
-							<Icon icon={xCircleIcon}/>
-						</button>
-					)}
-					<span className={styles.text}>{entry.text}</span>
-				</span>
-			))}
-			<input
-				autoComplete='off'
-				spellCheck={false}
-				aria-description={summary || undefined}
-				{...rest}
-				{...comboboxProps}
-				ref={mergedRef}
-				type='text'
-				readOnly={readOnly}
-				aria-labelledby={labelledBy}
-				className={frameStyles.control}
-				placeholder={isEmpty ? placeholder ?? translate('noSelected') : undefined}
-				value={query ?? ''}
-				onChange={(event) => {
-					type(event.currentTarget.value);
-				}}
-				onClick={onClick}
-				onKeyDown={(event) => {
-					// зажатая клавиша стирает набранное, а на выбранном останавливается
-					if (event.key === 'Backspace' && !query && !event.repeat && !readOnly) {
-						clear();
-					}
-
-					handleKey(event);
-					onKeyDown?.(event);
-				}}
-				onBlur={(event) => {
-					handleBlur(event.currentTarget, close);
-					onBlur?.(event);
-				}}
-			/>
 			{isOpen && (
 				<ListPopup
 					anchor={frameRef}
@@ -308,6 +228,6 @@ export function MultiSelect<T, Id extends ListId = IdOf<T>>({
 					onCancel={close}
 				/>
 			)}
-		</span>
+		</TagField>
 	);
 }

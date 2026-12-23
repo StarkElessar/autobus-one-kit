@@ -2,6 +2,7 @@
  * Внутренние компоненты. Импортировать их только отсюда, через `#internal`: алиас, который ведёт прямо на `.tsx`,
  * Vite не включает в предсборку, и в dev-режиме проекта такой модуль приходит сырым, со второй копией контекста.
  */
+export { BranchLoader } from './branch-loader';
 export { CalendarBase } from './calendar-base';
 export type { CalendarDayProps } from './calendar-grid';
 export { CalendarPopup } from './calendar-popup';
@@ -20,5 +21,6 @@ export { Panel } from './panel';
 export { Popup, PopupCloseReason } from './popup';
 export { ScrollStrip } from './scroll-strip';
 export { SliderBase, type SliderCommonProps } from './slider-base';
+export { TagField } from './tag-field';
 export { ToastOutlet } from './toast-outlet';
 export { useHeldFocus } from './use-held-focus';

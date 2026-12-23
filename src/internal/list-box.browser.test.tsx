@@ -324,3 +324,44 @@ test('список сжался у края экрана: выбранный ц�
 		style.remove();
 	}
 });
+
+test('список прокрутили от отмеченного пункта: стрелка возвращает к следующему за ним', async () => {
+	await render(<Place entries={makeEntries(200)} initialId={100}/>);
+	await expect.poll(() => isInView(active())).toBe(true);
+	view().scrollTop = 0;
+	await expect.poll(() => isInView(active())).toBe(false);
+	await press('{ArrowDown}');
+	await expect.poll(() => active()?.textContent).toBe('Пункт 101');
+	await expect.poll(() => isInView(active())).toBe(true);
+});
+
+test('список прокрутили, потом сбросили к тому же пункту на новом месте: он виден', async () => {
+	function ResetPlace() {
+		const [entries, setEntries] = useState(() => makeEntries(200));
+		const list = useList({ entries, initialId: 100 });
+
+		return (
+			<div style={{ width: 240 }}>
+				<input aria-activedescendant={list.activeDomId}/>
+				<button
+					type='button'
+					onClick={() => {
+						setEntries([{ id: 'new', text: 'Новый', item: null }, ...entries]);
+						list.reset(100);
+					}}
+				>
+					Сбросить
+				</button>
+				<ListBox list={list} selected={new Set()} empty='Пусто' onSelect={() => undefined}/>
+			</div>
+		);
+	}
+
+	await render(<ResetPlace/>);
+	await expect.poll(() => isInView(active())).toBe(true);
+	view().scrollTop = 0;
+	await expect.poll(() => isInView(active())).toBe(false);
+	await page.getByRole('button', { name: 'Сбросить' }).click();
+	await expect.poll(() => active()?.textContent).toBe('Пункт 100');
+	await expect.poll(() => isInView(active())).toBe(true);
+});

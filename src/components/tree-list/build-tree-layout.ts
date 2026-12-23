@@ -10,6 +10,7 @@ export interface TreeLayoutRow<T> {
 	/** 0 у корня. */
 	level: number;
 	hasChildren: boolean;
+	isMissing: boolean;
 	expanded: boolean;
 }
 
@@ -33,6 +34,7 @@ export interface TreeLayoutOptions<T> {
 	getRowKey: (row: T) => TreeKey;
 	getParentKey: (row: T) => TreeKey | null | undefined;
 	expandedKeys: readonly TreeKey[];
+	hasChildren?: ((row: T) => boolean) | undefined;
 	sort?: GridSort | null | undefined;
 	getSortValue?: ((row: T, columnId: string) => unknown) | undefined;
 	locale: string;
@@ -52,6 +54,7 @@ export function buildTreeLayout<T>({
 	getRowKey,
 	getParentKey,
 	expandedKeys,
+	hasChildren,
 	sort,
 	getSortValue,
 	locale
@@ -240,14 +243,16 @@ export function buildTreeLayout<T>({
 		}
 
 		const children = childrenByKey.get(item.key) ?? [];
-		const hasChildren = children.length > 0;
-		const expanded = hasChildren && expandedSet.has(item.key);
+		const isMissing = children.length === 0 && (hasChildren?.(item.row) ?? false);
+		const nodeHasChildren = children.length > 0 || isMissing;
+		const expanded = nodeHasChildren && expandedSet.has(item.key);
 		const node: TreeLayoutRow<T> = {
 			row: item.row,
 			key: item.key,
 			parentKey: item.parentKey,
 			level: item.level,
-			hasChildren,
+			hasChildren: nodeHasChildren,
+			isMissing,
 			expanded
 		};
 

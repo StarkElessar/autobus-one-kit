@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { useLocale } from '#internal/kit-context';
 
@@ -8,6 +8,7 @@ import type { GridFeature } from '../grid/table/feature';
 import type { GridLines } from '../grid/table/grid-line';
 import { useGridRows } from '../grid/table/use-grid-rows';
 import type { TreeKey } from '../tree-view/tree-types';
+import { useLoadChildren } from '../tree-view/use-load-children';
 
 import { buildTreeLayout, type TreeLayout } from './build-tree-layout';
 import { TreeCell } from './tree-cell';
@@ -21,6 +22,10 @@ export interface GridTreeOptions<T> {
 	treeColumn?: string | undefined;
 	expandedKeys: readonly TreeKey[];
 	onExpandedChange: (keys: readonly TreeKey[]) => void;
+	/** Дети есть, хотя в данных их ещё нет. */
+	hasChildren?: ((row: T) => boolean) | undefined;
+	/** Загружает детей: страница кладёт их в свои данные. Отказ сворачивает строку. */
+	onLoadChildren?: ((row: T) => Promise<unknown>) | undefined;
 	/** Сортировка соседей; `null`: порядок `rows`. */
 	sort?: GridSort | null | undefined;
 	/** Значение строки для сортировки по колонке; `undefined`: колонка не сортируется. */
@@ -39,6 +44,8 @@ export function useGridTree<T>({
 	treeColumn,
 	expandedKeys,
 	onExpandedChange,
+	hasChildren,
+	onLoadChildren,
 	sort,
 	getSortValue,
 	loading = false
@@ -51,11 +58,12 @@ export function useGridTree<T>({
 			getRowKey,
 			getParentKey,
 			expandedKeys,
+			hasChildren,
 			sort: sort ?? null,
 			getSortValue,
 			locale
 		}),
-		[shownRows, getRowKey, getParentKey, expandedKeys, sort, getSortValue, locale]
+		[shownRows, getRowKey, getParentKey, expandedKeys, hasChildren, sort, getSortValue, locale]
 	);
 	const latestRef = useRef({ expandedKeys, onExpandedChange, layout });
 	// ячейка знает ключ строки только текстом из её атрибутов
@@ -75,6 +83,46 @@ export function useGridTree<T>({
 			latest.onExpandedChange(next);
 		},
 		[]
+	);
+
+	const getLoadRow = useCallback(
+		(key: TreeKey) => {
+			const node = layout.byKey.get(key);
+
+			return node
+				? { node: node.row, expanded: node.expanded, isMissing: node.isMissing }
+				: undefined;
+		},
+		[layout]
+	);
+
+	const collapseLoaded = useCallback(
+		(key: TreeKey) => {
+			if (!expandedKeys.includes(key)) {
+				return;
+			}
+
+			onExpandedChange(expandedKeys.filter((candidate) => candidate !== key));
+		},
+		[expandedKeys, onExpandedChange]
+	);
+
+	const { loadingKeys, needChildren } = useLoadChildren<T>({
+		getRow: getLoadRow,
+		loading,
+		onLoadChildren,
+		onCollapse: collapseLoaded
+	});
+
+	const requestChildren = useCallback(
+		(textKey: string) => {
+			const key = latestRef.current.layout.byTextKey.get(textKey)?.key;
+
+			if (key !== undefined) {
+				needChildren(key);
+			}
+		},
+		[needChildren]
 	);
 
 	const feature: GridFeature<T> & { [treeLayoutKey]: TreeLayout<T> } = {
@@ -101,12 +149,20 @@ export function useGridTree<T>({
 
 					return {
 						...column,
-						cell: (row: T) => <TreeCell onToggle={toggle}>{column.cell(row)}</TreeCell>,
-						edit: edit && ((editor) => <TreeCell onToggle={toggle} isEditing>{edit(editor)}</TreeCell>)
+						cell: (row: T) => (
+							<TreeCell onToggle={toggle} onNeedChildren={requestChildren}>
+								{column.cell(row)}
+							</TreeCell>
+						),
+						edit: edit && ((editor) => (
+							<TreeCell onToggle={toggle} onNeedChildren={requestChildren} isEditing>
+								{edit(editor)}
+							</TreeCell>
+						))
 					};
 				});
 			},
-			[treeColumn, toggle]
+			[treeColumn, toggle, requestChildren]
 		),
 		lines: useCallback((): GridLines<T> => layout.rows.map(({ row }) => row), [layout]),
 		getRowAttributes: useCallback(
@@ -118,18 +174,24 @@ export function useGridTree<T>({
 					return undefined;
 				}
 
+				const isLoading = loadingKeys.has(key);
+				const isMissing = !loading && node.isMissing && node.expanded;
+
 				return {
+					'aria-busy': node.expanded && isLoading || undefined,
 					'data-tree-key': String(key),
 					'data-tree-level': node.level,
-					'data-tree-expanded': node.hasChildren ? (node.expanded ? 'true' : 'false') : undefined
+					'data-tree-expanded': node.hasChildren ? (node.expanded ? 'true' : 'false') : undefined,
+					'data-tree-missing': isMissing ? 'true' : undefined,
+					'data-tree-loading': isLoading ? 'true' : undefined
 				};
 			},
-			[layout, getRowKey]
+			[layout, getRowKey, loading, loadingKeys]
 		),
 		[treeLayoutKey]: layout
 	};
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		latestRef.current = { expandedKeys, onExpandedChange, layout };
 	});
 

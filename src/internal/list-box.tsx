@@ -15,6 +15,8 @@ interface ListBoxProps<T> {
 	selected: ReadonlySet<ListId>;
 	/** Выбирать можно несколько. */
 	multiple?: boolean | undefined;
+	/** Список это дерево: строки узлы с уровнем и раскрытием. */
+	tree?: boolean | undefined;
 	/** Список повыше: у выбора нескольких. */
 	tall?: boolean | undefined;
 	'aria-label'?: string | undefined;
@@ -31,6 +33,7 @@ export function ListBox<T>({
 	list: { domId, entries, active, activeIndex, source, resetCount, viewRef, getDomId, point },
 	selected,
 	multiple,
+	tree = false,
 	tall = false,
 	'aria-label': label,
 	'aria-labelledby': labelledBy,
@@ -88,10 +91,30 @@ export function ListBox<T>({
 	});
 
 	const showActiveRef = useRef<() => void>(null);
+	/** Где отмеченный стоял в прошлый раз. */
+	const lastActiveRef = useRef<{ id: ListId | undefined; row: number; resetCount: number; start: number; end: number }>(null);
 
 	useLayoutEffect(
 		() => {
 			if (source === ActiveSource.Pointer) {
+				return;
+			}
+
+			const last = lastActiveRef.current;
+			const view = viewRef.current;
+
+			const isShifted = last !== null
+				&& last.id !== undefined
+				&& last.id === entries[activeIndex]?.id
+				&& last.row !== activeRow
+				&& last.resetCount === resetCount;
+
+			// пункт тот же, сдвинули его соседи: прокрутка идёт за ним, только если он был на виду
+			if (view && isShifted) {
+				if (last.end > view.scrollTop && last.start < view.scrollTop + view.clientHeight) {
+					virtualizer.scrollToIndex(activeRow, { align: 'auto' });
+				}
+
 				return;
 			}
 
@@ -113,6 +136,18 @@ export function ListBox<T>({
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- новый массив с теми же пунктами прокрутку не сбивает
 		[resetCount, activeRow]
 	);
+
+	useLayoutEffect(() => {
+		const place = virtualizer.measurementsCache[activeRow];
+
+		lastActiveRef.current = {
+			id: entries[activeIndex]?.id,
+			row: activeRow,
+			resetCount,
+			start: place?.start ?? 0,
+			end: place?.end ?? 0
+		};
+	});
 
 	useLayoutEffect(() => {
 		showActiveRef.current = () => {
@@ -165,7 +200,7 @@ export function ListBox<T>({
 			<div
 				ref={viewRef}
 				id={domId}
-				role='listbox'
+				role={tree ? 'tree' : 'listbox'}
 				aria-label={label}
 				aria-labelledby={labelledBy}
 				aria-multiselectable={multiple}
@@ -205,6 +240,7 @@ export function ListBox<T>({
 						}
 
 						const { entry } = row;
+						const treeInfo = tree ? entry.tree : undefined;
 
 						return (
 							<div
@@ -212,12 +248,17 @@ export function ListBox<T>({
 								ref={virtualizer.measureElement}
 								data-index={index}
 								id={getDomId(entry.id)}
-								role='option'
-								aria-selected={selected.has(entry.id)}
+								role={tree ? 'treeitem' : 'option'}
+								data-key={tree ? String(entry.id) : undefined}
+								aria-level={treeInfo ? treeInfo.level + 1 : undefined}
+								aria-expanded={treeInfo?.hasChildren ? treeInfo.expanded : undefined}
+								aria-setsize={treeInfo ? treeInfo.siblingCount : entries.length}
+								aria-posinset={treeInfo ? treeInfo.siblingIndex + 1 : row.index + 1}
+								aria-selected={tree && multiple ? undefined : selected.has(entry.id)}
+								aria-checked={tree && multiple ? treeInfo?.check ?? 'false' : undefined}
+								aria-busy={treeInfo?.isLoading || undefined}
 								aria-disabled={entry.disabled || undefined}
 								aria-description={entry.group}
-								aria-setsize={entries.length}
-								aria-posinset={row.index + 1}
 								data-active={entry === active || undefined}
 								className={styles.option}
 								style={{ transform: `translateY(${String(start)}px)` }}

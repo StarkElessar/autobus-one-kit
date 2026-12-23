@@ -33,12 +33,22 @@ export type TreeListProps<T> = Omit<GridPart<T>, 'onDrop'> & {
 	expandedKeys?: readonly TreeKey[] | undefined;
 	defaultExpandedKeys?: readonly TreeKey[] | undefined;
 	onExpandedChange?: ((keys: readonly TreeKey[]) => void) | undefined;
+	/** Дети есть, хотя в данных их ещё нет. */
+	hasChildren?: ((row: T) => boolean) | undefined;
+	/** Загружает детей: страница кладёт их в свои данные. Отказ сворачивает строку. */
+	onLoadChildren?: ((row: T) => Promise<unknown>) | undefined;
 	sort?: GridSort | null | undefined;
 	defaultSort?: GridSort | null | undefined;
 	onSortChange?: ((sort: GridSort | null) => void) | undefined;
+	/** Сортирует страница, например запросом на сервер: таблица только сообщает `onSortChange` и порядок `rows` не меняет. */
+	manualSort?: boolean | undefined;
 	expandButtons?: boolean | undefined;
 	draggable?: boolean | undefined;
 	canDrop?: ((row: T, target: T, position: TreeDropPosition) => boolean) | undefined;
+	/**
+	 * Строку перенесли. С подгрузкой: если сбросили внутрь незагруженной ветки, сначала загрузите её детей. Ветка, в которой
+	 * есть хоть один ребёнок, считается загруженной, и остальных дерево не попросит.
+	 */
 	onDrop?: ((event: TreeListDropEvent<T>) => void) | undefined;
 };
 
@@ -63,9 +73,12 @@ export function TreeList<T>({
 	expandedKeys: givenExpandedKeys,
 	defaultExpandedKeys,
 	onExpandedChange,
+	hasChildren,
+	onLoadChildren,
 	sort: givenSort,
 	defaultSort,
 	onSortChange,
+	manualSort = false,
 	expandButtons = false,
 	draggable = false,
 	canDrop,
@@ -116,9 +129,9 @@ export function TreeList<T>({
 			const source = column as ColumnSortSource<T>;
 			const hasSource = source.field !== undefined || source.value !== undefined;
 
-			return hasSource || column.sortable === false ? column : { ...column, sortable: false };
+			return manualSort || hasSource || column.sortable === false ? column : { ...column, sortable: false };
 		}),
-		[columns]
+		[columns, manualSort]
 	);
 	const sortSources = useMemo(
 		() => {
@@ -153,7 +166,9 @@ export function TreeList<T>({
 		treeColumn,
 		expandedKeys,
 		onExpandedChange: changeExpanded,
-		sort: currentSort,
+		hasChildren,
+		onLoadChildren,
+		sort: manualSort ? null : currentSort,
 		getSortValue: useCallback(
 			(row: T, columnId: string): unknown => {
 				const source = sortSources.get(columnId);
@@ -205,6 +220,7 @@ export function TreeList<T>({
 					getChildren={getChildren}
 					expandedKeys={expandedKeys}
 					onExpandedChange={changeExpanded}
+					hasChildren={hasChildren}
 				/>
 			)
 		}

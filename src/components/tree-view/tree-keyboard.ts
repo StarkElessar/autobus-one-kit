@@ -30,7 +30,7 @@ export function getTreeKeyCommand<T>(
 			return flat.rows.length > 0 ? { kind: 'move', index: 0 } : null;
 		case 'End':
 			return flat.rows.length > 0 ? { kind: 'move', index: flat.rows.length - 1 } : null;
-		case 'ArrowRight':
+		case 'ArrowRight': {
 			if (!row.hasChildren) {
 				return null;
 			}
@@ -39,7 +39,10 @@ export function getTreeKeyCommand<T>(
 				return { kind: 'expand', key: row.key };
 			}
 
-			return currentIndex < flat.rows.length - 1 ? { kind: 'move', index: currentIndex + 1 } : null;
+			const nextRow = flat.rows[currentIndex + 1];
+
+			return nextRow && nextRow.parentKey === row.key ? { kind: 'move', index: currentIndex + 1 } : null;
+		}
 		case 'ArrowLeft': {
 			if (row.expanded) {
 				return { kind: 'collapse', key: row.key };

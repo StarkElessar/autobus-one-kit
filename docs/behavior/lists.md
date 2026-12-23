@@ -1,6 +1,6 @@
 # Списки: общие правила
 
-Действуют у `DropDownList`, `ComboBox`, `MultiSelect` и `AutoComplete`. Свои правила каждого лежат в его реестре, общие для всех полей в [fields.md](fields.md).
+Действуют у `DropDownList`, `ComboBox`, `MultiSelect`, `AutoComplete` и `DropDownTree`. Свои правила каждого лежат в его реестре, общие для всех полей в [fields.md](fields.md).
 
 | № | Правило | Источник |
 |---|---|---|

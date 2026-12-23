@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { type ComponentProps, type ComponentType, useState } from 'react';
-import { expect } from 'storybook/test';
+import { type ComponentProps, type ComponentType, useRef, useState } from 'react';
+import { expect, waitFor } from 'storybook/test';
 
 import { ContextMenu as KitContextMenu } from '#components/context-menu';
+import { KitProvider } from '#components/kit-provider';
 import { Menu } from '#components/menu';
+import { showToast, ToastKind } from '#components/toast';
 import { pencilIcon, plusIcon, trashIcon } from '#icons';
 
 import { type TreeDropPosition, TreeExpandButtons, type TreeKey, TreeView } from './index';
@@ -253,6 +255,76 @@ function ContextMenuTree() {
 	);
 }
 
+const lazyChildren: Record<number, DepartmentNode[]> = {
+	101: [
+		{ id: 1011, text: 'Цех 1' },
+		{ id: 1012, text: 'Цех 2' }
+	],
+	102: [{ id: 1021, text: 'Документы 2025' }]
+};
+
+const lazyTree: DepartmentNode[] = [
+	{ id: 101, text: 'Производство' },
+	{ id: 102, text: 'Архив' },
+	{ id: 103, text: 'Пусто' },
+	{
+		id: 104,
+		text: 'Офис',
+		items: [{ id: 1041, text: 'Бухгалтерия' }]
+	}
+];
+
+const lazyHasChildren = (node: DepartmentNode) => node.id === 101 || node.id === 102 || node.id === 103;
+
+const withChildren = (nodes: readonly DepartmentNode[], id: number, children: DepartmentNode[]): DepartmentNode[] => (
+	nodes.map((node) => {
+		if (node.id === id) {
+			return { ...node, items: children };
+		}
+
+		if (!node.items) {
+			return node;
+		}
+
+		return { ...node, items: withChildren(node.items, id, children) };
+	})
+);
+
+function LazyChildrenTree() {
+	const [data, setData] = useState<readonly DepartmentNode[]>(lazyTree);
+	const archiveFailed = useRef(false);
+	const loadChildren = (node: DepartmentNode) => new Promise<void>((resolve, reject) => {
+		window.setTimeout(() => {
+			if (node.id === 102 && !archiveFailed.current) {
+				archiveFailed.current = true;
+				showToast({ kind: ToastKind.Error, content: '«Архив» не загрузился, раскройте его ещё раз' });
+				reject(new Error('Архив недоступен'));
+
+				return;
+			}
+
+			if (node.id !== 103) {
+				const children = lazyChildren[node.id] ?? [];
+
+				setData((current) => withChildren(current, node.id, children));
+			}
+
+			resolve();
+		}, 600);
+	});
+
+	return (
+		<TreeView
+			data={data}
+			getKey={getNodeKey}
+			getChildren={getNodeChildren}
+			getText={getNodeText}
+			hasChildren={lazyHasChildren}
+			onLoadChildren={loadChildren}
+		/>
+	);
+}
+
 type StoryProps = ComponentProps<typeof TreeView<DepartmentNode>>;
 
 const meta = {
@@ -339,4 +411,22 @@ export const Loading: Story = {
 
 export const Disabled: Story = {
 	args: { defaultExpandedKeys: [1], disabled: true }
+};
+
+/** Подгрузка детей: дети приходят с задержкой, «Архив» первый раз отвечает отказом, «Пусто» остаётся без детей. */
+export const LazyChildren: Story = {
+	render: () => <LazyChildrenTree/>,
+	// сообщение об ошибке рисует провайдер
+	decorators: [(Story) => <KitProvider><Story/></KitProvider>],
+	play: async ({ canvas, userEvent }) => {
+		const branch = await canvas.findByRole('treeitem', { name: 'Производство' });
+		const toggle = branch.querySelector<HTMLElement>('[data-tree-toggle]');
+
+		if (!toggle) {
+			throw new Error('Стрелка узла не найдена');
+		}
+
+		await userEvent.click(toggle);
+		await waitFor(() => expect(canvas.getByText('Цех 1')).toBeVisible(), { timeout: 2000 });
+	}
 };

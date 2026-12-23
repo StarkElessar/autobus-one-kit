@@ -1,9 +1,9 @@
 import { type KeyboardEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useTranslate } from './kit-context';
-import { findEntries, type ListEntry, type ListId } from './list';
+import { findEntries as findEntriesByText, type ListEntry, type ListId } from './list';
 import { useDropDown } from './use-drop-down';
-import { useList } from './use-list';
+import { type List, useList } from './use-list';
 import { useServerSearch } from './use-server-search';
 
 const noEntries: never[] = [];
@@ -24,6 +24,14 @@ interface SearchListOptions<T> {
 	getStart: () => ListId | null;
 	/** Enter на отмеченном пункте. */
 	onChoose: (entry: ListEntry<T>) => void;
+	/** Свои строки поиска вместо поиска по названию. */
+	findEntries?: ((query: string) => ListEntry<T>[]) | undefined;
+	/** Кого отметить первым при поиске. */
+	isStart?: ((entry: ListEntry<T>) => boolean) | undefined;
+	/** Клавиша дерева до общих клавиш списка. `true`: клавиша уже обработана. */
+	onTreeKey?: ((event: KeyboardEvent, list: List<T>, query: string | null) => boolean) | undefined;
+	/** Что говорит `aria-haspopup`. */
+	popupRole?: 'listbox' | 'tree' | undefined;
 }
 
 /** Поле, в котором печатают, и список под ним: поиск, отметка и клавиши. Что делать с выбранным, решает само поле. */
@@ -38,7 +46,11 @@ export function useSearchList<T>({
 	minSearchLength,
 	value,
 	getStart,
-	onChoose
+	onChoose,
+	findEntries,
+	isStart,
+	onTreeKey,
+	popupRole = 'listbox'
 }: SearchListOptions<T>) {
 	const translate = useTranslate();
 	/** Набранное. Живёт, только пока список открыт. */
@@ -51,13 +63,15 @@ export function useSearchList<T>({
 	// мышь перерисовывает поле на каждом пункте, а пунктов бывают тысячи
 	const shown = useMemo(
 		() => {
-			const found = isOnServer || query === null ? entries : findEntries(entries, query);
+			const found = isOnServer || query === null
+				? entries
+				: findEntries ? findEntries(query) : findEntriesByText(entries, query);
 
 			return first && !isSearching && entries.length > 0 ? [first, ...found] : found;
 		},
-		[entries, first, isOnServer, isSearching, query]
+		[entries, findEntries, first, isOnServer, isSearching, query]
 	);
-	const list = useList({ entries: isLoading ? noEntries : shown, startFromFirst: isSearching });
+	const list = useList({ entries: isLoading ? noEntries : shown, startFromFirst: isSearching, isStart });
 	const isTooShort = isOnServer && (query ?? '').trim().length < minSearchLength;
 
 	const { isOpen, open, close, handleBlur } = useDropDown({
@@ -141,7 +155,7 @@ export function useSearchList<T>({
 					close();
 				}
 			}
-			else if (isOpen) {
+			else if (isOpen && !(onTreeKey?.(event, list, query) ?? false)) {
 				list.handleKey(event);
 			}
 		},
@@ -149,7 +163,7 @@ export function useSearchList<T>({
 		comboboxProps: {
 			'role': 'combobox',
 			'aria-autocomplete': 'list',
-			'aria-haspopup': 'listbox',
+			'aria-haspopup': popupRole,
 			'aria-expanded': isOpen,
 			'aria-controls': isOpen ? list.domId : undefined,
 			'aria-activedescendant': isOpen ? list.activeDomId : undefined

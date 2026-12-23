@@ -14,6 +14,7 @@ interface TreeListBarProps<T> {
 	getChildren: (row: T) => readonly T[] | undefined;
 	expandedKeys: readonly TreeKey[];
 	onExpandedChange: (keys: readonly TreeKey[]) => void;
+	hasChildren?: ((row: T) => boolean) | undefined;
 }
 
 /** Полоса над таблицей-деревом: кнопки уровней там же, где у групп грида. */
@@ -22,12 +23,13 @@ export function TreeListBar<T>({
 	getKey,
 	getChildren,
 	expandedKeys,
-	onExpandedChange
+	onExpandedChange,
+	hasChildren
 }: TreeListBarProps<T>) {
 	const translate = useTranslate();
 	const actions = useMemo(
-		() => getTreeExpandActions(roots, getKey, getChildren, expandedKeys),
-		[roots, getKey, getChildren, expandedKeys]
+		() => getTreeExpandActions(roots, getKey, getChildren, expandedKeys, hasChildren),
+		[roots, getKey, getChildren, expandedKeys, hasChildren]
 	);
 
 	const createButton = (action: LevelAction, label: string, next: readonly TreeKey[] | null): LevelButton => ({

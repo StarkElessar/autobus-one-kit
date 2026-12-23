@@ -1,0 +1,30 @@
+@keyframes turn {
+    to {
+        rotate: 1turn;
+    }
+}
+
+.loader {
+    display: grid;
+    flex: none;
+    place-items: center;
+
+    box-sizing: border-box;
+    inline-size: var(--autobus-icon-size);
+    block-size: var(--autobus-icon-size);
+
+    &::before {
+        content: "";
+
+        display: block;
+
+        box-sizing: border-box;
+        inline-size: 75%;
+        block-size: 75%;
+        border: calc(var(--autobus-icon-size) * 0.125) solid currentcolor;
+        border-block-end-color: transparent;
+        border-radius: 50%;
+
+        animation: turn 0.8s linear infinite;
+    }
+}

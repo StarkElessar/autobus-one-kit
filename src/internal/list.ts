@@ -1,3 +1,5 @@
+import type { TreeRowInfo } from './tree-row-info';
+
 /** Ключ пункта: его хранит и отправляет страница. */
 export type ListId = string | number;
 
@@ -10,6 +12,8 @@ export interface ListEntry<T = unknown> {
 	item: T | null;
 	group?: string | undefined;
 	disabled?: boolean | undefined;
+	/** Узел дерева: уровень, раскрытие и место среди соседей. */
+	tree?: TreeRowInfo | undefined;
 }
 
 /** Без регистра и диакритики: «ёлка» находится по «елка», «Åland» по «aland». */
