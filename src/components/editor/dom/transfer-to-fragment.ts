@@ -1,8 +1,9 @@
+import { sanitizeHtml } from '#internal/html/sanitize-html';
+
 import { cleanPaste } from './clean-paste';
 import { dropComments } from './drop-comments';
 import { hasContent } from './has-content';
 import type { EditorTransfer } from './read-transfer';
-import { sanitizeHtml } from './sanitize-html';
 import { textToFragment } from './text-to-fragment';
 
 /** Готовит вставку: чистит HTML или берёт простой текст, если HTML нет или в нём пусто. */

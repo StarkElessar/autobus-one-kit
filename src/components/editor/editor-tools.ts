@@ -6,6 +6,7 @@ import {
 	alignRightIcon,
 	boldIcon,
 	clearCssIcon,
+	clipboardMarkdownIcon,
 	codeIcon,
 	dropletIcon,
 	foregroundColorIcon,
@@ -65,6 +66,7 @@ export const editorTools: Record<EditorTool, EditorToolView> = {
 	image: { message: 'editorImage', icon: imageIcon },
 	table: { message: 'editorTable', icon: tableIcon },
 	html: { message: 'editorHtml', icon: codeIcon, canStay: true },
+	markdown: { message: 'editorMarkdown', icon: clipboardMarkdownIcon, canStay: true },
 	print: { message: 'editorPrint', icon: printIcon }
 };
 
@@ -83,5 +85,6 @@ export const basicEditorTools: readonly EditorTool[] = [
 	'cleanFormatting',
 	'link',
 	'image',
-	'html'
+	'html',
+	'markdown'
 ];

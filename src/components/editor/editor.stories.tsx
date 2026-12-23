@@ -328,6 +328,27 @@ export const HtmlMode: Story = {
 	}
 };
 
+export const MarkdownMode: Story = {
+	parameters: { screenshot: { play: true } },
+	args: {
+		height: 260,
+		defaultValue: `<h2>План поездки</h2><p><strong>Сбор</strong> в 8:00, <span style="color: #ed1c24">не опаздывать</span></p>
+<ul><li>Собрать вещи</li><li>Проверить билеты</li></ul>`
+	},
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(canvas.getByRole('button', { name: 'Markdown' }));
+		await expect(canvas.getByRole('textbox', { name: 'Markdown' })).toHaveValue([
+			'## План поездки',
+			'**Сбор** в 8:00, <span style="color: #ed1c24">не опаздывать</span>',
+			'- Собрать вещи\n- Проверить билеты'
+		].join('\n\n'));
+	}
+};
+
+export const MarkdownValue: Story = {
+	args: { valueFormat: 'markdown', defaultValue: '## План\n\n- [x] Билеты\n- [ ] Гостиница\n\nКоманда `pnpm test`, *срочно*' }
+};
+
 export const LinkWindow: Story = {
 	args: { defaultValue: '<p>Открыть страницу</p>' },
 	play: async ({ canvas, userEvent }) => {

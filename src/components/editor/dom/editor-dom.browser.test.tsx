@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 
+import { sanitizeHtml } from '#internal/html/sanitize-html';
+
 import { caretFromPath } from './caret-from-path';
 import { cleanPaste } from './clean-paste';
 import { clearFormat } from './clear-format';
@@ -22,7 +24,6 @@ import { readColor } from './read-color';
 import { readHtml } from './read-html';
 import { readLinkText } from './read-link-text';
 import { removeLink } from './remove-link';
-import { sanitizeHtml } from './sanitize-html';
 import { setLink } from './set-link';
 import { setTextStyle } from './set-text-style';
 import { textToFragment } from './text-to-fragment';

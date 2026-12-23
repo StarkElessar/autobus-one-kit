@@ -1,5 +1,6 @@
+import { sanitizeHtml } from '#internal/html/sanitize-html';
+
 import { createFiller } from './create-filler';
-import { sanitizeHtml } from './sanitize-html';
 
 /** Показывает HTML в редакторе. */
 export const writeHtml = (root: HTMLElement, html: string): void => {

@@ -1,5 +1,6 @@
 import styles from './editor.module.scss';
 import frameStyles from '#internal/field-frame.module.scss';
+import richTextStyles from '#internal/rich-text.module.scss';
 
 import cn from 'classnames';
 import {
@@ -13,6 +14,7 @@ import {
 } from 'react';
 
 import { useFieldControl } from '#internal/field-context';
+import { sanitizeHtml } from '#internal/html/sanitize-html';
 import { useTranslate } from '#internal/kit-context';
 import { useFieldsetDisabled } from '#internal/use-fieldset-disabled';
 import { useMergedRef } from '#internal/use-merged-ref';
@@ -36,9 +38,9 @@ import { readLinkText } from './dom/read-link-text';
 import { emptySelectionState, readSelectionState } from './dom/read-selection-state';
 import { removeLink } from './dom/remove-link';
 import { removeLinks } from './dom/remove-links';
-import { sanitizeHtml } from './dom/sanitize-html';
 import { type EditorLink, setLink } from './dom/set-link';
 import { setTextStyle } from './dom/set-text-style';
+import type { EditorTextFormat } from './dom/text-format';
 import { toggleAlign } from './dom/toggle-align';
 import { toggleFormat } from './dom/toggle-format';
 import { toggleList } from './dom/toggle-list';
@@ -72,6 +74,7 @@ export type EditorTool = 'format'
 	| 'image'
 	| 'table'
 	| 'html'
+	| 'markdown'
 	| 'print';
 
 export type EditorPaste = 'clean' | 'text' | 'rich';
@@ -90,11 +93,16 @@ export interface EditorProps extends Omit<
 	ComponentPropsWithRef<'div'>,
 	'value' | 'defaultValue' | 'children' | 'contentEditable' | 'dangerouslySetInnerHTML' | 'role'
 > {
-	/** HTML. `null` показывается как пустое поле. */
+	/** HTML или Markdown, смотря по `valueFormat`. `null` показывается как пустое поле. */
 	value?: string | null | undefined;
 	defaultValue?: string | null | undefined;
 	/** Приходит на каждую правку. Пустой текст это `''`. */
 	onValueChange?: ((value: string) => void) | undefined;
+	/**
+	 * В чём хранится значение. Чего нет в Markdown, остаётся в нём тегами.
+	 * @default 'html'
+	 */
+	valueFormat?: EditorTextFormat | undefined;
 	/**
 	 * Кнопки и их порядок, среди них может стоять любой элемент страницы: `[...basicEditorTools, <Assistant key='assistant'/>]`.
 	 * Внутри такого элемента редактор доступен через `useEditor`. `'full'` добавляет шрифт, выравнивание, отступы, таблицы и печать.
@@ -130,11 +138,12 @@ type EditorOverlay = { kind: 'color'; tool: EditorTool; property: EditorColor; v
 
 const newImage: EditorImage = { src: '', hint: '', width: '', height: '' };
 
-/** Поле с оформленным текстом, значение это HTML. `className` и `style` уходят на рамку, остальное на текст. */
+/** Поле с оформленным текстом, значение это HTML или Markdown. `className` и `style` уходят на рамку, остальное на текст. */
 export function Editor({
 	value,
 	defaultValue,
 	onValueChange,
+	valueFormat = 'html',
 	tools = 'basic',
 	paste = 'clean',
 	onUploadImage,
@@ -171,7 +180,7 @@ export function Editor({
 	const sourceRef = useRef<HTMLTextAreaElement>(null);
 	const mergedRef = useMergedRef(rootRef, ref);
 	const historyRef = useRef<EditorHistory | null>(null);
-	/** Человек только что открыл или закрыл код: фокус идёт следом. */
+	/** Человек только что открыл или закрыл исходник: фокус идёт следом. */
 	const hasToggledRef = useRef(false);
 	const disabled = useFieldsetDisabled(rootRef) || ownDisabled;
 
@@ -201,13 +210,14 @@ export function Editor({
 		value,
 		defaultValue,
 		onValueChange,
+		valueFormat,
 		historyRef,
 		selection,
-		isHtmlLocked: ownDisabled || readOnly,
+		isSourceLocked: ownDisabled || readOnly,
 		onReplace: closeOverlay
 	});
-	const { sourceText, isHtml, isEmpty, sync } = content;
-	const isEditable = !disabled && !readOnly && !isHtml;
+	const { sourceText, sourceMode, isEmpty, sync } = content;
+	const isEditable = !disabled && !readOnly && !sourceMode;
 
 	// править нельзя: окно закрывается совсем, а не до тех пор, пока снова можно
 	if (overlay && !isEditable) {
@@ -249,7 +259,7 @@ export function Editor({
 	const focusText = () => {
 		const { current: root } = rootRef;
 
-		if (isHtml) {
+		if (sourceMode) {
 			sourceRef.current?.focus();
 		}
 		else if (root && !disabled) {
@@ -281,6 +291,11 @@ export function Editor({
 		commands.run((root, range) => {
 			toggleList(root, range, kind);
 		});
+	};
+
+	const toggleSource = (mode: EditorTextFormat) => () => {
+		hasToggledRef.current = true;
+		content.toggleSource(mode);
 	};
 
 	/** Списки шрифтов и форматов открывает сама панель. */
@@ -344,10 +359,8 @@ export function Editor({
 				setOverlay({ kind: 'image', initial: image ? readImage(image) : newImage });
 			});
 		},
-		html: () => {
-			hasToggledRef.current = true;
-			content.toggleHtml();
-		}
+		html: toggleSource('html'),
+		markdown: toggleSource('markdown')
 	};
 
 	const saveLink = (link: EditorLink): boolean => {
@@ -396,8 +409,8 @@ export function Editor({
 		},
 		getHtml: content.getHtml,
 		setHtml: (html) => {
-			if (isHtml && !disabled) {
-				content.changeHtml(html);
+			if (sourceMode && !disabled) {
+				content.replaceSource(html);
 
 				return;
 			}
@@ -415,8 +428,8 @@ export function Editor({
 			closeOverlay();
 		},
 		insertHtml: (html) => {
-			if (isHtml && !disabled) {
-				content.appendHtml(html);
+			if (sourceMode && !disabled) {
+				content.appendSource(html);
 
 				return;
 			}
@@ -472,7 +485,7 @@ export function Editor({
 				state={state}
 				disabled={disabled || readOnly}
 				canPrint={!disabled}
-				isHtml={isHtml}
+				sourceMode={sourceMode}
 				palette={overlay?.kind === 'color' ? overlay : null}
 				isTableOpen={overlay?.kind === 'table'}
 				onTool={(tool) => {
@@ -500,12 +513,12 @@ export function Editor({
 				{...rest}
 				{...contentProps}
 				ref={mergedRef}
-				hidden={isHtml}
+				hidden={sourceMode !== null}
 				contentEditable={!disabled && !readOnly}
 				suppressContentEditableWarning
 				data-editor-content=''
 				data-placeholder={isEmpty ? placeholder ?? translate('enterData') : undefined}
-				className={styles.content}
+				className={cn(styles.content, richTextStyles.text)}
 				onKeyDown={after(onKeyDown, input.handleKeyDown)}
 				onKeyUp={after(onKeyUp, input.handleKeyUp)}
 				onFocus={onFocus}
@@ -519,18 +532,19 @@ export function Editor({
 				onDrop={after(onDrop, transfer.handleDrop)}
 				onClick={after(onClick, input.handleClick)}
 			/>
-			{isHtml && (
+			{sourceMode && (
 				<textarea
+					key={sourceMode}
 					{...contentProps}
 					{...{ onKeyDown, onKeyUp, onFocus, onBlur } as ComponentPropsWithRef<'textarea'>}
 					ref={sourceRef}
-					aria-label='HTML'
+					aria-label={sourceMode === 'html' ? 'HTML' : 'Markdown'}
 					className={styles.content}
 					disabled={disabled}
 					readOnly={readOnly}
 					value={sourceText}
 					onChange={(event) => {
-						content.changeHtml(event.currentTarget.value);
+						content.changeSource(event.currentTarget.value);
 					}}
 				/>
 			)}
