@@ -484,6 +484,22 @@ export const builtInMessages = {
 		en: 'Could not save',
 		ru: 'Не удалось сохранить'
 	},
+	scheduleDay: {
+		en: 'Day',
+		ru: 'День'
+	},
+	scheduleMonth: {
+		en: 'Month',
+		ru: 'Месяц'
+	},
+	scheduleToday: {
+		en: 'Today',
+		ru: 'Сегодня'
+	},
+	scheduleWeek: {
+		en: 'Week',
+		ru: 'Неделя'
+	},
 	selectAllRows: {
 		en: 'Select all rows',
 		ru: 'Выбрать все строки'
@@ -543,6 +559,10 @@ export const builtInMessages = {
 	sortDescending: {
 		en: 'Sort descending',
 		ru: 'Сортировка по убыванию'
+	},
+	timelineRows: {
+		en: 'Rows: {count}',
+		ru: 'Строк: {count}'
 	},
 	today: {
 		en: 'Today, {date}',

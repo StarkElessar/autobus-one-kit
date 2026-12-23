@@ -4,9 +4,10 @@ import cn from 'classnames';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 
 import { useHeldFocus } from '#internal';
+import { isControlTarget } from '#internal/is-control-target';
 import { useTranslate } from '#internal/kit-context';
 
-import { getNavigationIndex, isControlTarget } from './item-interaction';
+import { getNavigationIndex } from './item-interaction';
 import { useListSelection } from './use-list-selection';
 
 export type ListViewKey = string | number;

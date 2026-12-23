@@ -54,6 +54,8 @@ export interface CalendarBaseProps extends DateLimits, Omit<ComponentPropsWithRe
 	isFocusable: boolean;
 	isSelected: (date: Date) => boolean;
 	onSelect: (date: Date) => void;
+	/** Сегодняшний день, если он не по часам браузера. */
+	today?: Date | undefined;
 	/** Выбирают несколько дней: вид плотнее, ряды с заголовками, подписи «сегодня» нет. */
 	multiple?: CalendarMultiple | undefined;
 }
@@ -69,6 +71,7 @@ export function CalendarBase({
 	isFocusable,
 	isSelected,
 	onSelect,
+	today: givenToday,
 	multiple,
 	className,
 	onMouseDown,
@@ -76,7 +79,8 @@ export function CalendarBase({
 }: CalendarBaseProps) {
 	const translate = useTranslate();
 	const locale = useLocale();
-	const today = useToday();
+	const browserToday = useToday();
+	const today = givenToday ?? browserToday;
 	const titleId = useId();
 	const rootRef = useRef<HTMLDivElement>(null);
 	const shouldFocusRef = useRef(false);
