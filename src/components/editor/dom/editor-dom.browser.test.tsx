@@ -6,6 +6,7 @@ import { clearFormat } from './clear-format';
 import { copySelection } from './copy-selection';
 import { createHistory } from './create-history';
 import { deleteSelection } from './delete-selection';
+import { closeAll, type Command, html, keep, open, run, same } from './dom-test-utils';
 import { findImage } from './find-image';
 import { findLink } from './find-link';
 import { hasFormat } from './has-format';
@@ -22,86 +23,14 @@ import { readHtml } from './read-html';
 import { readLinkText } from './read-link-text';
 import { removeLink } from './remove-link';
 import { sanitizeHtml } from './sanitize-html';
-import { setColor } from './set-color';
 import { setLink } from './set-link';
+import { setTextStyle } from './set-text-style';
 import { textToFragment } from './text-to-fragment';
 import { toggleFormat } from './toggle-format';
 import { toggleList } from './toggle-list';
 import { writeHtml } from './write-html';
 
-type Command = (root: HTMLElement, range: Range) => void;
-
-const roots: HTMLElement[] = [];
-
-afterEach(() => {
-	for (const root of roots.splice(0)) {
-		root.remove();
-	}
-});
-
-const same = (html: string): string => {
-	const box = document.createElement('div');
-	box.innerHTML = html;
-
-	for (const element of box.querySelectorAll<HTMLElement>('[style]')) {
-		element.style.cssText = element.style.cssText.split(';').map((part) => part.trim()).filter(Boolean).sort().join('; ');
-	}
-
-	return box.innerHTML;
-};
-
-const html = (nodes: Node): string => {
-	const box = document.createElement('div');
-	box.append(nodes);
-
-	return box.innerHTML;
-};
-
-/** Ставит выделение на месте скобок. Скобки между тегами дают место в самом элементе, а не в тексте. */
-const open = (marked: string): { root: HTMLElement; range: Range } => {
-	const root = document.createElement('div');
-	root.innerHTML = marked;
-	document.body.append(root);
-	roots.push(root);
-
-	const range = document.createRange();
-
-	for (const [symbol, edge] of [['[', 'setStart'], [']', 'setEnd']] as const) {
-		const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-
-		while (walker.nextNode()) {
-			const text = walker.currentNode as Text;
-			const offset = text.data.indexOf(symbol);
-
-			if (offset < 0) {
-				continue;
-			}
-
-			text.deleteData(offset, 1);
-
-			if (text.data === '') {
-				const parent = text.parentNode as Node;
-				const index = [...parent.childNodes].indexOf(text);
-				text.remove();
-				range[edge](parent, index);
-			}
-			else {
-				range[edge](text, offset);
-			}
-
-			break;
-		}
-	}
-
-	return { root, range };
-};
-
-const run = (marked: string, command: Command): { root: HTMLElement; range: Range; result: string } => {
-	const { root, range } = open(marked);
-	command(root, range);
-
-	return { root, range, result: same(readHtml(root)) };
-};
+afterEach(closeAll);
 
 const type = (range: Range, text: string) => {
 	const { startContainer } = range;
@@ -127,7 +56,7 @@ const numbers: Command = (root, range) => {
 	toggleList(root, range, 'ol');
 };
 const paint = (value: string | null): Command => (root, range) => {
-	setColor(root, range, 'color', value);
+	setTextStyle(root, range, 'color', value);
 };
 const paste = (content: string): Command => (root, range) => {
 	insertFragment(root, range, sanitizeHtml(content));
@@ -274,11 +203,13 @@ describe('очистка', () => {
 		['<p class="a"><b>а[б]в</b></p>', '<p><b>а</b>б<b>в</b></p>'],
 		['<p class="a"><b>а[]б</b> <i>в</i></p><p><b>г</b></p>', '<p>аб в</p><p><b>г</b></p>'],
 		[
-			'[<table class="t"><tbody><tr style="x:y"><td style="width:1px">я</td></tr></tbody></table>]',
-			'<table><tbody><tr><td>я</td></tr></tbody></table>'
+			'[<table class="t" style="width:100%;color:red"><tbody><tr style="color:red">'
+			+ '<th style="width:2px;color:red">ю</th><td style="width:1px;color:red">я</td></tr></tbody></table>]',
+			'<table style="width:100%"><tbody><tr><th style="width:2px">ю</th><td style="width:1px">я</td></tr></tbody></table>'
 		],
+		['<p style="width:50px">а[]</p>', '<p>а</p>'],
 		[
-			'<table class="t"><tbody><tr><td class="q">[я]</td><td class="w">ю</td></tr></tbody></table>',
+			'<table class="t"><tbody><tr><td class="q" style="color:red">[я]</td><td class="w">ю</td></tr></tbody></table>',
 			'<table class="t"><tbody><tr><td>я</td><td class="w">ю</td></tr></tbody></table>'
 		],
 		['<p><b>первая<br>вто[]рая</b><br><i>третья</i></p>', '<p>первая<br>вторая<br>третья</p>'],
@@ -712,7 +643,7 @@ test('RT-5: команды не выходят за редактор', () => {
 	const outer = document.createElement('p');
 	outer.textContent = 'снаружи';
 	document.body.append(outer);
-	roots.push(outer);
+	keep(outer);
 	const range = document.createRange();
 	range.selectNodeContents(outer);
 

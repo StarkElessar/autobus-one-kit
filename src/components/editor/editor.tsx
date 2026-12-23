@@ -20,28 +20,33 @@ import { useMergedRef } from '#internal/use-merged-ref';
 import { applyImage, type EditorImage } from './dom/apply-image';
 import { clearFormat } from './dom/clear-format';
 import type { EditorHistory } from './dom/create-history';
-import type { EditorColor } from './dom/dom-types';
+import type { EditorAlign, EditorColor, EditorFormat, EditorListKind } from './dom/dom-types';
 import { findImage } from './dom/find-image';
 import { findLink } from './dom/find-link';
+import { indent } from './dom/indent';
 import { insertFragment } from './dom/insert-fragment';
 import { normalizeImageUrl } from './dom/normalize-image-url';
 import { normalizeUrl } from './dom/normalize-url';
+import { outdent } from './dom/outdent';
+import { printHtml } from './dom/print-html';
 import { rangeAtEnd } from './dom/range-at-end';
-import { readActiveTools } from './dom/read-active-tools';
 import { readColor } from './dom/read-color';
 import { readImage } from './dom/read-image';
 import { readLinkText } from './dom/read-link-text';
+import { emptySelectionState, readSelectionState } from './dom/read-selection-state';
 import { removeLink } from './dom/remove-link';
+import { removeLinks } from './dom/remove-links';
 import { sanitizeHtml } from './dom/sanitize-html';
-import { setColor } from './dom/set-color';
 import { type EditorLink, setLink } from './dom/set-link';
+import { setTextStyle } from './dom/set-text-style';
+import { toggleAlign } from './dom/toggle-align';
 import { toggleFormat } from './dom/toggle-format';
 import { toggleList } from './dom/toggle-list';
 import { writeHtml } from './dom/write-html';
 import { EditorImageWindow } from './editor-image-window';
 import { EditorLinkWindow } from './editor-link-window';
 import { EditorToolbar } from './editor-toolbar';
-import { basicEditorTools } from './editor-tools';
+import { basicEditorTools, fullEditorTools } from './editor-tools';
 import { useEditorCommands } from './use-editor-commands';
 import { useEditorContent } from './use-editor-content';
 import { useEditorInput } from './use-editor-input';
@@ -50,17 +55,24 @@ import { useEditorTransfer } from './use-editor-transfer';
 import { useEditorUploads } from './use-editor-uploads';
 import { useReturnFocus } from './use-return-focus';
 
-export type EditorTool = 'bold'
-	| 'italic'
-	| 'underline'
+export type EditorTool = 'format'
+	| 'fontName'
+	| 'fontSize'
+	| EditorFormat
+	| 'foreColor'
+	| 'backColor'
+	| 'cleanFormatting'
+	| `align${Capitalize<EditorAlign>}`
 	| 'orderedList'
 	| 'unorderedList'
-	| 'backColor'
-	| 'foreColor'
-	| 'cleanFormatting'
+	| 'outdent'
+	| 'indent'
 	| 'link'
+	| 'unlink'
 	| 'image'
-	| 'html';
+	| 'table'
+	| 'html'
+	| 'print';
 
 export type EditorPaste = 'clean' | 'text' | 'rich';
 
@@ -85,10 +97,10 @@ export interface EditorProps extends Omit<
 	onValueChange?: ((value: string) => void) | undefined;
 	/**
 	 * Кнопки и их порядок, среди них может стоять любой элемент страницы: `[...basicEditorTools, <Assistant key='assistant'/>]`.
-	 * Внутри такого элемента редактор доступен через `useEditor`.
+	 * Внутри такого элемента редактор доступен через `useEditor`. `'full'` добавляет шрифт, выравнивание, отступы, таблицы и печать.
 	 * @default 'basic'
 	 */
-	tools?: 'basic' | readonly (EditorTool | ReactElement)[] | undefined;
+	tools?: 'basic' | 'full' | readonly (EditorTool | ReactElement)[] | undefined;
 	/**
 	 * Что остаётся от вставленного: `clean` смысл без стилей, `text` только текст, `rich` всё, кроме опасного.
 	 * @default 'clean'
@@ -112,6 +124,7 @@ export interface EditorProps extends Omit<
 }
 
 type EditorOverlay = { kind: 'color'; tool: EditorTool; property: EditorColor; value: string | null }
+	| { kind: 'table' }
 	| { kind: 'link'; initial: EditorLink }
 	| { kind: 'image'; initial: EditorImage };
 
@@ -151,7 +164,7 @@ export function Editor({
 }: EditorProps) {
 	const translate = useTranslate();
 	const { invalid, labelledBy } = useFieldControl({ ...rest, invalid: ownInvalid });
-	const [active, setActive] = useState<readonly EditorTool[]>([]);
+	const [state, setState] = useState(emptySelectionState);
 	const [overlay, setOverlay] = useState<EditorOverlay | null>(null);
 	const frameRef = useRef<HTMLDivElement>(null);
 	const rootRef = useRef<HTMLDivElement>(null);
@@ -166,14 +179,19 @@ export function Editor({
 		setOverlay(null);
 	};
 
-	const showActive = (range: Range | null) => {
-		const next = range && rootRef.current ? readActiveTools(rootRef.current, range) : [];
-		setActive((last) => last.join() === next.join() ? last : next);
+	const showState = (range: Range | null) => {
+		// открыт список на панели: выделение могло уйти вместе с фокусом, а кнопка под ним меняться не должна
+		if (!range && document.activeElement?.closest('[role="menu"]') && frameRef.current?.contains(document.activeElement)) {
+			return;
+		}
+
+		const next = range && rootRef.current ? readSelectionState(rootRef.current, range) : emptySelectionState;
+		setState((last) => JSON.stringify(last) === JSON.stringify(next) ? last : next);
 	};
 
 	const selection = useEditorSelection({
 		rootRef,
-		onChange: showActive,
+		onChange: showState,
 		onMove: () => {
 			historyRef.current?.breakGroup();
 		}
@@ -247,31 +265,54 @@ export function Editor({
 		});
 	};
 
-	const toolActions: Record<EditorTool, () => void> = {
-		bold: () => {
-			commands.run((root, range) => {
-				toggleFormat(root, range, 'bold');
-			});
+	const format = (name: EditorFormat) => () => {
+		commands.run((root, range) => {
+			toggleFormat(root, range, name);
+		});
+	};
+
+	const align = (side: EditorAlign) => () => {
+		commands.run((root, range) => {
+			toggleAlign(root, range, side);
+		});
+	};
+
+	const list = (kind: EditorListKind) => () => {
+		commands.run((root, range) => {
+			toggleList(root, range, kind);
+		});
+	};
+
+	/** Списки шрифтов и форматов открывает сама панель. */
+	const toolActions: Partial<Record<EditorTool, () => void>> = {
+		bold: format('bold'),
+		italic: format('italic'),
+		underline: format('underline'),
+		strikethrough: format('strikethrough'),
+		subscript: format('subscript'),
+		superscript: format('superscript'),
+		alignLeft: align('left'),
+		alignCenter: align('center'),
+		alignRight: align('right'),
+		alignJustify: align('justify'),
+		orderedList: list('ol'),
+		unorderedList: list('ul'),
+		outdent: () => {
+			commands.run(outdent);
 		},
-		italic: () => {
-			commands.run((root, range) => {
-				toggleFormat(root, range, 'italic');
-			});
+		indent: () => {
+			commands.run(indent);
 		},
-		underline: () => {
-			commands.run((root, range) => {
-				toggleFormat(root, range, 'underline');
-			});
+		unlink: () => {
+			commands.run(removeLinks);
 		},
-		orderedList: () => {
-			commands.run((root, range) => {
-				toggleList(root, range, 'ol');
-			});
+		table: () => {
+			setOverlay(overlay?.kind === 'table' ? null : { kind: 'table' });
 		},
-		unorderedList: () => {
-			commands.run((root, range) => {
-				toggleList(root, range, 'ul');
-			});
+		print: () => {
+			if (rootRef.current) {
+				printHtml(rootRef.current, content.getHtml());
+			}
 		},
 		backColor: () => {
 			openColor('backColor', 'background-color');
@@ -427,24 +468,27 @@ export function Editor({
 		>
 			<EditorToolbar
 				actions={actions}
-				tools={tools === 'basic' ? basicEditorTools : tools}
-				active={active}
+				tools={tools === 'basic' ? basicEditorTools : tools === 'full' ? fullEditorTools : tools}
+				state={state}
 				disabled={disabled || readOnly}
+				canPrint={!disabled}
 				isHtml={isHtml}
 				palette={overlay?.kind === 'color' ? overlay : null}
+				isTableOpen={overlay?.kind === 'table'}
 				onTool={(tool) => {
-					toolActions[tool]();
+					toolActions[tool]?.();
 				}}
+				onCommand={commands.run}
 				onColor={(color) => {
 					if (overlay?.kind === 'color') {
 						commands.run((root, range) => {
-							setColor(root, range, overlay.property, color);
+							setTextStyle(root, range, overlay.property, color);
 						});
 					}
 
 					closeOverlay();
 				}}
-				onPaletteClose={closeOverlay}
+				onClose={closeOverlay}
 			/>
 			<div
 				role='textbox'

@@ -2,6 +2,8 @@ import { caretMark } from './dom-types';
 import { hasContent } from './has-content';
 import { isElement } from './is-element';
 
+const shellTags = ['STRONG', 'B', 'EM', 'I', 'U', 'S', 'STRIKE', 'DEL', 'SUB', 'SUP', 'SPAN'];
+
 /** Убирает невидимые символы и теги, которые из-за этого опустели. */
 export const dropCaretMarks = (root: Node, kept: Text | null = null): void => {
 	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -25,7 +27,7 @@ export const dropCaretMarks = (root: Node, kept: Text | null = null): void => {
 		let parent = text.parentElement;
 		text.remove();
 
-		while (parent && parent !== root && isElement(parent, 'STRONG', 'B', 'EM', 'I', 'U', 'SPAN') && !hasContent(parent)) {
+		while (parent && parent !== root && isElement(parent, ...shellTags) && !hasContent(parent)) {
 			const { parentElement } = parent;
 			parent.remove();
 			parent = parentElement;

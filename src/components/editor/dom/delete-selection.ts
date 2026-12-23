@@ -1,3 +1,4 @@
+import { clearCells } from './clear-cells';
 import { dropEmptyShells } from './drop-empty-shells';
 import { fillEmpty } from './fill-empty';
 import { findBlock } from './find-block';
@@ -26,6 +27,10 @@ export const deleteSelection = (root: HTMLElement, range: Range): void => {
 
 	trimEnd(root, range);
 
+	if (clearCells(root, range)) {
+		return;
+	}
+
 	const { startContainer, startOffset, endContainer, endOffset } = range;
 	const startBlock = findBlock(root, startContainer);
 	const endBlock = findBlock(root, endContainer);
@@ -39,6 +44,12 @@ export const deleteSelection = (root: HTMLElement, range: Range): void => {
 	range.collapse(true);
 
 	if (isSameBlock) {
+		// у блока без текста нет высоты, курсору в нём не за что держаться
+		if (startBlock !== root && !hasContent(startBlock)) {
+			fillEmpty(startBlock);
+			placeCaret(range, startBlock, 'start');
+		}
+
 		return;
 	}
 

@@ -1,6 +1,17 @@
 import type { EditorFormat } from './dom-types';
 import { isElement } from './is-element';
 
+const readShift = (element: HTMLElement, value: string, tag: string): boolean | null => {
+	const { verticalAlign } = element.style;
+
+	if (verticalAlign !== '') {
+		return verticalAlign === value;
+	}
+
+	// другой индекс это тоже ответ: внутри нижнего верхнего уже нет
+	return isElement(element, 'SUB', 'SUP') ? element.tagName === tag : null;
+};
+
 const readers: Record<EditorFormat, (element: HTMLElement) => boolean | null> = {
 	bold: (element) => {
 		const { fontWeight } = element.style;
@@ -24,7 +35,14 @@ const readers: Record<EditorFormat, (element: HTMLElement) => boolean | null> = 
 		const { textDecorationLine, textDecoration } = element.style;
 
 		return isElement(element, 'U') || /underline/.test(textDecorationLine || textDecoration) || null;
-	}
+	},
+	strikethrough: (element) => {
+		const { textDecorationLine, textDecoration } = element.style;
+
+		return isElement(element, 'S', 'STRIKE', 'DEL') || /line-through/.test(textDecorationLine || textDecoration) || null;
+	},
+	subscript: (element) => readShift(element, 'sub', 'SUB'),
+	superscript: (element) => readShift(element, 'super', 'SUP')
 };
 
 /** Что говорит об оформлении сам элемент: `null`, если ничего. */

@@ -1,21 +1,12 @@
 import type { EditorFormat } from './dom-types';
 import { hasFormat } from './has-format';
-import { isBareSpan } from './is-bare-span';
-import { isElement } from './is-element';
 import { isFormatted } from './is-formatted';
 import { mergeShells } from './merge-shells';
 import { putCaretMark } from './put-caret-mark';
-import { readFormat } from './read-format';
 import { selectTexts } from './select-texts';
 import { splitSelectedTexts } from './split-selected-texts';
-import { stripInline } from './strip-inline';
+import { formatViews, stripFormat } from './strip-format';
 import { wrapNode } from './wrap-node';
-
-const formats: Record<EditorFormat, { tag: 'strong' | 'em' | 'u'; tags: string[]; property: string; plain: string }> = {
-	bold: { tag: 'strong', tags: ['STRONG', 'B'], property: 'font-weight', plain: 'normal' },
-	italic: { tag: 'em', tags: ['EM', 'I'], property: 'font-style', plain: 'normal' },
-	underline: { tag: 'u', tags: ['U'], property: 'text-decoration', plain: '' }
-};
 
 /** Всё выделенное оформлено: снимает, иначе ставит на всё. Без выделения готовит место для того, что напечатают. */
 export const toggleFormat = (root: HTMLElement, range: Range, format: EditorFormat): void => {
@@ -23,13 +14,17 @@ export const toggleFormat = (root: HTMLElement, range: Range, format: EditorForm
 		return;
 	}
 
-	const { tag, tags, property, plain } = formats[format];
+	const { tag, property, plain, opposite } = formatViews[format];
 	const isOn = !hasFormat(root, range, format);
 	const { collapsed } = range;
 	const texts = collapsed ? [putCaretMark(root, range)] : splitSelectedTexts(range);
 
 	for (const text of texts) {
 		if (isOn) {
+			if (opposite) {
+				stripFormat(root, text, opposite);
+			}
+
 			if (!isFormatted(root, text, format)) {
 				wrapNode(text, tag);
 			}
@@ -37,30 +32,7 @@ export const toggleFormat = (root: HTMLElement, range: Range, format: EditorForm
 			continue;
 		}
 
-		stripInline(
-			root,
-			text,
-			(element) => readFormat(element, format) === true,
-			(element) => {
-				element.style.removeProperty(property);
-
-				if (!isElement(element, ...tags)) {
-					return isBareSpan(element);
-				}
-
-				if (!element.getAttribute('style')) {
-					return true;
-				}
-
-				// у тега есть и другие стили: они переезжают в span
-				const span = document.createElement('span');
-				span.style.cssText = element.style.cssText;
-				span.append(...element.childNodes);
-				element.replaceChildren(span);
-
-				return true;
-			}
-		);
+		stripFormat(root, text, format);
 
 		// так оформлен сам абзац: делить его нельзя, отменяем внутри
 		if (plain && isFormatted(root, text, format)) {

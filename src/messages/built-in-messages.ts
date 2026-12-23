@@ -104,6 +104,22 @@ export const builtInMessages = {
 		en: 'Address',
 		ru: 'Адрес'
 	},
+	editorAlignCenter: {
+		en: 'Align center',
+		ru: 'По центру'
+	},
+	editorAlignJustify: {
+		en: 'Justify',
+		ru: 'По ширине'
+	},
+	editorAlignLeft: {
+		en: 'Align left',
+		ru: 'По левому краю'
+	},
+	editorAlignRight: {
+		en: 'Align right',
+		ru: 'По правому краю'
+	},
 	editorBackColor: {
 		en: 'Background color',
 		ru: 'Цвет фона'
@@ -116,9 +132,49 @@ export const builtInMessages = {
 		en: 'Clear formatting',
 		ru: 'Очистить формат'
 	},
+	editorColumnLeft: {
+		en: 'Column to the left',
+		ru: 'Столбец слева'
+	},
+	editorColumnRight: {
+		en: 'Column to the right',
+		ru: 'Столбец справа'
+	},
+	editorDefaultStyle: {
+		en: 'Same as text',
+		ru: 'Как в тексте'
+	},
+	editorDeleteColumn: {
+		en: 'Delete column',
+		ru: 'Удалить столбец'
+	},
+	editorDeleteRow: {
+		en: 'Delete row',
+		ru: 'Удалить строку'
+	},
+	editorDeleteTable: {
+		en: 'Delete table',
+		ru: 'Удалить таблицу'
+	},
+	editorFontName: {
+		en: 'Font',
+		ru: 'Шрифт'
+	},
+	editorFontSize: {
+		en: 'Size',
+		ru: 'Размер'
+	},
 	editorForeColor: {
 		en: 'Text color',
 		ru: 'Цвет текста'
+	},
+	editorFormat: {
+		en: 'Format',
+		ru: 'Формат'
+	},
+	editorHeading: {
+		en: 'Heading {level}',
+		ru: 'Заголовок {level}'
 	},
 	editorHeight: {
 		en: 'Height',
@@ -135,6 +191,10 @@ export const builtInMessages = {
 	editorImage: {
 		en: 'Image',
 		ru: 'Картинка'
+	},
+	editorIndent: {
+		en: 'Increase indent',
+		ru: 'Увеличить отступ'
 	},
 	editorInvalidAddress: {
 		en: 'Invalid address',
@@ -156,6 +216,30 @@ export const builtInMessages = {
 		en: 'Numbered list',
 		ru: 'Нумерованный список'
 	},
+	editorOutdent: {
+		en: 'Decrease indent',
+		ru: 'Уменьшить отступ'
+	},
+	editorParagraph: {
+		en: 'Paragraph',
+		ru: 'Абзац'
+	},
+	editorPrint: {
+		en: 'Print',
+		ru: 'Печать'
+	},
+	editorQuote: {
+		en: 'Quote',
+		ru: 'Цитата'
+	},
+	editorRowAbove: {
+		en: 'Row above',
+		ru: 'Строка выше'
+	},
+	editorRowBelow: {
+		en: 'Row below',
+		ru: 'Строка ниже'
+	},
 	editorSelectFile: {
 		en: 'Choose file',
 		ru: 'Выбрать файл'
@@ -164,6 +248,26 @@ export const builtInMessages = {
 		en: 'Size',
 		ru: 'Размер'
 	},
+	editorStrikethrough: {
+		en: 'Strikethrough',
+		ru: 'Зачёркнутый'
+	},
+	editorSubscript: {
+		en: 'Subscript',
+		ru: 'Нижний индекс'
+	},
+	editorSuperscript: {
+		en: 'Superscript',
+		ru: 'Верхний индекс'
+	},
+	editorTable: {
+		en: 'Table',
+		ru: 'Таблица'
+	},
+	editorTableSize: {
+		en: 'Table size',
+		ru: 'Размер таблицы'
+	},
 	editorText: {
 		en: 'Text',
 		ru: 'Текст'
@@ -171,6 +275,10 @@ export const builtInMessages = {
 	editorUnderline: {
 		en: 'Underline',
 		ru: 'Подчёркнутый'
+	},
+	editorUnlink: {
+		en: 'Remove link',
+		ru: 'Снять ссылку'
 	},
 	editorUnorderedList: {
 		en: 'Bulleted list',

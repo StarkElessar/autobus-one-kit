@@ -9,10 +9,10 @@ export const getItems = (menu: Element) => [...menu.querySelectorAll<HTMLElement
 
 /**
  * Мышь ходит по главному меню, а фокус стоит на странице, например в поле. Тогда подсветка идёт от мыши,
- * а фокус остаётся, где был.
+ * а фокус остаётся, где был. То же с меню, которое открыли пальцем и попросили фокус не забирать.
  */
 export const isPassive = (element: Element) => {
-	const bar = element.closest('[role="menubar"]');
+	const frame = element.closest('[role="menubar"], [data-keeps-focus]');
 
-	return bar?.contains(document.activeElement) === false;
+	return frame?.contains(document.activeElement) === false;
 };

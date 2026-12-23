@@ -17,6 +17,8 @@ interface MenuPopupProps {
 	getOrigin: () => Element | null;
 	/** Меню открыли с клавиатуры: сразу выделить первый пункт. */
 	focusFirst: boolean;
+	/** Фокус остаётся на странице, пока его не переведут в меню с клавиатуры. */
+	keepsFocus?: boolean | undefined;
 	onClose: () => void;
 	items: MenuItems;
 	'aria-label'?: string | undefined;
@@ -36,6 +38,8 @@ interface MenuListProps {
 	onBack?: (() => void) | undefined;
 	/** Мышь над этим меню или над вложенным в него. */
 	onHover?: (() => void) | undefined;
+	/** Нажатие на пункт не уводит фокус со страницы. */
+	keepsFocus?: boolean | undefined;
 	/** Закрывает всё меню. */
 	close: () => void;
 	'aria-label'?: string | undefined;
@@ -49,6 +53,7 @@ function MenuList({
 	onFocus,
 	onBack,
 	onHover,
+	keepsFocus = false,
 	close,
 	...rest
 }: MenuListProps) {
@@ -159,8 +164,14 @@ function MenuList({
 			ref={ref}
 			role='menu'
 			tabIndex={-1}
+			data-keeps-focus={keepsFocus || undefined}
 			className={styles.menu}
 			onKeyDown={moveFocus}
+			onMouseDown={(event) => {
+				if (keepsFocus) {
+					event.preventDefault();
+				}
+			}}
 			onFocus={() => {
 				hadFocusRef.current = true;
 			}}
@@ -244,6 +255,7 @@ export function MenuPopup({
 	anchor,
 	getOrigin,
 	focusFirst,
+	keepsFocus = false,
 	onClose,
 	...rest
 }: MenuPopupProps) {
@@ -303,7 +315,8 @@ export function MenuPopup({
 		>
 			<MenuList
 				{...rest}
-				focus={focusFirst ? MenuFocus.First : MenuFocus.Menu}
+				focus={focusFirst ? MenuFocus.First : keepsFocus ? MenuFocus.None : MenuFocus.Menu}
+				keepsFocus={keepsFocus}
 				onFocus={onFocus}
 				close={close}
 			/>

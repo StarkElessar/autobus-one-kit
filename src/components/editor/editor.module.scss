@@ -168,8 +168,30 @@
     }
 
     :where(blockquote) {
-        margin-block: 0;
-        margin-inline-start: calc(var(--autobus-space) * 4);
+        margin-block: var(--autobus-font-size);
+        margin-inline: 0;
+        padding-inline: calc(var(--autobus-space) * 4);
+        border-inline-start: var(--autobus-space) solid var(--autobus-color-border);
+
+        color: color-mix(in srgb, currentcolor 75%, transparent);
+
+        &:first-child {
+            margin-block-start: 0;
+        }
+
+        /* Каждый выделенный абзац становится своей цитатой: подряд они читаются как одна */
+        &:has(+ blockquote) {
+            margin-block-end: 0;
+            padding-block-end: var(--autobus-font-size);
+        }
+
+        + blockquote {
+            margin-block-start: 0;
+        }
+
+        > :last-child {
+            margin-block-end: 0;
+        }
     }
 }
 
@@ -178,6 +200,63 @@
     flex-direction: column;
     gap: calc(var(--autobus-space) * 2);
     padding: calc(var(--autobus-space) * 2);
+}
+
+/* Ширина постоянная: соседние кнопки не прыгают, когда курсор переходит в другой текст */
+.value-tool {
+    justify-content: space-between;
+    inline-size: calc(var(--autobus-space) * 46);
+
+    &[data-value-tool="fontSize"] {
+        inline-size: calc(var(--autobus-space) * 30);
+    }
+}
+
+.tool-value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.table-panel {
+    display: grid;
+    gap: calc(var(--autobus-space) * 2);
+    padding: calc(var(--autobus-space) * 2);
+}
+
+.table-grid {
+    --table-cell-size: calc(var(--autobus-control-height) * 0.8);
+
+    touch-action: manipulation;
+    display: grid;
+    outline: none;
+
+    /* Пальцем в мелкую клетку не попасть */
+    @media (pointer: coarse) {
+        --table-cell-size: calc(var(--autobus-control-height) * 1.2);
+    }
+}
+
+.table-grid-row {
+    display: flex;
+}
+
+.table-grid-cell {
+    cursor: pointer;
+
+    box-sizing: border-box;
+    inline-size: var(--table-cell-size);
+    block-size: var(--table-cell-size);
+    border: 1px solid var(--autobus-color-border);
+
+    background-color: var(--autobus-color-surface);
+
+    &[aria-selected="true"] {
+        background-color: var(--autobus-color-selected);
+    }
+}
+
+.table-size {
+    text-align: center;
 }
 
 .window-fields {

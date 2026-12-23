@@ -6,24 +6,43 @@ import { Button } from '#components/button';
 import { FieldContext } from '#internal/field-context';
 import { useTranslate } from '#internal/kit-context';
 
+import type { EditorBlockFormat } from './dom/dom-types';
+import type { EditorSelectionState } from './dom/read-selection-state';
+import { setBlockFormat } from './dom/set-block-format';
+import { setTextStyle } from './dom/set-text-style';
 import type { EditorActions, EditorTool } from './editor';
 import { EditorColorTool } from './editor-color-tool';
 import { EditorContext } from './editor-context';
+import { EditorTableTool } from './editor-table-tool';
 import { editorTools } from './editor-tools';
+import { type EditorValueItem, EditorValueTool } from './editor-value-tool';
+import type { EditorCommand } from './use-editor-commands';
 
 interface EditorToolbarProps {
 	tools: readonly (EditorTool | ReactElement)[];
 	actions: EditorActions;
-	/** Нажатые кнопки. */
-	active: readonly EditorTool[];
+	/** Что стоит под курсором. */
+	state: EditorSelectionState;
+	/** Поле закрыто или только для чтения. */
 	disabled: boolean;
+	/** Печатать можно и там, где править нельзя. */
+	canPrint: boolean;
 	isHtml: boolean;
 	/** Открытая палитра и цвет под курсором. */
 	palette: { tool: EditorTool; value: string | null } | null;
+	/** Открыта сетка с размером новой таблицы. */
+	isTableOpen: boolean;
 	onTool: (tool: EditorTool) => void;
+	/** Правка, которой не нужно ничего, кроме текста. */
+	onCommand: (command: EditorCommand) => void;
 	onColor: (value: string | null) => void;
-	onPaletteClose: () => void;
+	/** Закрывает палитру и сетку. */
+	onClose: () => void;
 }
+
+const headingLevels = [1, 2, 3, 4, 5, 6] as const;
+const fonts = ['Arial', 'Courier New', 'Georgia', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana'];
+const fontSizes = [10, 12, 14, 16, 18, 20, 24, 28, 36];
 
 /** Фокус остаётся в тексте: на телефоне клавиатура не прячется. */
 const keepFocus = (event: MouseEvent) => {
@@ -34,17 +53,32 @@ const keepFocus = (event: MouseEvent) => {
 export function EditorToolbar({
 	tools,
 	actions,
-	active,
+	state,
 	disabled,
+	canPrint,
 	isHtml,
 	palette,
+	isTableOpen,
 	onTool,
+	onCommand,
 	onColor,
-	onPaletteClose
+	onClose
 }: EditorToolbarProps) {
 	const translate = useTranslate();
 	const [lastTool, setLastTool] = useState<EditorTool | null>(null);
-	const isAvailable = (tool: EditorTool) => !disabled && (!isHtml || tool === 'html');
+
+	const isAvailable = (tool: EditorTool) => {
+		if (tool === 'print') {
+			return canPrint && !isHtml;
+		}
+
+		if (disabled || isHtml && tool !== 'html') {
+			return false;
+		}
+
+		return tool === 'outdent' ? state.canOutdent : tool !== 'unlink' || state.hasLinks;
+	};
+
 	const available = tools.filter((tool): tool is EditorTool => typeof tool === 'string' && isAvailable(tool));
 	const tabStop = lastTool && available.includes(lastTool) ? lastTool : available[0];
 
@@ -55,6 +89,43 @@ export function EditorToolbar({
 
 		if (step !== 0 && index >= 0) {
 			buttons[(index + step + buttons.length) % buttons.length]?.focus();
+		}
+	};
+
+	const defaultItem: EditorValueItem = { value: null, label: translate('editorDefaultStyle') };
+
+	/** Списки на панели: из чего выбирают и что написано на кнопке. */
+	const valueTools = {
+		format: {
+			items: [
+				{ value: 'p', label: translate('editorParagraph') },
+				...headingLevels.map((level) => ({ value: `h${String(level)}`, label: translate('editorHeading', { level }) })),
+				{ value: 'blockquote', label: translate('editorQuote') }
+			],
+			value: state.format,
+			onSelect: (value: string | null) => {
+				onCommand((root, range) => {
+					setBlockFormat(root, range, value as EditorBlockFormat);
+				});
+			}
+		},
+		fontName: {
+			items: [defaultItem, ...fonts.map((font) => ({ value: font, label: font, fontFamily: font }))],
+			value: state.fontName,
+			onSelect: (value: string | null) => {
+				onCommand((root, range) => {
+					setTextStyle(root, range, 'font-family', value);
+				});
+			}
+		},
+		fontSize: {
+			items: [defaultItem, ...fontSizes.map((size) => ({ value: `${String(size)}px`, label: String(size) }))],
+			value: state.fontSize,
+			onSelect: (value: string | null) => {
+				onCommand((root, range) => {
+					setTextStyle(root, range, 'font-size', value);
+				});
+			}
 		}
 	};
 
@@ -70,9 +141,9 @@ export function EditorToolbar({
 					);
 				}
 
-				const { icon, message } = editorTools[tool];
+				const { icon, message, canStay } = editorTools[tool];
 				const buttonProps = {
-					icon,
+					...icon && { icon },
 					'aria-label': translate(message),
 					'title': translate(message),
 					'disabled': !isAvailable(tool),
@@ -96,18 +167,48 @@ export function EditorToolbar({
 							isOpen={palette?.tool === tool}
 							value={palette?.value ?? null}
 							onSelect={onColor}
-							onClose={onPaletteClose}
+							onClose={onClose}
 						/>
 					);
 				}
 
-				const canStay = tool !== 'cleanFormatting' && tool !== 'image';
+				if (tool === 'table') {
+					return (
+						<EditorTableTool
+							key={tool}
+							{...buttonProps}
+							isInTable={state.isInTable}
+							isOpen={isTableOpen}
+							onCommand={onCommand}
+							onClose={onClose}
+						/>
+					);
+				}
+
+				if (tool === 'format' || tool === 'fontName' || tool === 'fontSize') {
+					const { items, value, onSelect } = valueTools[tool];
+
+					return (
+						<EditorValueTool
+							key={tool}
+							{...buttonProps}
+							data-value-tool={tool}
+							items={items}
+							value={value}
+							onSelect={onSelect}
+						>
+							{value === null
+								? translate(message)
+								: items.find((item) => item.value === value)?.label ?? value}
+						</EditorValueTool>
+					);
+				}
 
 				return (
 					<Button
 						key={tool}
 						{...buttonProps}
-						aria-pressed={canStay ? active.includes(tool) || tool === 'html' && isHtml : undefined}
+						aria-pressed={canStay ? state.active.includes(tool) || tool === 'html' && isHtml : undefined}
 					/>
 				);
 			})}

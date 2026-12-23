@@ -3,7 +3,7 @@ import { isElement } from './is-element';
 const isSameShell = (first: Element, second: Element): boolean => first.cloneNode(false).isEqualNode(second.cloneNode(false));
 
 const isMergeable = (node: Node | null): node is HTMLElement => (
-	isElement(node, 'STRONG', 'B', 'EM', 'I', 'U')
+	isElement(node, 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'SUB', 'SUP')
 	|| isElement(node, 'SPAN', 'A') && (node.hasAttribute('style') || node.hasAttribute('href'))
 );
 

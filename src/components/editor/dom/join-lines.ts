@@ -9,10 +9,14 @@ import { isLeafBlock } from './is-leaf-block';
 import { markFiller } from './mark-filler';
 import { placeCaret } from './place-caret';
 
-const pruneEmpty = (root: HTMLElement, element: HTMLElement | null): void => {
+/** Убирает опустевшие блоки, но не те, в которых стоит курсор. */
+const pruneEmpty = (root: HTMLElement, element: HTMLElement | null, kept: HTMLElement): void => {
 	let current = element;
 
-	while (current && current !== root && !isElement(current, 'TD', 'TH', 'CAPTION') && !hasContent(current)) {
+	while (
+		current && current !== root && !current.contains(kept)
+		&& !isElement(current, 'TD', 'TH', 'CAPTION') && !hasContent(current)
+	) {
 		const { parentElement } = current;
 		current.remove();
 		current = parentElement;
@@ -87,7 +91,7 @@ export const joinLines = (root: HTMLElement, range: Range, startBlock: HTMLEleme
 			startBlock.after(...rest);
 		}
 
-		pruneEmpty(root, end.block);
+		pruneEmpty(root, end.block, startBlock);
 	}
 
 	// дальше шла уже другая строка голого текста

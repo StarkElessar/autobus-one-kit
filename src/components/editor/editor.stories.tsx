@@ -223,6 +223,56 @@ export const Base: Story = {
 	args: { defaultValue: '<p>Встретить группу у входа</p>' }
 };
 
+const programHtml = '<h2 style="text-align: center">Программа тура</h2>'
+	+ '<p><span style="font-family: Georgia; font-size: 18px">Сбор в 8:00</span>, площадка <s>№ 1</s> № 2, 15 м<sup>2</sup></p>'
+	+ '<table style="width: 100%"><tbody><tr><th>День</th><th>Место</th><th>Время</th></tr>'
+	+ '<tr><td>Первый</td><td>Набережная</td><td>10:00</td></tr>'
+	+ '<tr><td>Второй</td><td>Музей</td><td>12:00</td></tr></tbody></table>'
+	+ '<blockquote>Билеты у водителя</blockquote>';
+
+export const Full: Story = {
+	args: { tools: 'full', height: 320, defaultValue: programHtml }
+};
+
+export const Quotes: Story = {
+	args: {
+		tools: 'full',
+		height: 200,
+		defaultValue: '<p>Пишет клиент:</p><blockquote>Автобус нужен к восьми утра, багажа много</blockquote>'
+			+ '<blockquote>Обратно едем в воскресенье</blockquote><p>Подобрать другую машину</p>'
+	}
+};
+
+export const NewTable: Story = {
+	parameters: { screenshot: { play: true } },
+	args: { tools: 'full', defaultValue: '<p>Расписание</p>' },
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(canvas.getByRole('button', { name: 'Таблица' }));
+		await userEvent.hover(await screen.findByRole('gridcell', { name: '4 × 3' }));
+		await expect(screen.getByText('4 × 3')).toBeVisible();
+	}
+};
+
+export const TableMenu: Story = {
+	parameters: { screenshot: { play: true } },
+	args: { tools: 'full', height: 320, defaultValue: programHtml },
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(canvas.getByText('Музей'));
+		await userEvent.click(canvas.getByRole('button', { name: 'Таблица' }));
+		await expect(await screen.findByRole('menuitem', { name: 'Строка ниже' })).toBeVisible();
+	}
+};
+
+export const FormatMenu: Story = {
+	parameters: { screenshot: { play: true } },
+	args: { tools: 'full', height: 320, defaultValue: programHtml },
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(canvas.getByText('Программа тура'));
+		await userEvent.click(canvas.getByRole('button', { name: 'Формат' }));
+		await expect(await screen.findByRole('menuitem', { name: 'Заголовок 2' })).toHaveAttribute('aria-current', 'true');
+	}
+};
+
 export const OwnTools: Story = {
 	render: () => <OwnToolsEditor/>
 };
