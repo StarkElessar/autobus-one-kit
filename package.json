@@ -68,6 +68,7 @@
 		"@maskito/react": "^5.7.0",
 		"@tanstack/react-virtual": "^3.15.3",
 		"classnames": "^2.5.1",
+		"dompurify": "^3.5.2",
 		"fflate": "^0.8.4",
 		"libphonenumber-js": "^1.13.19"
 	},

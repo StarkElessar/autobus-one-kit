@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { focusFirst } from '#internal/focus-first';
+import { isEmptyHtml } from '#internal/is-empty-html';
 import { useTranslate } from '#internal/kit-context';
 
 import { FormError } from './form-error';
@@ -51,7 +52,7 @@ interface State<T> {
 
 const isEmpty = (value: unknown) => value === null
 	|| value === undefined
-	|| typeof value === 'string' && value.trim() === ''
+	|| typeof value === 'string' && (value.trim() === '' || isEmptyHtml(value))
 	|| Array.isArray(value) && value.length === 0;
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object'

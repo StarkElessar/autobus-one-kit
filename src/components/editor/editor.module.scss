@@ -1,0 +1,186 @@
+/* Рамка вокруг панели и области текста: панель сверху, текст под ней. */
+.frame {
+    flex-direction: column;
+    align-items: stretch;
+
+    &[data-disabled] {
+        pointer-events: none;
+        opacity: var(--autobus-disabled-opacity);
+        filter: var(--autobus-disabled-filter);
+    }
+
+    &[data-fill] {
+        block-size: 100%;
+    }
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--autobus-space) * 2);
+    align-items: center;
+
+    padding: calc(var(--autobus-space) * 2);
+    border-block-end: 1px solid var(--autobus-color-border);
+    border-start-start-radius: var(--field-inner-radius);
+    border-start-end-radius: var(--field-inner-radius);
+
+    background-color: var(--autobus-color-panel);
+}
+
+.content {
+    --content-min-size: 90px;
+
+    resize: vertical;
+
+    position: relative;
+
+    contain: paint;
+    overflow: auto;
+    flex: none;
+
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--content-min-size);
+    margin: 0;
+    padding-block: calc(var(--autobus-space) * 1.5);
+    padding-inline: calc(var(--autobus-space) * 3);
+    border: 0;
+
+    font: inherit;
+    color: inherit;
+    overflow-wrap: anywhere;
+
+    background: none;
+    outline: none;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &[data-resize="none"] {
+        resize: none;
+    }
+
+    &[data-fill] {
+        flex: 1 1 0;
+    }
+
+    /* Текст не сдвигает подсказка, поэтому она поверх пустого поля */
+    &[data-placeholder]::before {
+        pointer-events: none;
+        content: attr(data-placeholder);
+        user-select: none;
+
+        position: absolute;
+        inset-block-start: calc(var(--autobus-space) * 1.5);
+        inset-inline-start: calc(var(--autobus-space) * 3);
+
+        color: var(--autobus-color-placeholder);
+    }
+
+    img {
+        max-inline-size: 100%;
+
+        /* Ширину уменьшило поле: высота из атрибута сплющила бы картинку */
+        &[width] {
+            block-size: auto;
+        }
+    }
+
+    /* Сброс страницы мог убрать обычный вид тегов внутри текста */
+    :where(p) {
+        margin-block: 0 var(--autobus-font-size);
+    }
+
+    :where(li > p) {
+        margin-block: 0;
+    }
+
+    :where(h1, h2, h3, h4, h5, h6) {
+        margin-block: calc(var(--autobus-space) * 2) 0;
+        font-weight: 700;
+    }
+
+    :where(h1) {
+        font-size: calc(var(--autobus-font-size) * 2);
+    }
+
+    :where(h2) {
+        font-size: calc(var(--autobus-font-size) * 1.5);
+    }
+
+    :where(h3) {
+        font-size: calc(var(--autobus-font-size) * 1.25);
+    }
+
+    :where(ul, ol) {
+        margin-block: 0 var(--autobus-font-size);
+        padding-inline-start: calc(var(--autobus-space) * 6);
+        list-style-position: outside;
+    }
+
+    :where(li > ul, li > ol) {
+        margin-block: 0;
+    }
+
+    :where(ul) {
+        list-style-type: disc;
+    }
+
+    :where(ol) {
+        list-style-type: decimal;
+    }
+
+    :where(table) {
+        border-collapse: collapse;
+    }
+
+    :where(th, td) {
+        padding: calc(var(--autobus-space) * 1.5);
+        border: 1px solid var(--autobus-color-border);
+    }
+
+    :where(th) {
+        font-weight: 700;
+        text-align: start;
+    }
+
+    :where(a) {
+        color: var(--autobus-color-link);
+        text-decoration: underline;
+    }
+
+    :where(b, strong) {
+        font-weight: 700;
+    }
+
+    :where(i, em) {
+        font-style: italic;
+    }
+
+    :where(u) {
+        text-decoration: underline;
+    }
+
+    :where(s, strike, del) {
+        text-decoration: line-through;
+    }
+
+    :where(blockquote) {
+        margin-block: 0;
+        margin-inline-start: calc(var(--autobus-space) * 4);
+    }
+}
+
+.color-panel {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--autobus-space) * 2);
+    padding: calc(var(--autobus-space) * 2);
+}
+
+.window-fields {
+    display: grid;
+    gap: calc(var(--autobus-space) * 3);
+}
