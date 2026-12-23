@@ -23,12 +23,26 @@
 
     &[data-cut-start] {
         border-start-start-radius: 0;
-        border-end-start-radius: 0;
+
+        &[data-vertical] {
+            border-start-end-radius: 0;
+        }
+
+        &:not([data-vertical]) {
+            border-end-start-radius: 0;
+        }
     }
 
     &[data-cut-end] {
-        border-start-end-radius: 0;
         border-end-end-radius: 0;
+
+        &[data-vertical] {
+            border-end-start-radius: 0;
+        }
+
+        &:not([data-vertical]) {
+            border-start-end-radius: 0;
+        }
     }
 
     &:focus-visible {
@@ -40,6 +54,7 @@
 .content {
     /* Событие длиннее экрана: текст остаётся у края, пока видна хоть часть */
     position: sticky;
+    inset-block-start: var(--schedule-event-top, auto);
     inset-inline-start: var(--schedule-event-edge, 0);
 
     box-sizing: border-box;
@@ -49,6 +64,12 @@
     padding-inline: calc(var(--autobus-space) * 1.5);
 
     overflow-wrap: anywhere;
+
+    [data-short] > &:has(> .name) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 }
 
 .name,
@@ -56,6 +77,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    /* Событию в полчаса хватает высоты на одну строку */
+    [data-short] & {
+        display: inline;
+        margin-inline-end: var(--autobus-space);
+    }
 }
 
 .name {

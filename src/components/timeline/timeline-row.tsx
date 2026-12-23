@@ -4,11 +4,12 @@ import { type CSSProperties, memo, type MouseEvent, type Ref } from 'react';
 
 import { ScheduleEvent } from '#internal';
 import { isOwnTarget } from '#internal/schedule/is-own-target';
+import { getCellStart, type ScheduleAxis } from '#internal/schedule/schedule-axis';
 import type { ScheduleEventLook, ScheduleKey } from '#internal/schedule/schedule-props';
 import { fromWallTime } from '#internal/schedule/wall-time';
 
-import { getCellStart, type TimelineAxis } from './timeline-axis';
 import type { TimelineProps } from './timeline-types';
+import type { TimelineView } from './timeline-view';
 import type { TimelineRowLayout } from './use-timeline-layout';
 
 interface TimelineRowProps<T, R> extends Pick<TimelineProps<T, R>, 'renderRow' | 'onSlotClick' | 'onSlotDoubleClick'> {
@@ -18,10 +19,10 @@ interface TimelineRowProps<T, R> extends Pick<TimelineProps<T, R>, 'renderRow' |
 	rowKey: ScheduleKey;
 	/** Перед строкой жирная черта. */
 	isGroupStart: boolean;
-	axis: TimelineAxis;
+	axis: ScheduleAxis;
 	/** `undefined`: событий нет. */
 	layout: TimelineRowLayout<T> | undefined;
-	look: ScheduleEventLook<T>;
+	look: ScheduleEventLook<T, TimelineView>;
 }
 
 function Row<T, R>({
@@ -48,7 +49,7 @@ function Row<T, R>({
 		const wall = getCellStart(axis, cell);
 		const start = fromWallTime(wall, look.timeZone);
 		// полчаса длятся полчаса и в день перевода часов, а сутки в него короче или длиннее
-		const end = axis.isMonth
+		const end = axis.isDaily
 			? fromWallTime(wall + axis.cellMs, look.timeZone)
 			: new Date(start.getTime() + axis.cellMs);
 
@@ -87,7 +88,7 @@ function Row<T, R>({
 						style={{
 							'--timeline-lane': lane,
 							insetInlineStart: `${String(cells.from / axis.cells * 100)}%`,
-							inlineSize: `${String((cells.to - cells.from) / axis.cells * 100)}%`
+							insetInlineEnd: `${String(100 - cells.to / axis.cells * 100)}%`
 						} as CSSProperties}
 					/>
 				))}

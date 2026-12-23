@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
 
-import { packLanes } from './pack-lanes';
-import { createAxis, getAxisPosition, getSpanCells } from './timeline-axis';
+import { packLanes } from '#internal/schedule/pack-lanes';
+import { createAxis, getAxisPosition, getSpanCells } from '#internal/schedule/schedule-axis';
 
 const wall = (day: number, hours = 0, minutes = 0, seconds = 0) => Date.UTC(2026, 11, day, hours, minutes, seconds);
-const week = createAxis({ start: wall(21), days: 7, from: 6, to: 21, isMonth: false });
-const month = createAxis({ start: wall(1), days: 31, from: 0, to: 24, isMonth: true });
+const week = createAxis({ start: wall(21), days: 7, from: 6, to: 21, isDaily: false });
+const month = createAxis({ start: wall(1), days: 31, from: 0, to: 24, isDaily: true });
 
 test('TM-3: ячейки оси', () => {
 	expect(week.cells).toBe(7 * 15 * 2);

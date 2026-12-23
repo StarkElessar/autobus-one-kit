@@ -20,6 +20,7 @@ export { OverlayDialog } from './overlay-dialog';
 export { Panel } from './panel';
 export { Popup, PopupCloseReason } from './popup';
 export { ScheduleEvent } from './schedule/schedule-event';
+export { ScheduleFrame } from './schedule/schedule-frame';
 export { ScheduleToolbar } from './schedule/schedule-toolbar';
 export { ScrollStrip } from './scroll-strip';
 export { SliderBase, type SliderCommonProps } from './slider-base';

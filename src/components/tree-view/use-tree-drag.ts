@@ -2,7 +2,7 @@ import styles from './tree-view.module.scss';
 
 import { type PointerEvent as ReactPointerEvent, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 
-import { autoScrollAt } from '../sortable/auto-scroll';
+import { autoScrollAt } from '#internal/auto-scroll';
 
 import type { TreeFlatResult, TreeFlatRow } from './flatten-tree';
 import { isInDisabledFieldset } from './is-in-disabled-fieldset';

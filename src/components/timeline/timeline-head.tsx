@@ -6,21 +6,14 @@ import { DateUnit, getWeekday, isSame } from '#internal/date/date';
 import { getDateNames } from '#internal/date/date-names';
 import { formatDate, formatMinutes } from '#internal/date/date-text';
 import { useLocale, useNonWorkingDays } from '#internal/kit-context';
-import { dayMs, toLocalDay } from '#internal/schedule/wall-time';
-
-import type { TimelineAxis } from './timeline-axis';
+import { getAxisDays, getAxisHours, type ScheduleAxis } from '#internal/schedule/schedule-axis';
 
 interface TimelineHeadProps {
-	axis: TimelineAxis;
+	axis: ScheduleAxis;
 	today: Date;
 	/** Над столбцом строк. */
 	title: ReactNode;
 }
-
-/** Часы от `from` до `to`. */
-export const getAxisHours = ({ from, to }: TimelineAxis) => Array.from({ length: to - from }, (_, index) => from + index);
-
-export const getAxisDays = ({ start, days }: TimelineAxis) => Array.from({ length: days }, (_, index) => toLocalDay(start + index * dayMs));
 
 /** Шапка ленты: дни, под ними часы. */
 export function TimelineHead({ axis, today, title }: TimelineHeadProps) {
@@ -41,7 +34,7 @@ export function TimelineHead({ axis, today, title }: TimelineHeadProps) {
 							data-today={isSame(day, today, DateUnit.Day) || undefined}
 							data-non-working={isNonWorkingDay(day) || undefined}
 						>
-							{axis.isMonth
+							{axis.isDaily
 								? (
 									<div data-timeline-column className={styles.monthDay}>
 										<span>{weekday}</span>

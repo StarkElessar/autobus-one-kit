@@ -484,21 +484,53 @@ export const builtInMessages = {
 		en: 'Could not save',
 		ru: 'Не удалось сохранить'
 	},
+	scheduleAgenda: {
+		en: 'Agenda',
+		ru: 'Повестка'
+	},
+	scheduleAllDay: {
+		en: 'All day',
+		ru: 'Весь день'
+	},
+	scheduleDate: {
+		en: 'Date',
+		ru: 'Дата'
+	},
 	scheduleDay: {
 		en: 'Day',
 		ru: 'День'
+	},
+	scheduleEvent: {
+		en: 'Event',
+		ru: 'Событие'
+	},
+	scheduleFrom: {
+		en: 'from {time}',
+		ru: 'с {time}'
 	},
 	scheduleMonth: {
 		en: 'Month',
 		ru: 'Месяц'
 	},
+	scheduleTime: {
+		en: 'Time',
+		ru: 'Время'
+	},
 	scheduleToday: {
 		en: 'Today',
 		ru: 'Сегодня'
 	},
+	scheduleUntil: {
+		en: 'until {time}',
+		ru: 'до {time}'
+	},
 	scheduleWeek: {
 		en: 'Week',
 		ru: 'Неделя'
+	},
+	scheduleWorkWeek: {
+		en: 'Work week',
+		ru: 'Рабочая неделя'
 	},
 	selectAllRows: {
 		en: 'Select all rows',

@@ -1,0 +1,72 @@
+@keyframes turn {
+    to {
+        rotate: 1turn;
+    }
+}
+
+.root {
+    overflow: hidden;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+
+    box-sizing: border-box;
+    min-inline-size: 0;
+    border: 1px solid var(--autobus-color-border);
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-text);
+
+    background-color: var(--autobus-color-surface);
+
+    &[data-height="fill"] {
+        --schedule-min-height: 300px;
+
+        flex: 1 0 var(--schedule-min-height);
+        block-size: 100%;
+        min-block-size: var(--schedule-min-height);
+    }
+}
+
+.body {
+    position: relative;
+
+    /* От этой ширины считается предел столбца строк */
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    flex: 1 1 auto;
+
+    min-block-size: 0;
+
+    /* Высоты у родителя нет: без предела в разметку попали бы все строки. Есть: 100% сильнее предела,
+       и календарь займёт родителя, даже если тот выше экрана */
+    [data-height="fill"] > & > :first-child {
+        min-block-size: 100%;
+        max-block-size: calc(100dvh - var(--autobus-control-height) * 4);
+    }
+}
+
+.veil {
+    position: absolute;
+    z-index: 4;
+    inset: 0;
+
+    display: grid;
+    place-items: center;
+
+    background-color: color-mix(in srgb, var(--autobus-color-surface) 60%, transparent);
+}
+
+.loader {
+    inline-size: calc(var(--autobus-space) * 14);
+    block-size: calc(var(--autobus-space) * 14);
+    border: 3px solid var(--autobus-color-on-surface);
+    border-block-end-color: transparent;
+    border-radius: 50%;
+
+    animation: turn 0.8s linear infinite;
+}
