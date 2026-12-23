@@ -234,6 +234,15 @@ export const Full: Story = {
 	args: { tools: 'full', height: 320, defaultValue: programHtml }
 };
 
+export const Quotes: Story = {
+	args: {
+		tools: 'full',
+		height: 200,
+		defaultValue: '<p>Пишет клиент:</p><blockquote>Автобус нужен к восьми утра, багажа много</blockquote>'
+			+ '<blockquote>Обратно едем в воскресенье</blockquote><p>Подобрать другую машину</p>'
+	}
+};
+
 export const NewTable: Story = {
 	parameters: { screenshot: { play: true } },
 	args: { tools: 'full', defaultValue: '<p>Расписание</p>' },

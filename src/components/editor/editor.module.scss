@@ -168,8 +168,30 @@
     }
 
     :where(blockquote) {
-        margin-block: 0;
-        margin-inline-start: calc(var(--autobus-space) * 4);
+        margin-block: var(--autobus-font-size);
+        margin-inline: 0;
+        padding-inline: calc(var(--autobus-space) * 4);
+        border-inline-start: var(--autobus-space) solid var(--autobus-color-border);
+
+        color: color-mix(in srgb, currentcolor 75%, transparent);
+
+        &:first-child {
+            margin-block-start: 0;
+        }
+
+        /* Каждый выделенный абзац становится своей цитатой: подряд они читаются как одна */
+        &:has(+ blockquote) {
+            margin-block-end: 0;
+            padding-block-end: var(--autobus-font-size);
+        }
+
+        + blockquote {
+            margin-block-start: 0;
+        }
+
+        > :last-child {
+            margin-block-end: 0;
+        }
     }
 }
 

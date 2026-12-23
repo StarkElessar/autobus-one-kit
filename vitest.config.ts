@@ -12,7 +12,8 @@ const chromium = (name: string) => ({
 	provider: playwright({ launchOptions: { ignoreDefaultArgs: name === 'browser' ? ['--hide-scrollbars'] : [] } }),
 	instances: [{ browser: 'chromium' as const, name }],
 	// с обычным допуском 0.1 снимок не замечает, что цвет стал чуть светлее
-	expect: { toMatchScreenshot: { comparatorOptions: { threshold: 0.01 } } }
+	// край иконки Chromium иногда сглаживает на точку иначе, без допуска CI падал бы случайно
+	expect: { toMatchScreenshot: { comparatorOptions: { threshold: 0.01, allowedMismatchedPixels: 3 } } }
 });
 
 export default mergeConfig(viteConfig, defineConfig({

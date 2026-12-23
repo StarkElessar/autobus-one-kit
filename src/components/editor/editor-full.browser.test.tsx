@@ -1,7 +1,7 @@
 import '#styles/tokens.css';
 
 import { type ComponentProps } from 'react';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
@@ -741,4 +741,54 @@ test('RT-23: список, открытый пальцем, не забирае�
 	expect(onBlur).not.toHaveBeenCalled();
 	expect(page.getByRole('menu').query()).toBeNull();
 	expectHtml(lastValue(onValueChange), '<p><span style="font-family:Georgia">аб</span></p>');
+});
+
+describe('вид цитаты', () => {
+	const show = async (html: string): Promise<HTMLElement[]> => {
+		await render(<Editor tools='full' defaultValue={html}/>);
+
+		return [...editorContent().querySelectorAll('blockquote')];
+	};
+
+	const box = (element: Element | null | undefined): DOMRect => element?.getBoundingClientRect() ?? new DOMRect();
+
+	test('RT-29: цитата отмечена полоской слева и приглушённым текстом', async () => {
+		const [quote] = await show('<p>а</p><blockquote>б</blockquote>');
+		const view = getComputedStyle(quote as HTMLElement);
+
+		expect(view.borderLeftStyle).toBe('solid');
+		expect(Number.parseFloat(view.borderLeftWidth)).toBeGreaterThan(1);
+		expect(Number.parseFloat(view.paddingLeft)).toBeGreaterThan(0);
+		expect(view.color).not.toBe(getComputedStyle(editorContent()).color);
+	});
+
+	test('RT-29: соседние цитаты стоят под одной полоской', async () => {
+		const [first, second] = await show('<blockquote>а</blockquote><blockquote>б</blockquote>');
+
+		expect(box(second).top).toBe(box(first).bottom);
+		// между абзацами остаётся обычный просвет
+		expect(Number.parseFloat(getComputedStyle(first as HTMLElement).paddingBottom)).toBeGreaterThan(0);
+	});
+
+	test('RT-29: полоска кончается вместе с последним абзацем цитаты', async () => {
+		const [quote] = await show('<blockquote><p>а</p><p>б</p></blockquote>');
+
+		expect(box(quote).bottom).toBe(box(quote?.lastElementChild).bottom);
+	});
+
+	test('RT-29: просвет между соседними цитатами один, даже если внутри абзац', async () => {
+		const [first] = await show('<blockquote><p>а</p></blockquote><blockquote>б</blockquote>');
+		const { fontSize } = getComputedStyle(first as HTMLElement);
+
+		expect(box(first).bottom - box(first?.lastElementChild).bottom).toBeCloseTo(Number.parseFloat(fontSize), 1);
+	});
+
+	test('RT-29: цитата не прижата к таблице над ней, а в начале текста стоит без просвета', async () => {
+		const [first, second] = await show(
+			'<blockquote>а</blockquote><table><tbody><tr><td>б</td></tr></tbody></table><blockquote>в</blockquote>'
+		);
+
+		expect(box(second).top).toBeGreaterThan(box(editorContent().querySelector('table')).bottom);
+		expect(getComputedStyle(first as HTMLElement).marginTop).toBe('0px');
+	});
 });
