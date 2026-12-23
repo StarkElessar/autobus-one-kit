@@ -87,7 +87,7 @@ export function addMonths(date: Date, count: number): Date {
 }
 
 /** Сколько дней прошло с понедельника. */
-const getWeekday = (date: Date) => (date.getDay() + 6) % daysInWeek;
+export const getWeekday = (date: Date) => (date.getDay() + 6) % daysInWeek;
 
 /** Шесть недель с понедельника, вместе с днями соседних месяцев: высота календаря не прыгает. */
 export function getMonthDays(date: Date): Date[] {

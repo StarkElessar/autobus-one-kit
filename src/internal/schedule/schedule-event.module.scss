@@ -1,0 +1,63 @@
+.event {
+    --schedule-event-color: var(--schedule-event-fill, var(--autobus-color-section));
+
+    /* Именно clip: с hidden содержимое не смогло бы держаться у края экрана */
+    overflow: clip;
+
+    box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--schedule-event-color), var(--autobus-color-on-surface) 30%);
+    border-radius: var(--autobus-radius);
+
+    line-height: 1.25;
+
+    /* Светлота фона решает, чёрный текст или белый. Под прозрачным фоном белая страница */
+    /* stylelint-disable-next-line function-disallowed-list -- цвет не из темы, а из данных */
+    color: oklch(from var(--schedule-event-color) clamp(0, ((1 - l) * alpha - 0.35) * 1000, 1) 0 0deg / 100%);
+
+    background-color: var(--schedule-event-color);
+    outline: none;
+
+    &[data-clickable] {
+        cursor: pointer;
+    }
+
+    &[data-cut-start] {
+        border-start-start-radius: 0;
+        border-end-start-radius: 0;
+    }
+
+    &[data-cut-end] {
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+    }
+
+    &:focus-visible {
+        z-index: 1;
+        box-shadow: 0 0 0 var(--autobus-focus-ring-width) var(--autobus-focus-ring-primary);
+    }
+}
+
+.content {
+    /* Событие длиннее экрана: текст остаётся у края, пока видна хоть часть */
+    position: sticky;
+    inset-inline-start: var(--schedule-event-edge, 0);
+
+    box-sizing: border-box;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    padding-block: calc(var(--autobus-space) * 0.5);
+    padding-inline: calc(var(--autobus-space) * 1.5);
+
+    overflow-wrap: anywhere;
+}
+
+.name,
+.time {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.name {
+    font-weight: 700;
+}

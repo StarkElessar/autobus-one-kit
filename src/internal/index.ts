@@ -19,6 +19,8 @@ export { OpenButton } from './open-button';
 export { OverlayDialog } from './overlay-dialog';
 export { Panel } from './panel';
 export { Popup, PopupCloseReason } from './popup';
+export { ScheduleEvent } from './schedule/schedule-event';
+export { ScheduleToolbar } from './schedule/schedule-toolbar';
 export { ScrollStrip } from './scroll-strip';
 export { SliderBase, type SliderCommonProps } from './slider-base';
 export { TagField } from './tag-field';
