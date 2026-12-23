@@ -80,7 +80,8 @@ test('RT-1: кнопки по умолчанию стоят над тексто�
 		'Очистить формат',
 		'Ссылка',
 		'Картинка',
-		'HTML'
+		'HTML',
+		'Markdown'
 	];
 
 	await renderEditor({ defaultValue: '<p>текст</p>' });
@@ -994,10 +995,9 @@ test('RT-12: режим HTML показывает исходный код и о�
 	expect(Math.round(textarea.getBoundingClientRect().height)).toBe(Math.round(height));
 	expect(content().checkVisibility()).toBe(false);
 	const toolbarButtons = Array.from(page.getByRole('toolbar').element().querySelectorAll('button'));
-	const htmlButton = tool('HTML').element();
 
-	expect(toolbarButtons.filter((button) => button !== htmlButton).every((button) => (button).disabled))
-		.toBe(true);
+	// в Markdown можно перейти сразу
+	expect(toolbarButtons.filter((button) => !button.disabled)).toEqual([tool('HTML').element(), tool('Markdown').element()]);
 	await expect.element(tool('HTML')).toHaveAttribute('aria-pressed', 'true');
 });
 

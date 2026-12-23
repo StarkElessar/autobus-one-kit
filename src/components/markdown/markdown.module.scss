@@ -1,0 +1,23 @@
+.root {
+    /* Стиль из чужого текста не выведет его за границы: страницу он не закроет */
+    contain: paint;
+
+    font-family: var(--autobus-font-family);
+    font-size: var(--autobus-font-size);
+    line-height: var(--autobus-line-height);
+    color: var(--autobus-color-on-surface);
+    overflow-wrap: anywhere;
+
+    > :last-child {
+        margin-block-end: 0;
+    }
+
+    table {
+        overflow-x: auto;
+
+        /* Таблица прокручивается сама: страницу она не растягивает */
+        display: block;
+        max-inline-size: 100%;
+        overflow-wrap: normal;
+    }
+}

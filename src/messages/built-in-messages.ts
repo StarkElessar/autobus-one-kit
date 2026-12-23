@@ -208,6 +208,10 @@ export const builtInMessages = {
 		en: 'Link',
 		ru: 'Ссылка'
 	},
+	editorMarkdown: {
+		en: 'Markdown',
+		ru: 'Markdown'
+	},
 	editorOpenInNewTab: {
 		en: 'Open in new tab',
 		ru: 'Открывать в новой вкладке'

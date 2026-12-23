@@ -2,11 +2,10 @@ import { type RefObject, useContext, useLayoutEffect, useRef, useState } from 'r
 
 import { FieldContext } from '#internal/field-context';
 
-import { cleanHtml } from './dom/clean-html';
 import { createHistory, type EditorHistory } from './dom/create-history';
 import { isEmptyContent } from './dom/is-empty-content';
-import { isSameHtml } from './dom/is-same-html';
 import { readHtml } from './dom/read-html';
+import { convertText, type EditorTextFormat, fromHtml, isSameText, readFormat, toHtml } from './dom/text-format';
 import { writeHtml } from './dom/write-html';
 import type { useEditorSelection } from './use-editor-selection';
 
@@ -15,44 +14,55 @@ interface EditorContentOptions {
 	value: string | null | undefined;
 	defaultValue: string | null | undefined;
 	onValueChange: ((value: string) => void) | undefined;
+	/** В чём хранится значение. */
+	valueFormat: EditorTextFormat;
 	historyRef: RefObject<EditorHistory | null>;
 	selection: Pick<ReturnType<typeof useEditorSelection>, 'replace'>;
-	/** Код не показывать, даже если его открыли. */
-	isHtmlLocked: boolean;
+	/** Исходник не показывать, даже если его открыли. */
+	isSourceLocked: boolean;
 	/** Текст стал другим не из-за правки: открытое окно и палитра относились к прежнему. */
 	onReplace: () => void;
 }
 
-/** Код, который набирают, и значение, которое из него получилось. */
+/** Исходник, который набирают, и значение, которое из него получилось. */
 interface EditorSource {
 	text: string;
 	value: string;
 }
 
-/** Значение, его показ в тексте, история отмены и режим HTML. */
+/** Значение, его показ в тексте, история отмены и режимы HTML и Markdown. */
 export function useEditorContent({
 	rootRef,
 	value,
 	defaultValue,
 	onValueChange,
+	valueFormat,
 	historyRef,
 	selection,
-	isHtmlLocked,
+	isSourceLocked,
 	onReplace
 }: EditorContentOptions) {
 	const field = useContext(FieldContext);
 	const [ownValue, setOwnValue] = useState(defaultValue ?? '');
-	const [isHtmlOpen, setIsHtmlOpen] = useState(false);
+	const [openMode, setOpenMode] = useState<EditorTextFormat | null>(null);
 	const [source, setSource] = useState<EditorSource | null>(null);
 	const [isEmpty, setIsEmpty] = useState(false);
 	// страница могла не принять правку: перерисовка вернёт прежний текст
 	const [revision, setRevision] = useState(0);
 	/** Значение, которое сейчас стоит в тексте. */
 	const shownRef = useRef<string | null>(null);
+	/** HTML текста, из которого вышло это значение. */
+	const shownHtmlRef = useRef('');
 	const current = value === undefined ? ownValue : value ?? '';
-	const isHtml = isHtmlOpen && !isHtmlLocked;
+	const sourceMode = isSourceLocked ? null : openMode;
+
+	/** Значение в том виде, который открыт. Своя запись показывается буквально. */
+	const readSource = (text: string, mode: EditorTextFormat) => mode === valueFormat ? text : convertText(text, valueFormat, mode);
+
 	// страница могла вернуть то же в другой записи: набранное под руками не меняется
-	const sourceText = source && isSameHtml(source.value, current) ? source.text : current;
+	const sourceText = source && isSameText(source.value, current, valueFormat)
+		? source.text
+		: sourceMode ? readSource(current, sourceMode) : '';
 	const latestRef = useRef({ current, sourceText, field, onValueChange, selection, onReplace });
 
 	const emit = (next: string) => {
@@ -69,8 +79,8 @@ export function useEditorContent({
 		place?.onEdit();
 	};
 
-	const changeHtml = (text: string) => {
-		const next = cleanHtml(text);
+	const changeSource = (text: string) => {
+		const next = convertText(text, sourceMode ?? valueFormat, valueFormat);
 		latestRef.current.sourceText = text;
 		setSource({ text, value: next });
 		emit(next);
@@ -91,14 +101,14 @@ export function useEditorContent({
 		() => {
 			const { current: root } = rootRef;
 
-			if (!root || isHtml || shownRef.current === current) {
+			if (!root || sourceMode || shownRef.current === current) {
 				return;
 			}
 
 			const isFirst = shownRef.current === null;
 			shownRef.current = current;
 
-			if (!isFirst && isSameHtml(readHtml(root), current)) {
+			if (!isFirst && isSameText(fromHtml(readHtml(root), valueFormat), current, valueFormat)) {
 				return;
 			}
 
@@ -107,9 +117,10 @@ export function useEditorContent({
 			place.replace(
 				root,
 				() => {
-					writeHtml(root, current);
+					writeHtml(root, readFormat(current, valueFormat));
 				}
 			);
+			shownHtmlRef.current = readHtml(root);
 			historyRef.current ??= createHistory(root);
 			historyRef.current.clear();
 			checkEmpty(root);
@@ -118,34 +129,57 @@ export function useEditorContent({
 				report();
 			}
 		},
-		[current, isHtml, revision, rootRef, historyRef]
+		[current, valueFormat, sourceMode, revision, rootRef, historyRef]
 	);
 
 	return {
-		/** Код для режима HTML. */
+		/** Исходник для открытого режима. */
 		sourceText,
-		isHtml,
+		sourceMode,
 		isEmpty,
 		/** Текст изменился: значение уходит странице. */
 		sync: () => {
 			const { current: root } = rootRef;
 
-			// в режиме HTML уже поправили код, текст устарел
-			if (root && !(isHtml && shownRef.current !== latestRef.current.current)) {
+			// уже поправили исходник, текст устарел
+			if (root && !(sourceMode && shownRef.current !== latestRef.current.current)) {
+				const html = readHtml(root);
 				checkEmpty(root);
-				shownRef.current = readHtml(root);
-				emit(shownRef.current);
+
+				// страница могла записать то же иначе: без правки её запись не трогаем
+				if (html !== shownHtmlRef.current) {
+					shownHtmlRef.current = html;
+					shownRef.current = fromHtml(html, valueFormat);
+					emit(shownRef.current);
+				}
 			}
 		},
-		getHtml: () => latestRef.current.current,
-		changeHtml,
-		/** Дописывает в конец кода. Подряд, до перерисовки, тоже можно. */
-		appendHtml: (html: string) => {
-			changeHtml(`${latestRef.current.sourceText}${html}`);
+		getHtml: () => {
+			const { current: text } = latestRef.current;
+
+			return valueFormat === 'html' ? text : toHtml(text, valueFormat);
 		},
-		toggleHtml: () => {
-			setSource(null);
-			setIsHtmlOpen(!isHtml);
+		changeSource,
+		/** Заменяет исходник тем же, что в HTML. */
+		replaceSource: (html: string) => {
+			changeSource(sourceMode === 'markdown' ? convertText(html, 'html', 'markdown') : html);
+		},
+		/** Дописывает в конец исходника. Подряд, до перерисовки, тоже можно. */
+		appendSource: (html: string) => {
+			const { sourceText: text } = latestRef.current;
+
+			if (sourceMode === 'markdown') {
+				changeSource([text.trimEnd(), convertText(html, 'html', 'markdown')].filter(Boolean).join('\n\n'));
+			}
+			else {
+				changeSource(`${text}${html}`);
+			}
+		},
+		toggleSource: (mode: EditorTextFormat) => {
+			const { current: text } = latestRef.current;
+			const isOpening = sourceMode !== mode;
+			setSource(isOpening ? { text: readSource(text, mode), value: text } : null);
+			setOpenMode(isOpening ? mode : null);
 		}
 	};
 }

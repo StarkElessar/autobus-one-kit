@@ -19,6 +19,7 @@ export { chevronLeftIcon } from './chevron-left-icon';
 export { chevronRightIcon } from './chevron-right-icon';
 export { chevronUpIcon } from './chevron-up-icon';
 export { clearCssIcon } from './clear-css-icon';
+export { clipboardMarkdownIcon } from './clipboard-markdown-icon';
 export { clockIcon } from './clock-icon';
 export { codeIcon } from './code-icon';
 export { columnsIcon } from './columns-icon';

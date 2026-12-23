@@ -1,3 +1,5 @@
+import { sanitizeHtml } from '#internal/html/sanitize-html';
+
 import { convertWordLists } from './convert-word-lists';
 import type { EditorFormat } from './dom-types';
 import { dropComments } from './drop-comments';
@@ -8,7 +10,6 @@ import { isElement } from './is-element';
 import { isFormatted } from './is-formatted';
 import { isLayoutText } from './is-layout-text';
 import { mergeShells } from './merge-shells';
-import { sanitizeHtml } from './sanitize-html';
 import { unwrap } from './unwrap';
 import { wrapNode } from './wrap-node';
 

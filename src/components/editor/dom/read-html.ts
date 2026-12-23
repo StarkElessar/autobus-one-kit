@@ -1,10 +1,11 @@
+import { renameAttribute } from '#internal/html/rename-attribute';
+
 import { caretMark } from './dom-types';
 import { dropCaretMarks } from './drop-caret-marks';
 import { findBlock } from './find-block';
 import { findContentBeside } from './find-content-beside';
 import { isBlock } from './is-block';
 import { isEmptyContent } from './is-empty-content';
-import { renameAttribute } from './rename-attribute';
 
 const serviceSelector = '[data-editor-filler], [data-editor-src], [data-editor-upload]';
 

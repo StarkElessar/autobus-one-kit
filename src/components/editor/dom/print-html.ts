@@ -1,4 +1,4 @@
-import { sanitizeHtml } from './sanitize-html';
+import { sanitizeHtml } from '#internal/html/sanitize-html';
 
 const inheritedStyles = ['font-family', 'font-size', 'line-height', 'color'] as const;
 

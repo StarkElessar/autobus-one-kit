@@ -70,7 +70,8 @@
 		"classnames": "^2.5.1",
 		"dompurify": "^3.5.2",
 		"fflate": "^0.8.4",
-		"libphonenumber-js": "^1.13.19"
+		"libphonenumber-js": "^1.13.19",
+		"marked": "^18.4.2"
 	},
 	"devDependencies": {
 		"@progress/kendo-svg-icons": "4.12.0",

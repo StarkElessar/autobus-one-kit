@@ -10,6 +10,7 @@ import type { EditorBlockFormat } from './dom/dom-types';
 import type { EditorSelectionState } from './dom/read-selection-state';
 import { setBlockFormat } from './dom/set-block-format';
 import { setTextStyle } from './dom/set-text-style';
+import type { EditorTextFormat } from './dom/text-format';
 import type { EditorActions, EditorTool } from './editor';
 import { EditorColorTool } from './editor-color-tool';
 import { EditorContext } from './editor-context';
@@ -27,7 +28,8 @@ interface EditorToolbarProps {
 	disabled: boolean;
 	/** Печатать можно и там, где править нельзя. */
 	canPrint: boolean;
-	isHtml: boolean;
+	/** Вместо текста открыт исходник. */
+	sourceMode: EditorTextFormat | null;
 	/** Открытая палитра и цвет под курсором. */
 	palette: { tool: EditorTool; value: string | null } | null;
 	/** Открыта сетка с размером новой таблицы. */
@@ -56,7 +58,7 @@ export function EditorToolbar({
 	state,
 	disabled,
 	canPrint,
-	isHtml,
+	sourceMode,
 	palette,
 	isTableOpen,
 	onTool,
@@ -69,10 +71,10 @@ export function EditorToolbar({
 
 	const isAvailable = (tool: EditorTool) => {
 		if (tool === 'print') {
-			return canPrint && !isHtml;
+			return canPrint && !sourceMode;
 		}
 
-		if (disabled || isHtml && tool !== 'html') {
+		if (disabled || sourceMode && tool !== 'html' && tool !== 'markdown') {
 			return false;
 		}
 
@@ -134,7 +136,7 @@ export function EditorToolbar({
 			{tools.map((tool, index) => {
 				if (typeof tool !== 'string') {
 					return (
-						<EditorContext key={tool.key ?? index} value={{ ...actions, disabled: disabled || isHtml }}>
+						<EditorContext key={tool.key ?? index} value={{ ...actions, disabled: disabled || sourceMode !== null }}>
 							{/* подпись и ошибка поля относятся к тексту, а не к элементу страницы */}
 							<FieldContext value={null}>{tool}</FieldContext>
 						</EditorContext>
@@ -208,7 +210,7 @@ export function EditorToolbar({
 					<Button
 						key={tool}
 						{...buttonProps}
-						aria-pressed={canStay ? state.active.includes(tool) || tool === 'html' && isHtml : undefined}
+						aria-pressed={canStay ? state.active.includes(tool) || tool === sourceMode : undefined}
 					/>
 				);
 			})}

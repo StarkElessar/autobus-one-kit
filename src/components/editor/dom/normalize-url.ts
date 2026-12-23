@@ -1,4 +1,4 @@
-import { safeSchemes } from './safe-schemes';
+import { safeSchemes } from '#internal/html/safe-schemes';
 
 /** Адрес, который ввёл человек. `null`: пусто или такой адрес опасен. */
 export const normalizeUrl = (text: string): string | null => {

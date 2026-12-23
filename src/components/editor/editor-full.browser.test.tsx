@@ -73,6 +73,7 @@ const fullLabels = [
 	'Картинка',
 	'Таблица',
 	'HTML',
+	'Markdown',
 	'Печать'
 ];
 
