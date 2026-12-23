@@ -1,4 +1,4 @@
-import { expect } from 'vitest';
+import { expect, type Mock, vi } from 'vitest';
 
 export interface PasteContent {
 	html?: string | undefined;
@@ -507,4 +507,12 @@ export const trapCalls = (): readonly string[] => [...trapMarkers];
 
 export const removeTrap = (): void => {
 	window.__editorTrap = undefined;
+};
+
+/** Терял ли текст фокус, хотя бы на миг: на телефоне за это время прячется клавиатура. */
+export const watchBlur = (): Mock => {
+	const onBlur = vi.fn();
+	editorContent().addEventListener('blur', onBlur);
+
+	return onBlur;
 };

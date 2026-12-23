@@ -30,8 +30,15 @@ const isStyling = (element: HTMLElement): boolean => isElement(
 );
 
 const dropStyles = (element: HTMLElement): void => {
+	const { width } = element.style;
+
 	for (const name of ['style', 'class', 'align', 'bgcolor']) {
 		element.removeAttribute(name);
+	}
+
+	// ширина столбцов это устройство таблицы, а не оформление текста
+	if (width !== '' && isElement(element, 'TABLE', 'TD', 'TH')) {
+		element.style.width = width;
 	}
 };
 

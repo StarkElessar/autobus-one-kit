@@ -10,6 +10,11 @@ import { useMergedRef } from '#internal/use-merged-ref';
 export interface DropDownButtonProps extends Omit<ButtonProps, 'as'> {
 	/** Пункты `Menu.Item`. Функция вызывается, пока меню открыто. */
 	items: MenuItems;
+	/**
+	 * Нажатие пальцем не уводит фокус из поля, в котором печатают: клавиатура телефона остаётся на экране.
+	 * Открытое мышью и с клавиатуры меню фокус берёт: по нему ходят стрелки.
+	 */
+	keepsFocus?: boolean | undefined;
 }
 
 /** Кнопка, по которой открывается меню. */
@@ -17,8 +22,11 @@ export function DropDownButton({
 	items,
 	id: ownId,
 	disabled = false,
+	keepsFocus = false,
 	onClick,
 	onKeyDown,
+	onMouseDown,
+	onPointerDown,
 	children,
 	ref,
 	...rest
@@ -28,7 +36,8 @@ export function DropDownButton({
 	const buttonRef = useRef<HTMLButtonElement>(null);
 	const mergedRef = useMergedRef(buttonRef, ref);
 	/** Чем открыли: с клавиатуры сразу выделен первый пункт. */
-	const [openedBy, setOpenedBy] = useState<'mouse' | 'keyboard' | null>(null);
+	const [openedBy, setOpenedBy] = useState<'mouse' | 'touch' | 'keyboard' | null>(null);
+	const isTouchRef = useRef(false);
 
 	const close = useCallback(
 		() => {
@@ -52,12 +61,23 @@ export function DropDownButton({
 				disabled={disabled}
 				aria-haspopup='menu'
 				aria-expanded={openedBy !== null}
+				onPointerDown={(event) => {
+					onPointerDown?.(event);
+					isTouchRef.current = event.pointerType === 'touch';
+				}}
+				onMouseDown={(event) => {
+					onMouseDown?.(event);
+
+					if (keepsFocus) {
+						event.preventDefault();
+					}
+				}}
 				onClick={(event: MouseEvent<HTMLButtonElement>) => {
 					onClick?.(event);
 
 					if (!event.defaultPrevented) {
 						// у клика с клавиатуры нет нажатий мыши
-						setOpenedBy(openedBy ? null : event.detail === 0 ? 'keyboard' : 'mouse');
+						setOpenedBy(openedBy ? null : event.detail === 0 ? 'keyboard' : isTouchRef.current ? 'touch' : 'mouse');
 					}
 				}}
 				onKeyDown={(event) => {
@@ -77,6 +97,7 @@ export function DropDownButton({
 					anchor={buttonRef}
 					getOrigin={getOrigin}
 					focusFirst={openedBy === 'keyboard'}
+					keepsFocus={keepsFocus && openedBy === 'touch'}
 					aria-labelledby={id}
 					items={items}
 					onClose={close}

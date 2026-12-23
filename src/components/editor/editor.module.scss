@@ -180,6 +180,63 @@
     padding: calc(var(--autobus-space) * 2);
 }
 
+/* Ширина постоянная: соседние кнопки не прыгают, когда курсор переходит в другой текст */
+.value-tool {
+    justify-content: space-between;
+    inline-size: calc(var(--autobus-space) * 46);
+
+    &[data-value-tool="fontSize"] {
+        inline-size: calc(var(--autobus-space) * 30);
+    }
+}
+
+.tool-value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.table-panel {
+    display: grid;
+    gap: calc(var(--autobus-space) * 2);
+    padding: calc(var(--autobus-space) * 2);
+}
+
+.table-grid {
+    --table-cell-size: calc(var(--autobus-control-height) * 0.8);
+
+    touch-action: manipulation;
+    display: grid;
+    outline: none;
+
+    /* Пальцем в мелкую клетку не попасть */
+    @media (pointer: coarse) {
+        --table-cell-size: calc(var(--autobus-control-height) * 1.2);
+    }
+}
+
+.table-grid-row {
+    display: flex;
+}
+
+.table-grid-cell {
+    cursor: pointer;
+
+    box-sizing: border-box;
+    inline-size: var(--table-cell-size);
+    block-size: var(--table-cell-size);
+    border: 1px solid var(--autobus-color-border);
+
+    background-color: var(--autobus-color-surface);
+
+    &[aria-selected="true"] {
+        background-color: var(--autobus-color-selected);
+    }
+}
+
+.table-size {
+    text-align: center;
+}
+
 .window-fields {
     display: grid;
     gap: calc(var(--autobus-space) * 3);

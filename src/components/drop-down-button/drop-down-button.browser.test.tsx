@@ -6,6 +6,7 @@ import { render } from 'vitest-browser-react';
 
 import { Menu } from '#components/menu';
 import { saveIcon } from '#icons';
+import { touch } from '#internal/touch-test-utils';
 import { applyTheme } from '#storybook/themes';
 
 import { DropDownButton } from './index';
@@ -95,4 +96,30 @@ test('кнопка стала недоступной: меню закрылос�
 
 	await screen.rerender(<DropDownButton items={items}>Создать</DropDownButton>);
 	expect(menu().query()).toBeNull();
+});
+
+test('DB-4: с keepsFocus меню, открытое пальцем, оставляет фокус на странице', async () => {
+	const onSelect = vi.fn();
+	await render(
+		<>
+			<input aria-label='Имя'/>
+			<DropDownButton keepsFocus items={<Menu.Item onSelect={onSelect}>Акт</Menu.Item>}>Создать</DropDownButton>
+		</>
+	);
+	const input = page.getByRole('textbox').element() as HTMLElement;
+	input.focus();
+	touch(trigger().element());
+	await expect.element(menu()).toBeVisible();
+	expect(document.activeElement).toBe(input);
+
+	touch(page.getByRole('menuitem').element());
+	expect(document.activeElement).toBe(input);
+	expect(onSelect).toHaveBeenCalledOnce();
+	await expect.element(menu()).not.toBeInTheDocument();
+});
+
+test.each([[true, 'mouse'], [false, 'touch']])('DB-4: keepsFocus %s, %s: фокус переходит в меню', async (keepsFocus, pointerType) => {
+	await render(<DropDownButton keepsFocus={keepsFocus} items={items}>Создать</DropDownButton>);
+	touch(trigger().element(), pointerType);
+	await expect.element(menu()).toHaveFocus();
 });
