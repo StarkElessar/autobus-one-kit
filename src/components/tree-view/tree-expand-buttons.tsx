@@ -17,6 +17,7 @@ export interface TreeExpandButtonsProps<T> extends Omit<ComponentPropsWithRef<'d
 	getChildren: (node: T) => readonly T[] | null | undefined;
 	expandedKeys: readonly TreeKey[];
 	onExpandedChange: (keys: readonly TreeKey[]) => void;
+	hasChildren?: ((node: T) => boolean) | undefined;
 	disabled?: boolean | undefined;
 }
 
@@ -27,14 +28,15 @@ export function TreeExpandButtons<T>({
 	getChildren,
 	expandedKeys,
 	onExpandedChange,
+	hasChildren,
 	disabled = false,
 	className,
 	...rest
 }: TreeExpandButtonsProps<T>) {
 	const translate = useTranslate();
 	const actions = useMemo(
-		() => getTreeExpandActions(data, getKey, getChildren, expandedKeys),
-		[data, getKey, getChildren, expandedKeys]
+		() => getTreeExpandActions(data, getKey, getChildren, expandedKeys, hasChildren),
+		[data, getKey, getChildren, expandedKeys, hasChildren]
 	);
 	const buttons = [
 		{

@@ -6,6 +6,7 @@ export interface TreeFlatRow<T> {
 	keyText: string;
 	level: number;
 	hasChildren: boolean;
+	isMissing: boolean;
 	expanded: boolean;
 	parentKey: TreeKey | null;
 	siblingIndex: number;
@@ -24,7 +25,8 @@ export function flattenTree<T>(
 	data: readonly T[],
 	getKey: (node: T) => TreeKey,
 	getChildren: ((node: T) => readonly T[] | null | undefined) | undefined,
-	expandedKeys: ReadonlySet<TreeKey>
+	expandedKeys: ReadonlySet<TreeKey>,
+	hasChildren?: ((node: T) => boolean)
 ): TreeFlatResult<T> {
 	const rows: TreeFlatRow<T>[] = [];
 	const rowByKey = new Map<TreeKey, TreeFlatRow<T>>();
@@ -37,15 +39,18 @@ export function flattenTree<T>(
 		nodes.forEach((node, siblingIndex) => {
 			const key = getKey(node);
 			const children = getChildren?.(node);
-			const hasChildren = children !== undefined && children !== null && children.length > 0;
-			const expanded = hasChildren && expandedKeys.has(key);
+			const hasLoadedChildren = children !== undefined && children !== null && children.length > 0;
+			const isMissing = !hasLoadedChildren && (hasChildren?.(node) ?? false);
+			const nodeHasChildren = hasLoadedChildren || isMissing;
+			const expanded = nodeHasChildren && expandedKeys.has(key);
 			const keyText = String(key);
 			const row: TreeFlatRow<T> = {
 				node,
 				key,
 				keyText,
 				level,
-				hasChildren,
+				hasChildren: nodeHasChildren,
+				isMissing,
 				expanded,
 				parentKey,
 				siblingIndex,
@@ -57,7 +62,7 @@ export function flattenTree<T>(
 			rowByKey.set(key, row);
 			rowByTextKey.set(keyText, row);
 
-			if (expanded) {
+			if (expanded && hasLoadedChildren) {
 				walk(children, level + 1, key);
 			}
 		});

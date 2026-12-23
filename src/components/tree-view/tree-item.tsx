@@ -13,6 +13,7 @@ import {
 import { Checkbox } from '#components/checkbox';
 import { Icon } from '#components/icon';
 import { caretAltDownIcon, caretAltRightIcon } from '#icons';
+import { BranchLoader } from '#internal';
 import { FieldContext } from '#internal/field-context';
 
 import { isInDisabledFieldset } from './is-in-disabled-fieldset';
@@ -24,7 +25,10 @@ export interface TreeItemProps<T> {
 	itemKey: TreeKey;
 	level: number;
 	hasChildren: boolean;
+	isMissing: boolean;
 	expanded: boolean;
+	loading: boolean;
+	loadingChildren: boolean;
 	selected: boolean;
 	checked: boolean;
 	indeterminate: boolean;
@@ -45,6 +49,7 @@ export interface TreeItemProps<T> {
 	onContextMenu: (node: T, event: ReactMouseEvent<HTMLDivElement>) => void;
 	onPointerDown: (key: TreeKey, event: ReactPointerEvent<HTMLDivElement>) => void;
 	onFocus: (key: TreeKey) => void;
+	onNeedChildren: (key: TreeKey) => void;
 }
 
 function TreeItemBase<T>({
@@ -52,7 +57,10 @@ function TreeItemBase<T>({
 	itemKey,
 	level,
 	hasChildren,
+	isMissing,
 	expanded,
+	loading,
+	loadingChildren,
 	selected,
 	checked,
 	indeterminate,
@@ -72,9 +80,12 @@ function TreeItemBase<T>({
 	onDoubleClick,
 	onContextMenu,
 	onPointerDown,
-	onFocus
+	onFocus,
+	onNeedChildren
 }: TreeItemProps<T>) {
 	const inputRef = useRef<HTMLInputElement>(null);
+	const needsChildren = expanded && isMissing && !loading && !loadingChildren;
+	const showLoader = expanded && loadingChildren;
 	const state: TreeItemState = {
 		level,
 		hasChildren,
@@ -119,6 +130,15 @@ function TreeItemBase<T>({
 		[indeterminate]
 	);
 
+	useEffect(
+		() => {
+			if (needsChildren) {
+				onNeedChildren(itemKey);
+			}
+		},
+		[needsChildren, onNeedChildren, itemKey]
+	);
+
 	return (
 		<div
 			data-tree-item
@@ -130,6 +150,7 @@ function TreeItemBase<T>({
 			aria-expanded={hasChildren ? expanded : undefined}
 			aria-selected={selectable ? selected : undefined}
 			aria-checked={checkboxes ? indeterminate ? 'mixed' : checked ? 'true' : 'false' : undefined}
+			aria-busy={showLoader || undefined}
 			aria-disabled={disabled || undefined}
 			data-selected={selected || undefined}
 			data-drop-position={dropPosition}
@@ -163,7 +184,7 @@ function TreeItemBase<T>({
 							}
 						}}
 					>
-						<Icon icon={expanded ? caretAltDownIcon : caretAltRightIcon}/>
+						{showLoader ? <BranchLoader/> : <Icon icon={expanded ? caretAltDownIcon : caretAltRightIcon}/>}
 					</span>
 				)
 				: <span className={styles.togglePlaceholder}/>}

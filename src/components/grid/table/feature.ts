@@ -7,6 +7,7 @@ import type { ColumnWidths } from './layout';
 /** Атрибуты строки данных, только простые значения: по ним таблица видит, что строку пора перерисовать. */
 export interface RowAttributes {
 	'className'?: string | undefined;
+	'aria-busy'?: boolean | undefined;
 	'aria-current'?: boolean | undefined;
 	/** Новой строки у страницы ещё нет: её не отмечают, и меню строки на ней не открывается. */
 	'data-new'?: boolean | undefined;

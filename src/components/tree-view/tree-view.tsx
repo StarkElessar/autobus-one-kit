@@ -9,6 +9,7 @@ import {
 	type ReactNode,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState
@@ -26,6 +27,7 @@ import { getTreeCheckState, type TreeCheckState } from './tree-check-state';
 import { TreeItem } from './tree-item';
 import { getTreeKeyCommand } from './tree-keyboard';
 import type { TreeCheckedDetails, TreeDropEvent, TreeDropPosition, TreeItemState, TreeKey } from './tree-types';
+import { useLoadChildren } from './use-load-children';
 import { useTreeDrag } from './use-tree-drag';
 
 /** Высота строки до измерения: одна строка текста с отступами Kendo. */
@@ -41,6 +43,10 @@ export interface TreeViewProps<T> extends NativeProps {
 	getKey: (node: T) => TreeKey;
 	/** Дети узла. Нет или пусто: лист. */
 	getChildren?: ((node: T) => readonly T[] | null | undefined) | undefined;
+	/** Дети есть, хотя в данных их ещё нет. */
+	hasChildren?: ((node: T) => boolean) | undefined;
+	/** Загружает детей: страница кладёт их в свои данные. Отказ сворачивает узел. */
+	onLoadChildren?: ((node: T) => Promise<unknown>) | undefined;
 	/** Текст узла. */
 	getText: (node: T) => string;
 	/** Своя разметка вместо текста. */
@@ -65,6 +71,10 @@ export interface TreeViewProps<T> extends NativeProps {
 	/** Узел можно перенести указателем. По умолчанию нет. */
 	draggable?: boolean | undefined;
 	canDrop?: ((node: T, target: T, position: TreeDropPosition) => boolean) | undefined;
+	/**
+	 * Узел перенесли. С подгрузкой: если сбросили внутрь незагруженной ветки, сначала загрузите её детей. Ветка, в которой
+	 * есть хоть один ребёнок, считается загруженной, и остальных дерево не попросит.
+	 */
 	onDrop?: ((event: TreeDropEvent<T>) => void) | undefined;
 	/** Правая кнопка мыши по узлу. */
 	onItemContextMenu?: ((node: T, event: ReactMouseEvent<HTMLElement>) => void) | undefined;
@@ -81,6 +91,8 @@ export function TreeView<T>({
 	data,
 	getKey,
 	getChildren,
+	hasChildren,
+	onLoadChildren,
 	getText,
 	renderItem,
 	height,
@@ -128,8 +140,8 @@ export function TreeView<T>({
 	const [focusKey, setFocusKey] = useState<TreeKey | null>(null);
 	const [focusRequest, setFocusRequest] = useState<{ key: TreeKey } | null>(null);
 	const flat = useMemo(
-		() => flattenTree(data, getKey, getChildren, expandedSet),
-		[data, getKey, getChildren, expandedSet]
+		() => flattenTree(data, getKey, getChildren, expandedSet, hasChildren),
+		[data, getKey, getChildren, expandedSet, hasChildren]
 	);
 	const checkState = useMemo(
 		() => checkboxes
@@ -200,10 +212,10 @@ export function TreeView<T>({
 	});
 
 	const setExpandedKey = useCallback(
-		(key: TreeKey, nextExpanded: boolean) => {
+		(key: TreeKey, nextExpanded: boolean, force = false) => {
 			const latest = latestRef.current;
 
-			if (latest.disabled || latest.loading) {
+			if (!force && (latest.disabled || latest.loading)) {
 				return;
 			}
 
@@ -315,6 +327,31 @@ export function TreeView<T>({
 		[setExpandedKey]
 	);
 
+	const collapseLoaded = useCallback(
+		(key: TreeKey) => {
+			setExpandedKey(key, false, true);
+		},
+		[setExpandedKey]
+	);
+
+	const getLoadRow = useCallback(
+		(key: TreeKey) => {
+			const row = flat.rowByKey.get(key);
+
+			return row
+				? { node: row.node, expanded: row.expanded, isMissing: row.isMissing }
+				: undefined;
+		},
+		[flat]
+	);
+
+	const { loadingKeys, needChildren } = useLoadChildren<T>({
+		getRow: getLoadRow,
+		loading,
+		onLoadChildren,
+		onCollapse: collapseLoaded
+	});
+
 	const drag = useTreeDrag<T>({
 		enabled: draggable && !disabled && !loading,
 		scrollerRef,
@@ -397,7 +434,7 @@ export function TreeView<T>({
 		[selectNode, toggleCheckKey, toggleExpanded]
 	);
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		latestRef.current = {
 			data,
 			getKey,
@@ -443,11 +480,37 @@ export function TreeView<T>({
 				return;
 			}
 
+			if (hasChildren) {
+				const stack: T[] = [...data];
+				let hasMissing = false;
+
+				while (stack.length > 0) {
+					const node = stack.pop() as T;
+					const children = getChildren?.(node);
+					const hasLoaded = children !== undefined && children !== null && children.length > 0;
+
+					if (!hasLoaded && hasChildren(node)) {
+						hasMissing = true;
+						break;
+					}
+
+					if (children) {
+						for (const child of children) {
+							stack.push(child);
+						}
+					}
+				}
+
+				if (hasMissing) {
+					return;
+				}
+			}
+
 			missingSelectedRef.current = selectedKey;
 			setOwnSelectedKey(null);
 			onSelectedKeyChange?.(null, null);
 		},
-		[data, flat, getChildren, getKey, loading, onSelectedKeyChange, selectedKey]
+		[data, flat, getChildren, getKey, hasChildren, loading, onSelectedKeyChange, selectedKey]
 	);
 
 	useEffect(
@@ -620,7 +683,10 @@ export function TreeView<T>({
 										itemKey={row.key}
 										level={row.level}
 										hasChildren={row.hasChildren}
+										isMissing={row.isMissing}
 										expanded={row.expanded}
+										loading={loading}
+										loadingChildren={loadingKeys.has(row.key)}
 										selected={selected}
 										checked={mark?.checked ?? false}
 										indeterminate={mark?.indeterminate ?? false}
@@ -641,6 +707,7 @@ export function TreeView<T>({
 										onContextMenu={handleContextMenu}
 										onPointerDown={drag.onPointerDown}
 										onFocus={handleFocus}
+										onNeedChildren={needChildren}
 									/>
 								</div>
 							);

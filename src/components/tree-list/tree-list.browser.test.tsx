@@ -977,6 +977,55 @@ test('TL-7: равные значения сохраняют порядок rows
 	expect(keys()).toEqual(['7', '4', '9']);
 });
 
+const manualColumns: Array<DataColumn<Row>> = columns.map((column) => (
+	column.id === 'note' ? { id: 'note', title: 'Заметка', cell: () => '—', sortable: true } : column
+));
+
+const manualView = (rows: Row[], props: Partial<TreeListProps<Row>> = {}) => (
+	<TreeList
+		aria-label='Структура'
+		columns={manualColumns}
+		rows={rows}
+		getRowKey={getRowKey}
+		getParentKey={getParentKey}
+		height='content'
+		defaultExpandedKeys={[1]}
+		manualSort
+		{...props}
+	/>
+);
+
+test('TL-16: manualSort: клик по шапке зовёт onSortChange и ставит стрелку, порядок строк прежний', async () => {
+	const onSortChange = vi.fn();
+
+	await render(manualView(smallRows, { onSortChange }));
+	const before = keys();
+
+	await userEvent.click(page.getByRole('button', { name: 'Сумма', exact: true }));
+	await frames();
+	expect(onSortChange).toHaveBeenCalledExactlyOnceWith({ columnId: 'amount', direction: SortDirection.Asc });
+	expect(headOf('amount').getAttribute('aria-sort')).toBe('ascending');
+	expect(keys()).toEqual(before);
+});
+
+test('TL-16: manualSort: строки стоят в порядке новых rows, дети под родителем, раскрытие на месте', async () => {
+	const sort: GridSort = { columnId: 'amount', direction: SortDirection.Asc };
+	const screen = await render(manualView(smallRows, { sort }));
+
+	expect(keys()).toEqual(['1', '11', '12', '2', '3', '99']);
+	await screen.rerender(manualView([...smallRows].reverse(), { sort }));
+	await frames();
+	expect(keys()).toEqual(['99', '3', '2', '1', '12', '11']);
+});
+
+test('TL-16: manualSort: колонка без field и value сортируется', async () => {
+	const onSortChange = vi.fn();
+
+	await render(manualView(smallRows, { onSortChange }));
+	await userEvent.click(page.getByRole('button', { name: 'Заметка', exact: true }));
+	expect(onSortChange).toHaveBeenCalledExactlyOnceWith({ columnId: 'note', direction: SortDirection.Asc });
+});
+
 test('TL-8: подвала страниц нет, видны все корни и раскрытые дети', async () => {
 	await render(
 		<TreeList
@@ -1228,6 +1277,18 @@ test('TL-10: при включённой сортировке верхняя ч�
 			defaultSort={{ columnId: 'name', direction: SortDirection.Asc }}
 		/>
 	);
+
+	startDrag(valueOf(2));
+	await moveTo(pointOnRow(3, 'top'));
+	expect(rowOf(3).getAttribute('data-drop-position')).toBe('inside');
+	await cancelDrag();
+});
+
+test('TL-16: manualSort: пока страница сортирует, переносить можно только внутрь', async () => {
+	await render(manualView(smallRows, {
+		draggable: true,
+		sort: { columnId: 'name', direction: SortDirection.Asc }
+	}));
 
 	startDrag(valueOf(2));
 	await moveTo(pointOnRow(3, 'top'));
