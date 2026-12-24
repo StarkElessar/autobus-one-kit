@@ -603,6 +603,22 @@ test('GD-9: заливка видна, текст на тёмном белый, 
 	expect(getComputedStyle(cell(0, 'city')).backgroundImage).toContain(rgbText('#003366'));
 });
 
+test.for([
+	['#ff0000', 'black'],
+	['#ff0800', 'black'],
+	['oklch(0.6 0.2 30)', 'black'],
+	['#0000ff', 'white'],
+	['#4a4a4a', 'white'],
+	['#4c4c4c', 'black']
+] as const)('GD-9: белый текст только на почти чёрной заливке: на %s он %s', async ([fill, text]) => {
+	const columns: Array<DataColumn<Row>> = [{ type: 'text', field: 'city', title: 'Город', color: () => fill }];
+
+	await render(<DataGrid aria-label='Заказы' columns={columns} rows={[makeRow({ id: 1 })]} getRowKey={getRowKey} height={200}/>);
+
+	// точное значение: выход за пределы на HDR-экране светился бы ярче белого
+	expect(getComputedStyle(cell(0, 'city')).color).toBe(text === 'white' ? 'color(srgb 1 1 1)' : 'color(srgb 0 0 0)');
+});
+
 test('GD-9: ссылка на заливке читается и в ячейке, которую можно править', async () => {
 	const columns: Array<DataColumn<Row>> = [
 		{ type: 'text', field: 'city', title: 'Город', color: toneColor, href: () => '/a' },

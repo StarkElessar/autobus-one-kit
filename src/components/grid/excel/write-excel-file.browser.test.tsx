@@ -330,7 +330,7 @@ test('GX-7: rgba() и oklch() дают заливку и контрастный 
 	const lightXf = getXf(styles, requireCell(cells, 'D1'));
 
 	expect(getFillRgb(styles, firstXf)).toBe('FF808182');
-	expect(getFontColor(styles, firstXf)).toBe('FFFFFFFF');
+	expect(getFontColor(styles, firstXf)).toBe('FF000000');
 	expect(getFillRgb(styles, darkXf)).toMatch(/^FF[0-9A-F]{6}$/);
 	expect(getFillRgb(styles, darkXf)).not.toBe('FFFFFFFF');
 	expect(getFontColor(styles, darkXf)).toBe('FFFFFFFF');
@@ -338,6 +338,18 @@ test('GX-7: rgba() и oklch() дают заливку и контрастный 
 	expect(getFontColor(styles, lightXf)).toBe('FF000000');
 	expect(requireCell(cells, 'A1').getAttribute('s')).toBe(requireCell(cells, 'C1').getAttribute('s'));
 	expect(requireCell(cells, 'B1').getAttribute('s')).not.toBe(requireCell(cells, 'A1').getAttribute('s'));
+});
+
+test.for([
+	['#ff0800', 'FF000000'],
+	['#0000ff', 'FFFFFFFF'],
+	['#4a4a4a', 'FFFFFFFF'],
+	['#4c4c4c', 'FF000000']
+] as const)('GX-7: на заливке %s текст %s, как в самом гриде', async ([color, expected]) => {
+	const book = await writeBook({ rows: [{ type: ExcelRowType.Data, cells: { a: { value: 'раз', color } } }] });
+	const styles = readStyles(book);
+
+	expect(getFontColor(styles, getXf(styles, requireCell(readCells(book.xml('xl/worksheets/sheet1.xml')), 'A1')))).toBe(expected);
 });
 
 test('GX-7: цвет и жирный строки действуют на все колонки, ячейка важнее', async () => {
@@ -759,7 +771,7 @@ test('GX-7: вместо непонятного цвета ячейки оста
 	expect(getColors('A1')).toEqual(['FFF59E0B', 'FF000000']);
 	expect(getColors('B1')).toEqual(['FFF59E0B', 'FF000000']);
 	expect(getColors('A2')).toEqual([null, null]);
-	expect(getColors('B2')).toEqual(['FF2563EB', 'FFFFFFFF']);
+	expect(getColors('B2')).toEqual(['FF2563EB', 'FF000000']);
 });
 
 test('GX-7: цвет из переменной темы тот же, что на странице, прозрачный не закрашивает', async () => {

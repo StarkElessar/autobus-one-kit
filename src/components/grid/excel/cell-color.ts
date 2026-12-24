@@ -66,18 +66,15 @@ export const createColorReader = () => {
 	};
 };
 
-/** Светлота из OKLCH, от 0 до 1: по ней же цвет текста выбирает сам грид. */
-const getLightness = (rgb: string) => {
-	const [red = 0, green = 0, blue = 0] = [0, 2, 4].map((start) => {
-		const channel = Number.parseInt(rgb.slice(start, start + 2), 16) / 255;
+/** Светлее этого текст чёрный: белый нужен только на почти чёрной заливке. То же число в стилях грида. */
+const darkLimit = 75;
 
-		return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-	});
+/** Воспринимаемая яркость, от 0 до 255. */
+const getBrightness = (rgb: string) => {
+	const [red = 0, green = 0, blue = 0] = [0, 2, 4].map((start) => Number.parseInt(rgb.slice(start, start + 2), 16));
 
-	return 0.2104542553 * Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue)
-		+ 0.793617785 * Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue)
-		- 0.0040720468 * Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
+	return red * 0.299 + green * 0.587 + blue * 0.114;
 };
 
-/** Чёрный текст на светлой заливке, белый на тёмной. */
-export const getTextColor = (rgb: string) => getLightness(rgb) > 0.65 ? '000000' : 'FFFFFF';
+/** Цвет текста на заливке, такой же, как в самом гриде. */
+export const getTextColor = (rgb: string) => getBrightness(rgb) > darkLimit ? '000000' : 'FFFFFF';
