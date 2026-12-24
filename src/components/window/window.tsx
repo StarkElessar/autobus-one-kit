@@ -19,7 +19,9 @@ export const WindowCloseReason = {
 export type WindowCloseReason = typeof WindowCloseReason[keyof typeof WindowCloseReason];
 
 export interface WindowRootProps {
-	title: ReactNode;
+	/** Без него у окна нет шапки, а с ней крестика: закрывает такое окно страница. Имя тогда дайте в `aria-label`. */
+	title?: ReactNode;
+	'aria-label'?: string | undefined;
 	/** Нажали крестик или Esc. Окно закрывается, когда страница перестаёт его рисовать. */
 	onClose: (reason: WindowCloseReason) => void;
 	/**
@@ -52,6 +54,7 @@ export interface WindowRootProps {
 
 function WindowRoot({
 	title,
+	'aria-label': label,
 	onClose,
 	width = 600,
 	height,
@@ -64,13 +67,15 @@ function WindowRoot({
 	const ref = useRef<HTMLDialogElement>(null);
 	const titleId = useId();
 	const translate = useTranslate();
+	const hasHeader = title !== undefined;
 	const { isMaximized, isDragging, toggleMaximized, getDragProps, style } = useWindowGeometry(ref);
 
 	return (
 		<OverlayDialog
 			ref={ref}
 			modal={modal}
-			aria-labelledby={titleId}
+			aria-label={label}
+			aria-labelledby={hasHeader ? titleId : undefined}
 			className={cn(styles.root, className)}
 			style={isMaximized ? undefined : { width, height, ...style }}
 			data-maximized={isMaximized || undefined}
@@ -79,37 +84,39 @@ function WindowRoot({
 				onClose(WindowCloseReason.Escape);
 			}}
 		>
-			<div
-				{...getDragProps(null)}
-				className={styles.header}
-				onDoubleClick={({ target }) => {
-					if (resizable && !(target as Element).closest('button')) {
-						toggleMaximized();
-					}
-				}}
-			>
-				<div id={titleId} className={styles.title}>{title}</div>
-				{maximizable && (
-					<button
-						type='button'
-						aria-label={translate(isMaximized ? 'restore' : 'maximize')}
-						className={styles.control}
-						onClick={toggleMaximized}
-					>
-						<Icon icon={isMaximized ? windowRestoreIcon : windowIcon}/>
-					</button>
-				)}
-				<button
-					type='button'
-					aria-label={translate('close')}
-					className={styles.control}
-					onClick={() => {
-						onClose(WindowCloseReason.Button);
+			{hasHeader && (
+				<div
+					{...getDragProps(null)}
+					className={styles.header}
+					onDoubleClick={({ target }) => {
+						if (resizable && !(target as Element).closest('button')) {
+							toggleMaximized();
+						}
 					}}
 				>
-					<Icon icon={xIcon}/>
-				</button>
-			</div>
+					<div id={titleId} className={styles.title}>{title}</div>
+					{maximizable && (
+						<button
+							type='button'
+							aria-label={translate(isMaximized ? 'restore' : 'maximize')}
+							className={styles.control}
+							onClick={toggleMaximized}
+						>
+							<Icon icon={isMaximized ? windowRestoreIcon : windowIcon}/>
+						</button>
+					)}
+					<button
+						type='button'
+						aria-label={translate('close')}
+						className={styles.control}
+						onClick={() => {
+							onClose(WindowCloseReason.Button);
+						}}
+					>
+						<Icon icon={xIcon}/>
+					</button>
+				</div>
+			)}
 			{children}
 			{resizable && !isMaximized && windowEdges.map((edge) => (
 				<div

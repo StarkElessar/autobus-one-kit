@@ -71,7 +71,7 @@ export function Timeline<T, R>({
 	const translate = useTranslate();
 	const scrollerRef = useRef<HTMLDivElement>(null);
 	const canvasRef = useHeldFocus<HTMLDivElement>(loading);
-	const { now, today, date, view, range, go } = useScheduleState({
+	const { now, today, date, view, range, go } = useScheduleState<TimelineView>({
 		date: givenDate,
 		defaultDate,
 		onDateChange,

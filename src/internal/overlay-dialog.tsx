@@ -19,6 +19,7 @@ interface OverlayDialogProps {
 	onOutsideClick?: (() => void) | undefined;
 	role?: 'alertdialog' | undefined;
 	'aria-describedby'?: string | undefined;
+	'aria-label'?: string | undefined;
 	'aria-labelledby'?: string | undefined;
 	'data-maximized'?: boolean | undefined;
 	'data-dragging'?: boolean | undefined;
