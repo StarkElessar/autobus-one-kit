@@ -87,3 +87,12 @@ export const LongContent: Story = {
 		)
 	}
 };
+
+/** Второе окно рядом с основным: без `title` нет шапки, закрывает его страница. */
+export const WithoutHeader: Story = {
+	args: { title: undefined, 'aria-label': 'Подробности', children: <Window.Content>Остановки по пути</Window.Content> },
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(canvas.getByRole('button'));
+		await expect(screen.getByRole('dialog', { name: 'Подробности' })).toBeVisible();
+	}
+};

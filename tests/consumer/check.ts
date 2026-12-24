@@ -77,6 +77,14 @@ const prepare = async (): Promise<void> => {
 	await git('init', '-q');
 	cpSync(join(import.meta.dirname, 'template'), consumer, { recursive: true });
 	renameSync(join(consumer, '.npmrc.template'), join(consumer, '.npmrc'));
+
+	// настройки TypeScript у проекта мягче, чем у кита: ошибка бывает видна только там
+	const parts = readdirSync(join(root, 'src/components')).concat('excel', 'icons', 'phone');
+
+	writeFileSync(
+		join(consumer, 'src/all.ts'),
+		parts.map((part, index) => `export * as part${String(index)} from '@stark/autobus-one-kit/${part}';\n`).join('')
+	);
 };
 
 const checkInstall = async (): Promise<void> => {

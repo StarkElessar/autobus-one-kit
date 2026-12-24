@@ -48,7 +48,7 @@ export const convertWordLists = (root: DocumentFragment | Element): void => {
 			sign?.remove();
 			open = open.slice(0, level);
 
-			let list = open[level - 1];
+			let list: HTMLElement | undefined = open[level - 1];
 
 			// на том же уровне сменился вид: это уже другой список
 			if (list && list.localName !== kind) {

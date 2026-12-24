@@ -113,6 +113,23 @@ test('высота считается вместе с шапкой, содерж
 	expect(page.getByTestId('content').element().getBoundingClientRect().bottom).toBe(getRect().bottom - 1);
 });
 
+test('WN-16: без title шапки нет, имя из aria-label, Esc зовёт onClose', async () => {
+	const onClose = vi.fn();
+
+	await render(example({
+		title: undefined,
+		'aria-label': 'Подробности',
+		onClose,
+		children: <Window.Content data-testid='content'>Текст</Window.Content>
+	}));
+
+	expect(page.getByTestId('content').element().getBoundingClientRect().top).toBe(getRect('Подробности').top + 1);
+	await expect.element(buttonOf('Закрыть')).not.toBeInTheDocument();
+
+	await userEvent.keyboard('{Escape}');
+	expect(onClose.mock.calls).toEqual([['escape']]);
+});
+
 test('WN-8: крестик и Esc зовут onClose, само окно не закрывается', async () => {
 	const onClose = vi.fn();
 
