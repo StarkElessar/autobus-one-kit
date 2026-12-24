@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { useTranslate } from './kit-context';
 import type { ListEntry, ListId } from './list';
 import { useControllableValue } from './use-controllable-value';
 import { type ItemGetters, useItems } from './use-items';
@@ -20,6 +21,7 @@ export function useSelectedItem<T>({
 	onSelect,
 	...getters
 }: SelectedItemOptions<T>) {
+	const translate = useTranslate();
 	const [value, setValue] = useControllableValue({
 		value: ownValue,
 		defaultValue,
@@ -32,12 +34,14 @@ export function useSelectedItem<T>({
 		() => selectedItem === null || selectedItem === undefined ? undefined : [selectedItem],
 		[selectedItem]
 	);
-	const { entries, find, remember } = useItems(getters, ids, selectedItems);
+	const { entries, find, isNameLoading, remember } = useItems(getters, ids, selectedItems);
 
 	return {
 		value,
-		/** Название выбранного. Если его нигде нет, ключ. */
-		text: value === null ? null : find(value)?.text ?? String(value),
+		/** Название выбранного. `null`: ничего не выбрано или названия нет, ключ в поле не показывают. */
+		text: value === null ? null : find(value)?.text ?? null,
+		/** Подсказка вместо названия, которое ещё загружается. */
+		loadingText: isNameLoading(ids) ? translate('loading') : undefined,
 		entries,
 		selected: useMemo(() => new Set(ids), [ids]),
 		select: (entry: ListEntry<T> | null) => {

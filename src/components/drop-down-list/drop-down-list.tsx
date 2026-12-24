@@ -83,12 +83,13 @@ export function DropDownList<T, Id extends ListId = IdOf<T>>({
 	const typedRef = useRef({ text: '', time: -Infinity });
 	const { invalid, labelledBy } = useFieldControl({ ...rest, invalid: ownInvalid });
 
-	const { value, text, entries, selected, select } = useSelectedItem<T>({
+	const { value, text, loadingText, entries, selected, select } = useSelectedItem<T>({
 		items,
 		getId,
 		getText,
 		groupBy,
 		isItemDisabled,
+		loading,
 		value: ownValue,
 		defaultValue,
 		selectedItem,
@@ -210,7 +211,7 @@ export function DropDownList<T, Id extends ListId = IdOf<T>>({
 				}}
 			>
 				<span className={styles.text} data-placeholder={text === null || undefined}>
-					{text ?? placeholder ?? translate('chooseValue')}
+					{text ?? loadingText ?? placeholder ?? translate('chooseValue')}
 				</span>
 				<span className={styles.arrow} data-open={isOpen || undefined}>
 					<Icon icon={caretAltDownIcon}/>

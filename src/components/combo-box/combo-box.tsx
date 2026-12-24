@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type CSSProperties, useEffect, useRef } from 'react';
+import { type ComponentPropsWithRef, type CSSProperties, useEffect, useRef, useState } from 'react';
 
 import { InputBase, ListArrow, ListPopup } from '#internal';
 import { useFieldControl } from '#internal/field-context';
@@ -59,6 +59,7 @@ export function ComboBox<T, Id extends ListId = IdOf<T>>({
 	autoSelectSingle = false,
 	disabled = false,
 	readOnly = false,
+	placeholder,
 	style,
 	onClick,
 	onKeyDown,
@@ -71,16 +72,21 @@ export function ComboBox<T, Id extends ListId = IdOf<T>>({
 	const mergedRef = useMergedRef(controlRef, ref);
 	const { labelledBy } = useFieldControl(rest);
 
-	const { value, text, entries, selected, select } = useSelectedItem<T>({
+	/** Набрали и ушли раньше, чем загрузился список: текст стоит в поле и ждёт его. */
+	const [waiting, setWaiting] = useState<{ text: string; value: ListId | null } | null>(null);
+
+	const { value, text, loadingText, entries, selected, select } = useSelectedItem<T>({
 		items,
 		getId,
 		getText,
 		groupBy,
 		isItemDisabled,
+		loading,
 		value: ownValue,
 		defaultValue,
 		selectedItem,
 		onSelect: (id, item) => {
+			setWaiting(null);
 			onValueChange?.(id as Id | null, item);
 		}
 	});
@@ -128,16 +134,45 @@ export function ComboBox<T, Id extends ListId = IdOf<T>>({
 		take(entry);
 	};
 
+	/** Пункт, название которого набрали целиком. */
+	const findTyped = (typed: string, from: readonly ListEntry<T>[]) => {
+		const name = simplifyText(typed);
+
+		return name && name !== simplifyText(text ?? '')
+			? from.find((entry) => !entry.disabled && simplifyText(entry.text) === name)
+			: undefined;
+	};
+
+	/** Список пришёл, и в нём есть то, что набрали до загрузки. */
+	const awaited = waiting && !loading ? findTyped(waiting.text, entries) : undefined;
+
+	// в списке такого нет или страница поставила другое значение: оно важнее набранного
+	if (waiting && (waiting.value !== value || !loading && !awaited)) {
+		setWaiting(null);
+	}
+
 	/** Ушли с поля: берёт то, до чего дошли стрелками, или то, что набрали целиком. */
 	const leave = () => {
-		const typed = simplifyText(query ?? '');
-		const isSame = (entry: ListEntry<T>) => !entry.disabled && simplifyText(entry.text) === typed;
-		const entry = list.isMoved ? list.active : typed && typed !== simplifyText(text ?? '') ? list.entries.find(isSame) : null;
+		const entry = list.isMoved ? list.active : findTyped(query ?? '', list.entries);
 
-		if (close() && entry) {
+		if (!close()) {
+			return;
+		}
+
+		if (entry) {
 			take(entry);
 		}
+		else if (loading && onSearchChange === undefined && query?.trim()) {
+			setWaiting({ text: query, value });
+		}
 	};
+
+	useEffect(() => {
+		if (awaited) {
+			autoSelectedRef.current = singleId;
+			select(awaited);
+		}
+	});
 
 	useEffect(() => {
 		if (autoSelectedRef.current === singleId) {
@@ -168,8 +203,11 @@ export function ComboBox<T, Id extends ListId = IdOf<T>>({
 			readOnly={readOnly}
 			frameRef={frameRef}
 			frameStyle={style}
-			text={query ?? text ?? ''}
+			placeholder={loadingText ?? placeholder}
+			text={query ?? waiting?.text ?? text ?? ''}
 			onTextChange={(next) => {
+				setWaiting(null);
+
 				// пустое поле это уже выбор: ничего
 				if (next === '') {
 					take(null);

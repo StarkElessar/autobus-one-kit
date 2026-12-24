@@ -333,15 +333,17 @@ test('LS-7: то же самое значение: события нет. Зна
 	await expect.element(field()).toHaveTextContent('Москва');
 });
 
-test('LS-8: названия нет в items: виден ключ, название от страницы или то, что уже показывали', async () => {
-	const screen = await render(example({ items: [], value: 3 }));
+test('LS-8: названия нет в items: ключ не виден, название от страницы или то, что уже показывали', async () => {
+	const screen = await render(example({ items: [], value: 3, loading: true }));
 
-	await expect.element(field()).toHaveTextContent('3');
+	await expect.element(field()).toHaveTextContent('Загрузка…');
+	await screen.rerender(example({ items: [], value: 3 }));
+	await expect.element(field()).toHaveTextContent('Выберите значение');
 	await screen.rerender(example({ items: [], value: 3, selectedItem: { id: 3, text: 'Гродно' } }));
 	await expect.element(field()).toHaveTextContent('Гродно');
 	await screen.rerender(example({ value: 3 }));
 	await expect.element(field()).toHaveTextContent('Москва');
-	await screen.rerender(example({ items: [], value: 3 }));
+	await screen.rerender(example({ items: [], value: 3, loading: true }));
 	await expect.element(field()).toHaveTextContent('Москва');
 });
 

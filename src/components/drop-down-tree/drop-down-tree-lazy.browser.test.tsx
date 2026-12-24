@@ -543,6 +543,24 @@ test('DR-15: multiple с четырьмя выбранными узлами и �
 	expect(summary()).toBe('Выбрано: 4');
 });
 
+test('DR-15: выбранный узел лежит в незагруженной ветке, названия нет: «Выбрано: 1», а не ключ и не пустое поле', async () => {
+	await render(shell(
+		<DropDownTree
+			aria-label='Регион'
+			multiple
+			value={[77]}
+			data={[{ id: 5, name: 'Ветка' }]}
+			getKey={getKey}
+			getChildren={getChildren}
+			getText={getText}
+			hasChildren={() => true}
+			onLoadChildren={() => Promise.resolve()}
+		/>
+	));
+
+	expect(summary()).toBe('Выбрано: 1');
+});
+
 test('DR-15: selectedItem в незагруженной ветке показывает название в поле, после загрузки узел выбран', async () => {
 	const pending = Promise.withResolvers<void>();
 	const initial: Place[] = [{ id: 1, name: 'Ветка' }];

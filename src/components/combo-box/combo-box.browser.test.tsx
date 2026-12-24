@@ -1,6 +1,6 @@
 import '#styles/tokens.css';
 
-import { type ComponentProps, type ReactNode, StrictMode, useState } from 'react';
+import { type ComponentProps, type ReactNode, StrictMode, useRef, useState } from 'react';
 import { beforeEach, expect, expectTypeOf, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -329,6 +329,8 @@ test('CB-6: вкладку со списком сменила страница: 
 function Remote(props: Props) {
 	const [query, setQuery] = useState('');
 	const [answer, setAnswer] = useState({ query: '', items: [] as City[] });
+	/** Отвечают на последний текст, даже если страница с ним ещё не нарисована. */
+	const sentRef = useRef('');
 
 	return (
 		<>
@@ -339,6 +341,7 @@ function Remote(props: Props) {
 				onSearchChange={(next) => {
 					onSearchChange(next);
 					setQuery(next);
+					sentRef.current = next;
 
 					if (next === '') {
 						setAnswer({ query: '', items: [] });
@@ -353,7 +356,9 @@ function Remote(props: Props) {
 					event.preventDefault();
 				}}
 				onClick={() => {
-					setAnswer({ query, items: cities.filter(({ text }) => text.toLowerCase().includes(query.slice(0, 2))) });
+					const sent = sentRef.current;
+
+					setAnswer({ query: sent, items: cities.filter(({ text }) => text.toLowerCase().includes(sent.slice(0, 2))) });
 				}}
 			>
 				Ответ
@@ -435,6 +440,120 @@ test('CB-9: вернули тот же текст до паузы: прежни�
 	expect(options()).toHaveLength(2);
 	await pause(300);
 	expect(onSearchChange).toHaveBeenCalledOnce();
+});
+
+test('LS-8: название загружается: поле пустое с подсказкой «Загрузка…», уход выбор не меняет', async () => {
+	const screen = await render(example({ value: 3, items: [], loading: true, placeholder: 'Город' }));
+
+	await expect.element(field()).toHaveValue('');
+	expect(input().placeholder).toBe('Загрузка…');
+	await field().click();
+	await press('{Tab}');
+	expect(onValueChange).not.toHaveBeenCalled();
+	await screen.rerender(example({ value: 3, placeholder: 'Город' }));
+	await expect.element(field()).toHaveValue('Москва');
+	expect(input().placeholder).toBe('Город');
+});
+
+test('LS-8: пункта нет в загруженном списке: поле пустое', async () => {
+	await render(example({ value: 77, placeholder: 'Город' }));
+	await expect.element(field()).toHaveValue('');
+	expect(input().placeholder).toBe('Город');
+	await field().click();
+	await press('{Tab}');
+	expect(onValueChange).not.toHaveBeenCalled();
+});
+
+test('CB-12: ушли раньше, чем пришёл список: текст ждёт в поле, потом пункт выбирается', async () => {
+	const screen = await render(example({ items: [], loading: true }));
+
+	await field().fill('москва');
+	await userEvent.tab();
+	await expect.element(field()).toHaveValue('москва');
+	expect(onValueChange).not.toHaveBeenCalled();
+	await screen.rerender(example());
+	await expect.element(field()).toHaveValue('Москва');
+	expect(onValueChange).toHaveBeenCalledExactlyOnceWith(3, cities[2]);
+	// и дальше поле обычное
+	await screen.rerender(example({ loading: true }));
+	await screen.rerender(example());
+	expect(onValueChange).toHaveBeenCalledOnce();
+});
+
+test('CB-12: единственный пункт, который ждали, выбран один раз', async () => {
+	const screen = await render(example({ items: [], loading: true, autoSelectSingle: true }));
+
+	await field().fill('минск');
+	await userEvent.tab();
+	await screen.rerender(example({ items: cities.slice(0, 1), autoSelectSingle: true }));
+	await expect.element(field()).toHaveValue('Минск');
+	expect(onValueChange).toHaveBeenCalledExactlyOnceWith(1, cities[0]);
+});
+
+test('CB-12: набранного в списке не оказалось: в поле прежнее значение', async () => {
+	const screen = await render(example({ defaultValue: 5, loading: true }));
+
+	await field().fill('ббб');
+	await userEvent.tab();
+	await expect.element(field()).toHaveValue('ббб');
+	await screen.rerender(example({ defaultValue: 5 }));
+	await expect.element(field()).toHaveValue('Брест');
+	expect(onValueChange).not.toHaveBeenCalled();
+});
+
+test('CB-12: пока текст ждал, поле стёрли: ничего не выбрано', async () => {
+	const screen = await render(example({ items: [], loading: true }));
+
+	await field().fill('москва');
+	await userEvent.tab();
+	await field().fill('');
+	await userEvent.tab();
+	await expect.element(field()).toHaveValue('');
+	await screen.rerender(example());
+	await pause(50);
+	await expect.element(field()).toHaveValue('');
+	expect(onValueChange).not.toHaveBeenCalled();
+});
+
+test('CB-12: пока текст ждал, страница поставила другое: оно и остаётся', async () => {
+	const screen = await render(example({ value: null, items: [], loading: true }));
+
+	await field().fill('москва');
+	await userEvent.tab();
+	await screen.rerender(example({ value: 5, loading: true }));
+	await expect.element(field()).toHaveValue('Брест');
+	await screen.rerender(example({ value: 5 }));
+	await pause(50);
+	expect(onValueChange).not.toHaveBeenCalled();
+});
+
+test('CB-12: страница выбор не приняла: спросили один раз, в поле прежнее значение', async () => {
+	const screen = await render(example({ value: 5, loading: true }));
+
+	await field().fill('москва');
+	await userEvent.tab();
+	await screen.rerender(example({ value: 5 }));
+	await expect.element(field()).toHaveValue('Брест');
+	await screen.rerender(example({ value: 5 }));
+	expect(onValueChange).toHaveBeenCalledExactlyOnceWith(3, cities[2]);
+});
+
+test('CB-12: Esc при загрузке: набранное пропадает', async () => {
+	const screen = await render(example({ items: [], loading: true }));
+
+	await field().fill('москва');
+	await press('{Escape}');
+	await expect.element(field()).toHaveValue('');
+	await screen.rerender(example());
+	await pause(50);
+	expect(onValueChange).not.toHaveBeenCalled();
+});
+
+test('CB-12: ищет сервер: после ухода ответа никто не ждёт', async () => {
+	await render(example({ items: [], loading: true, onSearchChange }));
+	await field().fill('москва');
+	await userEvent.tab();
+	await expect.element(field()).toHaveValue('');
 });
 
 test('CB-9: выбрали найденное: поиск сброшен, название осталось', async () => {

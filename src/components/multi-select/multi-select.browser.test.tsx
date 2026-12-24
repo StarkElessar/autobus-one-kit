@@ -257,7 +257,7 @@ test('MS-6: список не выше 480px и не больше свободн
 test('MS-7: незнакомые ключи остаются выбранными', async () => {
 	const screen = await render(example({ value: [77, 1] }));
 
-	expect(summary()).toBe('77, Минск');
+	expect(summary()).toBe('Минск');
 	await screen.rerender(example({ value: [77, 1], selectedItems: [{ id: 77, text: 'Гродно' }] }));
 	expect(summary()).toBe('Гродно, Минск');
 	await field().click();
@@ -276,6 +276,43 @@ test.each([[[77, 1, 2, 3, 4, 5], [77, 1, 2, 3, 4]], [[-1, 77], [1, 2, 3, 4, 77]]
 		expect(onValueChange.mock.calls[0]?.[0]).toEqual(next);
 	}
 );
+
+test('LS-8: названия загружаются: одна «Загрузка…» вместо ключей, потом названия', async () => {
+	const screen = await render(example({ value: [1, 2], items: [], loading: true }));
+
+	expect(summary()).toBe('Загрузка…');
+	// часть названий уже известна
+	await screen.rerender(example({ value: [1, 2], items: cities.slice(0, 1), loading: true }));
+	expect(summary()).toBe('Загрузка…');
+	await screen.rerender(example({ value: [1, 2, 3, 4], items: cities.slice(0, 1), loading: true }));
+	expect(summary()).toBe('Выбрано: 4');
+	await screen.rerender(example({ value: [1, 2] }));
+	expect(summary()).toBe('Минск, Могилёв');
+	// справочник загружается заново: известное не пропадает
+	await screen.rerender(example({ value: [1, 2], loading: true }));
+	expect(summary()).toBe('Минск, Могилёв');
+	expect(onValueChange).not.toHaveBeenCalled();
+});
+
+test('LS-8: у плашки без названия ключ не виден', async () => {
+	const screen = await render(example({ display: 'chips', value: [77], items: [], loading: true }));
+
+	expect(removeButtons()).toEqual(['Убрать: Загрузка…']);
+	await screen.rerender(example({ display: 'chips', value: [77] }));
+	expect(removeButtons()).toEqual([]);
+});
+
+test('LS-8: ни одного выбранного в списке нет: поле выглядит пустым', async () => {
+	await render(example({ value: [77, 78, 79, 80] }));
+	expect(tag()).toBeNull();
+	expect(input().placeholder).toBe('Нет выбранных');
+	expect(onValueChange).not.toHaveBeenCalled();
+});
+
+test('LS-8: пункта в списке нет: в числе выбранных его тоже нет', async () => {
+	await render(example({ value: [77, 1, 2, 3, 4] }));
+	expect(summary()).toBe('4 из 5');
+});
 
 test('MS-7: пункт из selectedItems стал недоступным и сменил название', async () => {
 	const props: Props = { display: 'chips', value: [77], items: [], selectedItems: [{ id: 77, text: 'Гродно' }] };
