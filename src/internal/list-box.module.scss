@@ -1,6 +1,6 @@
 .list {
     overflow: auto;
-    overscroll-behavior: contain;
+    overscroll-behavior: none;
     outline: none;
 
     &[data-tall="false"] {

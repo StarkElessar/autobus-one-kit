@@ -17,6 +17,8 @@ test.each([
 	['.root { border-radius: 4px; }', 'declaration-property-unit-disallowed-list'],
 	['.root { font-size: 12px; }', 'declaration-property-unit-disallowed-list'],
 	['.root { block-size: 29px; }', 'declaration-property-unit-disallowed-list'],
+	['.root { overscroll-behavior: contain; }', 'declaration-property-value-disallowed-list'],
+	['.root { overscroll-behavior-x: contain; }', 'declaration-property-value-disallowed-list'],
 	['.root { display: flex; &-suffix { display: none; } }', 'scss/selector-no-union-class-name']
 ])('запрещено: %s', async (code, rule) => {
 	expect(await lintRules(code)).toContain(rule);

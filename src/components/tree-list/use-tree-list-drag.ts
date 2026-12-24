@@ -9,11 +9,12 @@ import {
 	useState
 } from 'react';
 
+import { listenTouchHold } from '#internal/listen-touch-hold';
+
 import type { GridSort } from '../grid/query/query';
 import { getBodyBounds } from '../grid/table/body-view';
 import type { GridColumn } from '../grid/table/column';
 import type { GridFeature } from '../grid/table/feature';
-import { listenTouchHold } from '../tree-view/listen-touch-hold';
 import type { TreeDropPosition, TreeKey } from '../tree-view/tree-types';
 
 import type { TreeLayout, TreeLayoutRow } from './build-tree-layout';

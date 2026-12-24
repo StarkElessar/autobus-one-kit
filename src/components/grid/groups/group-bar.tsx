@@ -6,6 +6,7 @@ import { Button } from '#components/button';
 import { Icon } from '#components/icon';
 import { sortAscSmallIcon, sortDescSmallIcon, xCircleIcon } from '#icons';
 import { useTranslate } from '#internal/kit-context';
+import { waitForTouchMove } from '#internal/wait-for-touch-move';
 
 import { type GridSort, SortDirection } from '../query/query';
 import type { GridColumn } from '../table/column';
@@ -48,6 +49,7 @@ export function GroupBar<T>({
 		return (
 			<span
 				key={columnId}
+				ref={waitForTouchMove}
 				data-group={columnId}
 				data-drop={dropIndex === index || undefined}
 				className={styles.group}

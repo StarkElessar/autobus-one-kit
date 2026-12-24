@@ -34,6 +34,8 @@
 
     border: 1px solid var(--autobus-color-border);
     border-radius: var(--autobus-radius);
+
+    -webkit-touch-callout: none;
 }
 
 .end {

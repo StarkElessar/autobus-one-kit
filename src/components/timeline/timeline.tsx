@@ -12,6 +12,7 @@ import type { ScheduleEventLook } from '#internal/schedule/schedule-props';
 import { getScheduleRange } from '#internal/schedule/schedule-range';
 import { useScheduleState } from '#internal/schedule/use-schedule-state';
 import { hourMs, toWallTime } from '#internal/schedule/wall-time';
+import { useScrollMark } from '#internal/use-scroll-mark';
 
 import { TimelineHead } from './timeline-head';
 import { TimelineLines } from './timeline-lines';
@@ -165,6 +166,8 @@ export function Timeline<T, R>({
 		},
 		[virtualizer, eventHeight]
 	);
+
+	useScrollMark(scrollerRef);
 
 	return (
 		<ScheduleFrame

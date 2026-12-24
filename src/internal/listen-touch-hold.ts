@@ -1,4 +1,4 @@
-/** Столько палец держат на месте, чтобы взять строку. */
+/** Столько палец держат на месте, чтобы начать перенос. */
 const holdDelay = 300;
 /** Сдвиг пальца, который считается прокруткой, а не удержанием. */
 const touchSlop = 8;
@@ -6,9 +6,9 @@ const touchSlop = 8;
 interface TouchHoldOptions {
 	startX: number;
 	startY: number;
-	/** Строку отпустили или отменили перенос: слушать больше нечего. */
+	/** Отпустили или отменили перенос: слушать больше нечего. */
 	signal: AbortSignal;
-	/** Строку уже несут. */
+	/** Перенос уже идёт. */
 	isActive: () => boolean;
 	/** Палец удержали на месте. */
 	onHold: () => void;
@@ -16,7 +16,7 @@ interface TouchHoldOptions {
 	onCancel: () => void;
 }
 
-/** Пальцем строку берут удержанием: обычный свайп остаётся прокрутке. */
+/** Пальцем берут удержанием: обычный свайп остаётся прокрутке. */
 export function listenTouchHold({ startX, startY, signal, isActive, onHold, onCancel }: TouchHoldOptions): void {
 	let isShifted = false;
 	const timer = window.setTimeout(onHold, holdDelay);

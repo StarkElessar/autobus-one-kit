@@ -70,7 +70,7 @@
 
 .content {
     overflow: auto;
-    overscroll-behavior: contain;
+    overscroll-behavior: none;
 
     max-inline-size: 100%;
     min-block-size: calc(var(--autobus-space) * 10);

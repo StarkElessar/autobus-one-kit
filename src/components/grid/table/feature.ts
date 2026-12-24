@@ -1,4 +1,4 @@
-import type { MouseEvent, PointerEvent, ReactNode, ThHTMLAttributes } from 'react';
+import type { ComponentPropsWithRef, MouseEvent, PointerEvent, ReactNode } from 'react';
 
 import type { GridColumn, RowKey } from './column';
 import type { GridLines } from './grid-line';
@@ -29,7 +29,7 @@ export interface GridFeature<T> {
 	/** Ширины, которые заменяют заданные в колонках. */
 	widths?: ColumnWidths | undefined;
 	/** Атрибуты ячейки шапки. */
-	getHeadProps?: ((column: GridColumn<T>) => ThHTMLAttributes<HTMLTableCellElement>) | undefined;
+	getHeadProps?: ((column: GridColumn<T>) => ComponentPropsWithRef<'th'> & { 'data-draggable'?: boolean }) | undefined;
 	/** Обёртка вокруг названия колонки. */
 	renderTitle?: ((column: GridColumn<T>, title: ReactNode, rows: readonly T[]) => ReactNode) | undefined;
 	/** Добавка в конец ячейки шапки. `columns`: все колонки на экране по порядку. */
