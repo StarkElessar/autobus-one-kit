@@ -129,9 +129,11 @@
 
     /* Картинкой, а не цветом фона: цвет выбранной строки заливку не перекроет */
     &[data-filled] {
-        /* Светлота заливки решает, чёрный текст или белый */
+        /* Белый текст только на почти чёрной заливке, яркостью до 75 из 255. То же правило в excel/cell-color.ts */
+        --grid-cell-text: clamp(0, (75.01 - (r * 0.299 + g * 0.587 + b * 0.114)) * 100000, 255);
+
         /* stylelint-disable-next-line function-disallowed-list -- цвет не из темы, а из данных */
-        color: oklch(from var(--grid-cell-fill) clamp(0, (0.65 - l) * 1000, 1) 0 0deg);
+        color: rgb(from var(--grid-cell-fill) var(--grid-cell-text) var(--grid-cell-text) var(--grid-cell-text));
         background-image: linear-gradient(var(--grid-cell-fill), var(--grid-cell-fill));
     }
 
