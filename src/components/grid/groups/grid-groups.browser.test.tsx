@@ -556,16 +556,18 @@ test('GG-12: в разметке только видимые строки', asyn
 	expect(lines()[lines().length - 1]).toBe('Город 49 всего: 40');
 });
 
-test('GG-13: общие итоги не стираются пустым ответом, без значения ноль', async () => {
+test('GG-13: null стирает общие итоги, пустой ответ нет, без значения ноль', async () => {
 	const { rerender } = await render(example({ totals: null }));
 	const foot = () => table().tFoot?.textContent;
 
 	expect(foot()).toBe('');
 	await rerender(example({ totals: { sum: 150 } }));
 	expect(foot()).toBe('150 ₽');
-	await rerender(example({ totals: null }));
-	expect(foot()).toBe('150 ₽');
 	await rerender(example({ totals: {} }));
+	expect(foot()).toBe('150 ₽');
+	await rerender(example({ totals: null }));
+	expect(foot()).toBe('');
+	await rerender(example({ totals: { sum: 150 } }));
 	expect(foot()).toBe('150 ₽');
 	await rerender(example({ totals: { other: 1 } }));
 	expect(foot()).toBe('0 ₽');
