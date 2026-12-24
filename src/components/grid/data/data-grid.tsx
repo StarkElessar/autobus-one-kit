@@ -34,7 +34,7 @@ type WithoutQuery<T> = { [K in keyof WithQuery<T, GridQuery>]?: undefined };
 interface BaseProps<T> extends Omit<GridProps<T>, 'columns' | 'scrollKey' | 'bottom'>, DataColumnsOptions {
 	/** Держите вне компонента или в `useMemo`: новый массив перерисовывает все видимые строки. */
 	columns: ReadonlyArray<DataColumn<T>>;
-	/** Общие итоги колонок с `total`. `null`: ещё не загрузились, место под них уже есть. */
+	/** Общие итоги колонок с `total`. `null`: итогов нет, строка под них стоит пустой. Пустой объект прежние итоги не стирает. */
 	totals?: GridTotals | null | undefined;
 	/** Порядок, видимость, закрепление и ширина колонок. */
 	columnsState?: GridColumnsState | undefined;
