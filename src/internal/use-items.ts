@@ -40,13 +40,14 @@ export interface ItemGetters<T> {
 	getText: ((item: T) => string) | undefined;
 	groupBy: ((item: T) => string) | undefined;
 	isItemDisabled: ((item: T) => boolean) | undefined;
+	loading: boolean;
 }
 
 const none: never[] = [];
 
 /** Пункты страницы в общем виде и названия выбранных. */
 export function useItems<T>(
-	{ items, getId, getText, groupBy, isItemDisabled }: ItemGetters<T>,
+	{ items, getId, getText, groupBy, isItemDisabled, loading }: ItemGetters<T>,
 	/** Выбранные ключи. */
 	ids: readonly ListId[],
 	/** Выбранные пункты от страницы, если среди `items` их может не быть. */
@@ -84,10 +85,14 @@ export function useItems<T>(
 		setKnown(new Map([...known, ...fresh.map((entry) => [entry.id, entry] as const)]));
 	}
 
+	/** Пункт с этим ключом, даже если сейчас его среди `items` нет. */
+	const find = (id: ListId): ListEntry<T> | undefined => byId.get(id) ?? known.get(id);
+
 	return {
 		entries,
-		/** Пункт с этим ключом, даже если сейчас его среди `items` нет. */
-		find: (id: ListId): ListEntry<T> | undefined => byId.get(id) ?? known.get(id),
+		find,
+		/** Название хотя бы одного из этих пунктов ещё загружается. */
+		isNameLoading: (ids: readonly ListId[]) => loading && !ids.every(find),
 		/** Выбрали пункт. Страница может тут же сменить `items`, раньше, чем вернёт новое значение. */
 		remember: (entry: ListEntry<T>) => {
 			setKnown(new Map(known).set(entry.id, entry));

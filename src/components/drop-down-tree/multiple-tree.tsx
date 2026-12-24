@@ -70,12 +70,13 @@ export function MultipleTree<T>({
 			);
 		}
 	});
-	const { find, remember } = useItems<T>({
+	const { find, isNameLoading, remember } = useItems<T>({
 		items: allNodes,
 		getId: getKey,
 		getText,
 		groupBy: undefined,
-		isItemDisabled: undefined
+		isItemDisabled: undefined,
+		loading
 	}, value, selectedItems);
 	const valueRef = useRef(value);
 
@@ -137,28 +138,33 @@ export function MultipleTree<T>({
 		}
 	};
 
-	const getEntry = (id: TreeKey): ListEntry<T> => find(id) ?? { id, text: String(id), item: null };
-	const displayEntries = tree.displayKeys.map(getEntry);
+	const isLoading = isNameLoading(tree.displayKeys);
+	/** Узла в дереве не оказалось: в поле его нет, ключ человеку ничего не скажет. */
+	const displayEntries = tree.displayKeys.flatMap<ListEntry<T>>(
+		(id) => find(id) ?? (isLoading ? { id, text: translate('loading'), item: null } : [])
+	);
+	/** Узел без названия может лежать в ветке, которую ещё не загрузили: он в счёте остаётся. */
+	const count = isPartial ? tree.displayKeys.length : displayEntries.length;
 	const checkedSet = new Set(tree.checkedKeys);
 	const allKeys = new Set(allNodes.map(getKey));
 	const isFull = allNodes.length > 0 && allNodes.every((node) => checkedSet.has(getKey(node)));
-	const unknownCount = tree.checkedKeys.filter((id) => !allKeys.has(id)).length;
+	const knownKeys = tree.checkedKeys.filter((id) => find(id) !== undefined);
 	let summary: string;
 
-	if (!isPartial && isFull && displayEntries.length > maxVisible) {
+	if (!isPartial && isFull && count > maxVisible) {
 		summary = translate('all');
 	}
-	else if (display === 'chips' || displayEntries.length <= maxVisible) {
-		summary = displayEntries.map(({ id }) => find(id)?.text ?? String(id)).join(', ');
+	else if (display === 'chips' || count <= maxVisible && count === displayEntries.length) {
+		summary = isLoading ? translate('loading') : displayEntries.map(({ text }) => text).join(', ');
 	}
-	else if (isPartial || allNodes.length === 0) {
+	else if (isPartial || isLoading || allNodes.length === 0) {
 		// сколько всего, неизвестно: часть веток ещё не загружена. Дети отмеченной ветки счёт не меняют
-		summary = translate('selectedCount', { count: displayEntries.length });
+		summary = translate('selectedCount', { count });
 	}
 	else {
 		summary = translate('selectedOfTotal', {
-			selected: tree.checkedKeys.length,
-			total: allNodes.length + unknownCount
+			selected: knownKeys.length,
+			total: allNodes.length + knownKeys.filter((id) => !allKeys.has(id)).length
 		});
 	}
 
@@ -178,7 +184,7 @@ export function MultipleTree<T>({
 			style={style}
 			summary={summary}
 			chips={display === 'chips' ? displayEntries : null}
-			isEmpty={value.length === 0}
+			isEmpty={(display === 'chips' ? displayEntries.length : count) === 0}
 			isOpen={tree.isOpen}
 			query={tree.query}
 			onQueryChange={tree.type}

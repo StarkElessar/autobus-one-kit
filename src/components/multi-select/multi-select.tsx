@@ -95,11 +95,16 @@ export function MultiSelect<T, Id extends ListId = IdOf<T>>({
 			);
 		}
 	});
-	const { entries, find, remember } = useItems<T>({ items, getId, getText, groupBy, isItemDisabled }, value, selectedItems);
+	const { entries, find, isNameLoading, remember } = useItems<T>(
+		{ items, getId, getText, groupBy, isItemDisabled, loading },
+		value,
+		selectedItems
+	);
 
 	const ownIds = useMemo(() => new Set(value), [value]);
-	/** Отмечены все пункты, которые есть. */
-	const isFull = entries.length > 0 && entries.every(({ id }) => ownIds.has(id));
+	const isLoading = isNameLoading(value);
+	/** Отмечены все пункты, которые есть. Пока они загружаются, неизвестно, сколько их. */
+	const isFull = !isLoading && entries.length > 0 && entries.every(({ id }) => ownIds.has(id));
 	const hasAllId = hasAll && value.some(isAllId);
 	const isAll = hasAllId || hasAll && isFull;
 	const allId = typeof entries[0]?.id === 'string' ? '-1' : -1;
@@ -161,28 +166,30 @@ export function MultiSelect<T, Id extends ListId = IdOf<T>>({
 	});
 
 	const hasChips = display === 'chips';
-	const getName = (id: ListId) => find(id)?.text ?? String(id);
-	const chips = isAll ? [allEntry] : value.map((id) => find(id) ?? { id, text: String(id), item: null });
+	/** Что видно в поле. Пункта в списке не оказалось: в поле его нет, ключ человеку ничего не скажет. */
+	const shown = isAll
+		? [allEntry]
+		: value.flatMap((id) => find(id) ?? (isLoading ? { id, text: translate('loading'), item: null } : []));
 
 	const getSummary = () => {
-		if (isAll || isFull && !isOnServer && value.length > maxVisible) {
+		if (isAll || isFull && !isOnServer && shown.length > maxVisible) {
 			return allEntry.text;
 		}
 
-		if (hasChips || value.length <= maxVisible) {
-			return value.map(getName).join(', ');
+		if (hasChips || shown.length <= maxVisible) {
+			return isLoading ? translate('loading') : shown.map(({ text }) => text).join(', ');
 		}
 
 		// всех пунктов не знает никто: их ищет сервер или они ещё не загружены
-		if (isOnServer || entries.length === 0) {
-			return translate('selectedCount', { count: value.length });
+		if (isOnServer || isLoading || entries.length === 0) {
+			return translate('selectedCount', { count: shown.length });
 		}
 
 		const ids = new Set(entries.map(({ id }) => id));
 
 		return translate('selectedOfTotal', {
-			selected: value.length,
-			total: entries.length + value.filter((id) => !ids.has(id)).length
+			selected: shown.length,
+			total: entries.length + shown.filter(({ id }) => !ids.has(id)).length
 		});
 	};
 
@@ -197,8 +204,8 @@ export function MultiSelect<T, Id extends ListId = IdOf<T>>({
 			controlRef={controlRef}
 			readOnly={readOnly}
 			summary={summary}
-			chips={hasChips ? chips : null}
-			isEmpty={value.length === 0}
+			chips={hasChips ? shown : null}
+			isEmpty={shown.length === 0}
 			isOpen={isOpen}
 			query={query}
 			onQueryChange={type}

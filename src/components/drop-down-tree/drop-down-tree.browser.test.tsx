@@ -516,11 +516,33 @@ test('DR-3: с multiple узлы пришли в открытый список: 
 	const screen = await render(example({ multiple: true, value: [41, 22], data: [], loading: true }));
 
 	await field().click();
-	await expect.element(page.getByText('Загрузка…')).toBeVisible();
+	// первая «Загрузка…» в самом поле
+	await expect.element(page.getByText('Загрузка…').nth(1)).toBeVisible();
 	await screen.rerender(example({ multiple: true, value: [41, 22] }));
 	await expect.poll(activeKey, { timeout: 2000 }).toBe('22');
 	expect(item(2).getAttribute('aria-expanded')).toBe('true');
 	expect(item(4).getAttribute('aria-expanded')).toBe('true');
+});
+
+test('DR-12: названия узла нет: «Загрузка…», потом поле пустое, ключ не виден', async () => {
+	const screen = await render(example({ value: 22, data: [], loading: true }));
+	const input = () => field().element() as HTMLInputElement;
+	const summary = () => document.querySelector('[data-summary]')?.textContent;
+
+	expect([input().value, input().placeholder]).toEqual(['', 'Загрузка…']);
+	await screen.rerender(example({ value: 22, data: [] }));
+	expect([input().value, input().placeholder]).toEqual(['', 'Введите данные']);
+	await screen.rerender(example({ multiple: true, value: [22, 41], data: [], loading: true }));
+	expect(summary()).toBe('Загрузка…');
+	await screen.rerender(example({ multiple: true, value: [22, 41], data: [] }));
+	expect(summary()).toBeUndefined();
+	await screen.rerender(example({ multiple: true, value: [21, 777] }));
+	expect(summary()).toBe('Брест');
+});
+
+test('DR-12: узла в дереве нет: в счёте выбранных его тоже нет', async () => {
+	await render(example({ multiple: true, value: [3, 21, 22, 41, 777] }));
+	expect(document.querySelector('[data-summary]')?.textContent).toBe('4 из 12');
 });
 
 test('DR-3: страница сменила значение в открытом списке: новый узел на виду и отмечен', async () => {
@@ -1093,11 +1115,11 @@ test.each(['line', 'chips'] as const)('DR-11: Backspace в пустом поис
 	await expect.element(listBox()).toBeVisible();
 });
 
-test('DR-12: ключ не из data виден как ключ, с selectedItem видно название', async () => {
+test('DR-12: ключ не из data не виден, с selectedItem видно название', async () => {
 	const unknown: Place = { id: 777, name: 'Старый город' };
 	const screen = await render(example({ value: 777 }));
 
-	await expect.element(field()).toHaveValue('777');
+	await expect.element(field()).toHaveValue('');
 	await screen.rerender(example({ value: 777, selectedItem: unknown }));
 	await expect.element(field()).toHaveValue('Старый город');
 	expect(onValueChange).not.toHaveBeenCalled();

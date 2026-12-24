@@ -31,6 +31,7 @@ export function SingleTree<T>({
 	onValueChange,
 	selectedItem,
 	invalid,
+	placeholder,
 	style,
 	disabled = false,
 	readOnly = false,
@@ -46,12 +47,13 @@ export function SingleTree<T>({
 	const { labelledBy } = useFieldControl({ ...rest, invalid });
 	const nodes = useTreeNodes({ data, getKey, getChildren, hasChildren });
 	const { allNodes } = nodes;
-	const { value, text, selected, select } = useSelectedItem<T>({
+	const { value, text, loadingText, selected, select } = useSelectedItem<T>({
 		items: allNodes,
 		getId: getKey,
 		getText,
 		groupBy: undefined,
 		isItemDisabled: undefined,
+		loading,
 		value: ownValue,
 		defaultValue,
 		selectedItem,
@@ -121,6 +123,7 @@ export function SingleTree<T>({
 			invalid={invalid}
 			frameRef={frameRef}
 			frameStyle={style}
+			placeholder={loadingText ?? placeholder}
 			text={tree.query ?? text ?? ''}
 			onTextChange={(next) => {
 				if (next === '') {
