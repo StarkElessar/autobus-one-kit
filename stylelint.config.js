@@ -17,6 +17,10 @@ const componentRules = {
 			'font-size': ['px', 'rem', 'em']
 		},
 		{ message: tokensOnly }
+	],
+	'declaration-property-value-disallowed-list': [
+		{ '/^overscroll-behavior/': ['contain'] },
+		{ message: 'С contain в Safari содержимое у края отрывается от рамки, нужен none.' }
 	]
 };
 

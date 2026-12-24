@@ -7,8 +7,15 @@
     --scheduler-line: 1px;
 
     overflow: auto;
-    overscroll-behavior-x: contain;
+    overscroll-behavior-x: none;
     min-block-size: 0;
+
+    /* Отскок рисует только Safari. Правило не даёт листать страницу, поэтому его нет в других браузерах и у области без прокрутки */
+    &[data-scrolls] {
+        @supports (font: -apple-system-body) {
+            overscroll-behavior-y: none;
+        }
+    }
 }
 
 .canvas {

@@ -2,6 +2,8 @@ import styles from './group-lines.module.scss';
 
 import { useCallback, useMemo, useState } from 'react';
 
+import { waitForTouchMove } from '#internal/wait-for-touch-move';
+
 import { type GridQuery, type GridSort, SortDirection } from '../query/query';
 import type { GridColumn } from '../table/column';
 import type { GridFeature } from '../table/feature';
@@ -165,6 +167,8 @@ export function useGridGrouping<T, Q extends GridQuery = GridQuery>({
 		),
 		getHeadProps: ({ id, title, groupValue }) => groupValue
 			? {
+				'ref': waitForTouchMove,
+				'data-draggable': true,
 				onPointerDown: (event) => {
 					start(event, id, title);
 				}

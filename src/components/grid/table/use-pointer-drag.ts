@@ -1,7 +1,11 @@
 import { type PointerEvent, useLayoutEffect, useRef } from 'react';
 
+import { listenTouchHold } from '#internal/listen-touch-hold';
+
 export interface PointerDragHandlers {
-	/** Указатель сдвинулся дальше порога. Первый вызов это начало перетаскивания. */
+	/** Тащить можно и пальцем: его удерживают на месте 0,3 с. Элементу нужен `ref={waitForTouchMove}`. */
+	canHold?: boolean;
+	/** Указатель сдвинулся дальше порога или палец удержали. Первый вызов это начало перетаскивания. */
 	onMove: (x: number, y: number) => void;
 	/** Кнопку отпустили, и Esc до этого не нажимали. */
 	onDrop: () => void;
@@ -11,6 +15,8 @@ export interface PointerDragHandlers {
 
 /** Сдвиг, с которого нажатие считается перетаскиванием. */
 const threshold = 5;
+/** После касания браузер шлёт клик отдельно, Safari иногда почти через 0,4 с. */
+const touchClickDelay = 400;
 
 const blockDragStart = (event: Event) => {
 	event.preventDefault();
@@ -30,10 +36,14 @@ export function usePointerDrag() {
 	);
 
 	return (event: PointerEvent, handlers: PointerDragHandlers) => {
+		const { clientX: startX, clientY: startY, pointerId } = event;
+		const isTouch = event.pointerType === 'touch';
+
 		// событие мог забрать край колонки: за него тянут ширину
 		if (
 			event.button !== 0
-			|| event.pointerType === 'touch'
+			// второй палец начатый перенос не обрывает
+			|| (isTouch && !(handlers.canHold && event.isPrimary))
 			|| event.defaultPrevented
 			// элемент в недоступной части браузер сам не отключает
 			|| event.currentTarget.closest('fieldset:disabled')
@@ -43,7 +53,6 @@ export function usePointerDrag() {
 
 		endRef.current?.();
 
-		const { clientX: startX, clientY: startY } = event;
 		const abort = new AbortController();
 		const { signal } = abort;
 		let isMoved = false;
@@ -55,9 +64,12 @@ export function usePointerDrag() {
 			const click = new AbortController();
 			clickAbortRef.current = click;
 			const release = () => {
-				window.setTimeout(() => {
-					click.abort();
-				});
+				window.setTimeout(
+					() => {
+						click.abort();
+					},
+					isTouch ? touchClickDelay : 0
+				);
 			};
 
 			// отпустили там же, где нажали: это не клик, сортировка или выбор не должны меняться
@@ -77,9 +89,18 @@ export function usePointerDrag() {
 				window.addEventListener('pointercancel', release, { once: true, signal: click.signal });
 			}
 			else {
-				window.setTimeout(() => {
-					click.abort();
-				});
+				release();
+			}
+
+			if (isTouch) {
+				// новое касание: клик после него уже настоящий
+				window.addEventListener(
+					'pointerdown',
+					() => {
+						click.abort();
+					},
+					{ capture: true, signal: click.signal }
+				);
 			}
 		};
 
@@ -106,14 +127,37 @@ export function usePointerDrag() {
 			end();
 		};
 
+		const move = (x: number, y: number) => {
+			isMoved = true;
+			document.getSelection()?.removeAllRanges();
+			handlers.onMove(x, y);
+		};
+
 		endRef.current = cancel;
+
+		if (isTouch) {
+			listenTouchHold({
+				startX,
+				startY,
+				signal,
+				isActive: () => isMoved,
+				onHold: () => {
+					move(startX, startY);
+				},
+				onCancel: cancel
+			});
+		}
 
 		// картинка в ячейке не должна утащить себя сама
 		window.addEventListener('dragstart', blockDragStart, { signal });
 
 		window.addEventListener(
 			'pointermove',
-			({ clientX, clientY, buttons }) => {
+			({ clientX, clientY, buttons, pointerId: movedId }) => {
+				if (movedId !== pointerId) {
+					return;
+				}
+
 				// кнопку отпустили там, откуда событие не пришло, например в другом окне
 				if (!buttons) {
 					cancel();
@@ -121,20 +165,22 @@ export function usePointerDrag() {
 					return;
 				}
 
-				if (isCancelled || isEnded || (!isMoved && Math.hypot(clientX - startX, clientY - startY) < threshold)) {
-					return;
-				}
+				const isStarted = isMoved || (!isTouch && Math.hypot(clientX - startX, clientY - startY) >= threshold);
 
-				isMoved = true;
-				document.getSelection()?.removeAllRanges();
-				handlers.onMove(clientX, clientY);
+				if (isStarted && !isCancelled && !isEnded) {
+					move(clientX, clientY);
+				}
 			},
 			{ signal }
 		);
 
 		window.addEventListener(
 			'pointerup',
-			() => {
+			(upEvent) => {
+				if (upEvent.pointerId !== pointerId) {
+					return;
+				}
+
 				detach();
 
 				if (isMoved && !isCancelled) {
@@ -145,7 +191,15 @@ export function usePointerDrag() {
 			{ signal }
 		);
 
-		window.addEventListener('pointercancel', cancel, { signal });
+		window.addEventListener(
+			'pointercancel',
+			(cancelEvent) => {
+				if (cancelEvent.pointerId === pointerId) {
+					cancel();
+				}
+			},
+			{ signal }
+		);
 
 		window.addEventListener(
 			'keydown',

@@ -3,11 +3,11 @@ import styles from './tree-view.module.scss';
 import { type PointerEvent as ReactPointerEvent, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 
 import { autoScrollAt } from '#internal/auto-scroll';
+import { listenTouchHold } from '#internal/listen-touch-hold';
 
 import type { TreeFlatResult, TreeFlatRow } from './flatten-tree';
 import { isInDisabledFieldset } from './is-in-disabled-fieldset';
 import { isTreeControl } from './is-tree-control';
-import { listenTouchHold } from './listen-touch-hold';
 import type { TreeDropEvent, TreeDropPosition, TreeKey } from './tree-types';
 
 /** Сдвиг указателя, после которого строка начинает перетаскиваться. */

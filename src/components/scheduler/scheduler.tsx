@@ -8,6 +8,7 @@ import { ScheduleHours } from '#internal/schedule/schedule-hours';
 import type { EventDates, ScheduleEventLook, ScheduleKey } from '#internal/schedule/schedule-props';
 import { useScheduleState } from '#internal/schedule/use-schedule-state';
 import { useMergedRef } from '#internal/use-merged-ref';
+import { useScrollMark } from '#internal/use-scroll-mark';
 
 import { Agenda } from './agenda';
 import { getSchedulerRange } from './get-scheduler-range';
@@ -168,6 +169,8 @@ export function Scheduler<T>({
 		},
 		[view, dayAxis.start]
 	);
+
+	useScrollMark(scrollerRef);
 
 	return (
 		<ScheduleFrame

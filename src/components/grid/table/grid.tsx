@@ -15,6 +15,7 @@ import {
 
 import { useHeldFocus } from '#internal';
 import { useTranslate } from '#internal/kit-context';
+import { useScrollMark } from '#internal/use-scroll-mark';
 
 import type { GridColumn, RowKey } from './column';
 import type { GridFeature } from './feature';
@@ -195,6 +196,8 @@ export function Grid<T>({
 		},
 		[scrollRequest, lines, getRowKey, scrollToIndex]
 	);
+
+	useScrollMark(scrollerRef);
 
 	return (
 		<div

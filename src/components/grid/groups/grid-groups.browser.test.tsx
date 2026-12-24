@@ -361,13 +361,12 @@ test('GG-7: Esc отменяет перетаскивание, сортиров�
 	window.removeEventListener('keydown', onKeyDown);
 });
 
-test('GG-7: нельзя тащить колонку без groupValue, пальцем и за край ширины', async () => {
+test('GG-7: нельзя тащить колонку без groupValue и за край ширины', async () => {
 	await render(example());
 	const target = center(bar().element());
 
 	for (const [element, init] of [
 		[button('Сумма').element(), {}],
-		[button('Клиент').element(), { pointerType: 'touch' }],
 		[button('Клиент').element(), { button: 2 }]
 	] as const) {
 		fire(element, 'pointerdown', { ...center(element), ...init });
@@ -386,6 +385,139 @@ test('GG-7: нельзя тащить колонку без groupValue, паль
 	expect(ghost()).toBeNull();
 	fire(handle, 'lostpointercapture');
 	expect(onQueryChange).not.toHaveBeenCalled();
+});
+
+const finger = { pointerType: 'touch', pointerId: 5, isPrimary: true };
+const touchMove = (target: Element) => {
+	const event = new Event('touchmove', { bubbles: true, cancelable: true });
+
+	target.dispatchEvent(event);
+
+	return event;
+};
+const wait = (ms: number) => new Promise((resolve) => {
+	setTimeout(resolve, ms);
+});
+
+test('GG-15: пальцем колонку берут удержанием и несут на полосу', async () => {
+	await render(example({ groups: [byCity] }));
+	const header = button('Клиент').element();
+	const start = center(header);
+	const target = { clientX: rect(bar().element()).left + 300, clientY: center(bar().element()).clientY };
+
+	fire(header, 'pointerdown', { ...start, ...finger });
+	fire(window, 'pointermove', { clientX: start.clientX + 5, clientY: start.clientY, ...finger });
+	await frames();
+	expect(ghost()).toBeNull();
+	expect(touchMove(header).defaultPrevented).toBe(false);
+
+	// палец ещё на месте, а копия уже видна: колонку взяли
+	await expect.poll(() => ghost()?.textContent).toBe('Клиент');
+	// страница и грид под пальцем не прокручиваются
+	expect(touchMove(header).defaultPrevented).toBe(true);
+
+	fire(window, 'pointermove', { ...target, ...finger });
+	// второй палец колонку не уводит и не отпускает
+	fire(window, 'pointermove', { clientX: 5000, clientY: 5000, ...finger, pointerId: 6, isPrimary: false });
+	fire(window, 'pointerup', { ...finger, pointerId: 6, isPrimary: false });
+	await frames();
+	expect(ghost()).not.toBeNull();
+
+	fire(window, 'pointerup', finger);
+	header.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+	await frames();
+	expect(ghost()).toBeNull();
+	expect(onQueryChange).toHaveBeenCalledExactlyOnceWith({ page: 1, pageSize: 20, groups: [byCity, byClient] });
+});
+
+test('GG-15: свайп по шапке прокручивает, касание сортирует', async () => {
+	await render(example());
+	const header = button('Клиент').element();
+	const start = center(header);
+
+	fire(header, 'pointerdown', { ...start, ...finger });
+	fire(window, 'pointermove', { clientX: start.clientX + 20, clientY: start.clientY, ...finger });
+	expect(touchMove(header).defaultPrevented).toBe(false);
+	await wait(400);
+	expect(ghost()).toBeNull();
+	fire(window, 'pointercancel', finger);
+
+	fire(header, 'pointerdown', { ...start, ...finger });
+	fire(window, 'pointerup', finger);
+	(header as HTMLElement).click();
+	expect(onQueryChange).toHaveBeenCalledOnce();
+	await wait(400);
+	expect(ghost()).toBeNull();
+});
+
+test('GG-15: группу в полосе переставляют пальцем', async () => {
+	await render(example({ groups: [byCity, byClient] }));
+	const [first, second] = bar().element().querySelectorAll('[data-group]');
+	const { right, top } = rect(second);
+
+	fire(first as Element, 'pointerdown', { ...center(first as Element), ...finger });
+	await expect.poll(() => ghost()?.textContent).toBe('Город');
+	fire(window, 'pointermove', { clientX: right - 2, clientY: top + 5, ...finger });
+	fire(window, 'pointerup', finger);
+	await frames();
+	expect(onQueryChange.mock.lastCall?.[0].groups).toEqual([byClient, byCity]);
+});
+
+test('GG-15: колонку взяли и отпустили на месте: сортировка не меняется', async () => {
+	await render(example());
+	const header = button('Клиент').element() as HTMLElement;
+
+	fire(header, 'pointerdown', { ...center(header), ...finger });
+	await expect.poll(() => ghost()?.textContent).toBe('Клиент');
+	fire(window, 'pointerup', finger);
+	// после касания клик приходит отдельно и с задержкой
+	await wait(50);
+	header.click();
+	expect(onQueryChange).not.toHaveBeenCalled();
+
+	// следующее касание снова сортирует, даже если клика после переноса не было
+	fire(header, 'pointerdown', { ...center(header), ...finger });
+	await expect.poll(() => ghost()?.textContent).toBe('Клиент');
+	fire(window, 'pointerup', finger);
+	fire(header, 'pointerdown', { ...center(header), ...finger });
+	fire(window, 'pointerup', finger);
+	header.click();
+	expect(onQueryChange).toHaveBeenCalledOnce();
+});
+
+test('GG-15: второй палец на шапке перенос не обрывает', async () => {
+	await render(example());
+	const header = button('Клиент').element();
+
+	fire(header, 'pointerdown', { ...center(header), ...finger });
+	await expect.poll(() => ghost()?.textContent).toBe('Клиент');
+	fire(button('Город').element(), 'pointerdown', { ...center(button('Город').element()), ...finger, pointerId: 6, isPrimary: false });
+	await frames();
+	expect(ghost()?.textContent).toBe('Клиент');
+	fire(window, 'pointermove', { ...center(bar().element()), ...finger });
+	fire(window, 'pointerup', finger);
+	await frames();
+	expect(onQueryChange.mock.lastCall?.[0].groups).toEqual([byClient]);
+});
+
+test('GG-15: удержание не выделяет текст, а Safari ждёт страницу с первого касания', async () => {
+	const listen = vi.spyOn(Element.prototype, 'addEventListener');
+
+	await render(example({ groups: [byCity] }));
+	const client = page.getByRole('columnheader', { name: 'Клиент' }).element();
+	const sum = page.getByRole('columnheader', { name: 'Сумма' }).element();
+	const chip = bar().element().querySelector('[data-group]');
+	const waiting = listen.mock.calls
+		.map(([type, , options], index) => type === 'touchmove' && typeof options === 'object' && options.passive === false
+			? listen.mock.contexts[index]
+			: undefined);
+
+	listen.mockRestore();
+	expect(getComputedStyle(client).userSelect).toBe('none');
+	expect(getComputedStyle(sum).userSelect).not.toBe('none');
+	expect(waiting).toContain(client);
+	expect(waiting).toContain(chip);
+	expect(waiting).not.toContain(sum);
 });
 
 test('GG-8: порядок, вложенность и удаление группы', async () => {

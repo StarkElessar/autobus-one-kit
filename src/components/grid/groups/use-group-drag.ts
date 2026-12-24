@@ -27,7 +27,7 @@ const findIndex = (bar: HTMLElement, x: number, y: number) => {
 	}).length;
 };
 
-/** Перетаскивание названия колонки на полосу группировки и групп внутри неё. Палец прокручивает грид, у него есть меню колонки. */
+/** Перетаскивание названия колонки на полосу группировки и групп внутри неё. Пальцем колонку берут удержанием. */
 export function useGroupDrag(onDrop: (columnId: string, index: number) => void) {
 	const barRef = useRef<HTMLDivElement>(null);
 	const ghostRef = useRef<HTMLDivElement>(null);
@@ -53,6 +53,7 @@ export function useGroupDrag(onDrop: (columnId: string, index: number) => void) 
 			let started = false;
 
 			startDrag(event, {
+				canHold: true,
 				onMove: (x, y) => {
 					const nextIndex = barRef.current && findIndex(barRef.current, x, y);
 
